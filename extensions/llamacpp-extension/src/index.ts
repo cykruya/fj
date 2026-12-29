@@ -418,7 +418,6 @@ export async function activate(ctx: InternalExtensionContext): Promise<void> {
   getModelProps: (modelId) => engine.getModelProps(modelId),
   unload: (modelId) => engine.unload(modelId),
   getDevices: () => engine.getDevices(),
-  engineEnv: () => engine.engineEnv(),
   reconcileEngineDevices: () => engine.reconcileEngineDevices(),
  }
  ctx.subscriptions.add(ctx.internal.services.provide(ServiceKeys.Llamacpp, service))
@@ -433,7 +432,6 @@ export default class llamacpp_extension extends AIEngine implements EmbeddingEng
  provider: string = 'llamacpp'
  timeout: number = 600
  llamacpp_env: string = ''
- cuda_version: string = 'auto'
  readonly providerId: string = 'llamacpp'
 
  private config: LlamacppConfig
@@ -458,8 +456,6 @@ export default class llamacpp_extension extends AIEngine implements EmbeddingEng
  // gate a device restart raises so that none is admitted while it decides.
  private engineLeases = 0
  private engineGate: Promise<void> | null = null
- /** The `cuda_version` that the running engine was started with. */
- private startedCuda: string = 'auto'
  // Reconciliations run one after another; see reconcileEngineDevices.
  private reconcileQueue: Promise<void> = Promise.resolve()
  private userModelsMax: number = 1
@@ -489,10 +485,7 @@ export default class llamacpp_extension extends AIEngine implements EmbeddingEng
   // longer exist in SETTINGS (llamacpp_version, llamacpp_backend,
   // check_for_updates, auto_update_engine, verify_backend_deps) from the
   // persisted set on its own.
-  // Only the Windows build has more than one CUDA backend to choose from.
-  const settings = structuredClone(SETTINGS).filter(
-   (s) => IS_WINDOWS || s.key !== 'cuda_version'
-  )
+  const settings = structuredClone(SETTINGS)
   applyPlatformFitDefault(settings, IS_MAC)
   await this.registerSettings(settings)
 
@@ -516,7 +509,6 @@ export default class llamacpp_extension extends AIEngine implements EmbeddingEng
 
   this.timeout = asI32(this.config.timeout, DEFAULT_TIMEOUT) || DEFAULT_TIMEOUT
   this.llamacpp_env = this.config.llamacpp_env
-  this.cuda_version = this.config.cuda_version ?? 'auto'
 
   // This sets the base directory where model files for this provider are stored.
   await this.getProviderPath()
@@ -781,7 +773,6 @@ export default class llamacpp_extension extends AIEngine implements EmbeddingEng
   const previousConfig = { ...this.config }
   const previousTimeout = this.timeout
   const previousEnv = this.llamacpp_env
-  const previousCuda = this.cuda_version
   for (const { key, value } of changed) {
    this.onSettingUpdate(key, value)
   }
@@ -798,7 +789,6 @@ export default class llamacpp_extension extends AIEngine implements EmbeddingEng
      this.config = previousConfig
      this.timeout = previousTimeout
      this.llamacpp_env = previousEnv
-     this.cuda_version = previousCuda
      await writeSettingsFile(current)
      throw error
     }
@@ -906,9 +896,9 @@ export default class llamacpp_extension extends AIEngine implements EmbeddingEng
   // by any means -- including SIGKILL, where kill_on_drop never runs -- so
   // there is nothing to adopt or reap. Not because a child dies with its
   // parent; it does not, it gets reparented.
-  const envs = this.engineEnv()
+  const envs: Record<string, string> = {}
   envs['LLAMA_ARG_TIMEOUT'] = String(this.timeout)
-  this.startedCuda = this.cuda_version
+  if (this.llamacpp_env) this.parseEnvFromString(envs, this.llamacpp_env)
 
   const info = await startEngine(
    presetPath,
@@ -1357,9 +1347,6 @@ export default class llamacpp_extension extends AIEngine implements EmbeddingEng
 
   if (key === 'llamacpp_env') {
    this.llamacpp_env = value as string
-  } else if (key === 'cuda_version') {
-   // The next model load restarts the engine for it; see reconcileOnce.
-   this.cuda_version = value as string
   } else if (key === 'timeout') {
    // Clamped through the plugin's own coercion: the field is a text input, so
    // clearing it yields '' and a bare cast produced NaN. 0 or negative would
@@ -2078,18 +2065,6 @@ export default class llamacpp_extension extends AIEngine implements EmbeddingEng
   return 49152 + Math.floor(Math.random() * (65535 - 49152))
  }
 
- /**
-  * What the settings add to the environment of the engine's process. Every
-  * process that loads its backends gets it, so that they all see one set of
-  * devices.
-  */
- engineEnv(): Record<string, string> {
-  const envs: Record<string, string> = {}
-  if (this.llamacpp_env) this.parseEnvFromString(envs, this.llamacpp_env)
-  if (this.cuda_version !== 'auto') envs['JAN_CUDA'] = this.cuda_version
-  return envs
- }
-
  private parseEnvFromString(
   target: Record<string, string>,
   envString: string
@@ -2759,10 +2734,10 @@ export default class llamacpp_extension extends AIEngine implements EmbeddingEng
   if (!engine?.devices) return 'unchanged'
   const before = this.deviceKeys(engine.devices)
 
-  const now = await this.currentDeviceKeys(this.engineEnv())
-  const sameDevices = now?.join('\n') === before.join('\n')
-  const sameCuda = this.cuda_version === this.startedCuda
-  if (!now || (sameDevices && sameCuda)) return 'unchanged'
+  const envs: Record<string, string> = {}
+  if (this.llamacpp_env) this.parseEnvFromString(envs, this.llamacpp_env)
+  const now = await this.currentDeviceKeys(envs)
+  if (!now || now.join('\n') === before.join('\n')) return 'unchanged'
 
   // The gate goes up before the idle check and stays up through the stop, so
   // no request can be admitted between them. The extension targets ES2018,
@@ -2803,8 +2778,12 @@ export default class llamacpp_extension extends AIEngine implements EmbeddingEng
  }
 
  async getDevices(): Promise<DeviceList[]> {
+  // set envs
+  const envs: Record<string, string> = {}
+  if (this.llamacpp_env) this.parseEnvFromString(envs, this.llamacpp_env)
+
   try {
-   const dList = await engineDevices(this.engineEnv())
+   const dList = await engineDevices(envs)
    // On Linux with AMD GPUs, llama.cpp via Vulkan may report UMA (shared) memory as device-local.
    // For clearer UX, override with dedicated VRAM from the hardware plugin when available.
    try {

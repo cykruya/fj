@@ -1,12 +1,12 @@
 # Installs what scripts/windows/build.ps1 needs and a stock Windows does not
 # have: Visual Studio 2019 Build Tools (toolset v142 and a Windows 10 SDK), the
-# Vulkan SDK and three CUDA compilers. Run it once, as administrator.
+# Vulkan SDK and the CUDA compiler. Run it once, as administrator.
 #
 # Git, Node.js 20, Rust (rustup), CMake and Ninja are ordinary installs and are
 # only checked for, by build.ps1.
 #
 #   -For <step>   only what `build.ps1 -Step <step>` needs
-param([ValidateSet('all', 'engine', 'cuda11', 'cuda12', 'cuda13', 'app')] [string] $For = 'all')
+param([ValidateSet('all', 'engine', 'cuda', 'app')] [string] $For = 'all')
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -54,15 +54,13 @@ if ($For -notin 'all', 'engine') {
   }
 }
 
-$releases = Get-Content (Join-Path $PSScriptRoot 'cuda.json') -Raw | ConvertFrom-Json
-foreach ($major in '11', '12', '13') {
-  if ($For -notin 'all', "cuda$major") { continue }
-  $cudaRoot = "C:\CUDA\jan-$major"
-  $release = $releases.$major.release
-  if (Test-Path "$cudaRoot\$release") {
-    Write-Host "CUDA $release`: $cudaRoot"
-    continue
-  }
+$release = (Get-Content (Join-Path $PSScriptRoot 'cuda.json') -Raw | ConvertFrom-Json).release
+$cudaRoot = 'C:\CUDA\jan'
+if ($For -notin 'all', 'cuda') {
+  Write-Host 'CUDA is not needed.'
+} elseif (Test-Path "$cudaRoot\$release") {
+  Write-Host "CUDA $release`: $cudaRoot"
+} else {
   Write-Host "Installing the CUDA $release compiler and cuBLAS..."
   $base = 'https://developer.download.nvidia.com/compute/cuda/redist'
   $manifest = Invoke-RestMethod "$base/redistrib_$release.json"

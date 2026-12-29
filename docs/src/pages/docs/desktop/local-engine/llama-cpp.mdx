@@ -72,7 +72,6 @@ These are advanced settings. You typically only need to adjust them if models ar
 | **Engine version** | Shows the bundled llama.cpp version, build and commit | - | Quote it when you report a model that fails to load |
 | **Max Concurrently Loaded Models** | Maximum models the engine keeps loaded at once; the least recently used idle model is unloaded first | 1 | Raise it to keep several models warm; 0 means unlimited |
 | **Timeout for llamacpp** | Connection and load timeout, in seconds | 600 | Raise it for very large models on slow disks |
-| **CUDA version** | The CUDA version used on NVIDIA GPUs | Auto | To try another version when a model fails or gives wrong output on your GPU |
 | **Environmental variables** | Extra `KEY=VALUE` variables for the engine, separated by `;` | Empty | Only when a llama.cpp guide asks for a specific variable |
 
 <Callout type="info">
@@ -81,17 +80,7 @@ llama.cpp is compiled into Jan and runs in a supervised worker process (`jan-lla
 
 ## Hardware Support
 
-The engine uses NVIDIA GPUs through **CUDA**, whose runtime is part of Jan, and AMD and Intel GPUs through **Vulkan**, which comes with the graphics driver. An NVIDIA GPU whose driver is too old for CUDA is used through Vulkan. It picks the CPU code path that suits your processor when it starts. There is no build to choose.
-
-CUDA 11, 12 and 13 are all part of Jan. **CUDA version** in the settings above is **Auto** by default, which picks the one that fits your GPU and its driver:
-
-| CUDA version | Used with |
-|---|---|
-| 13 | GTX 16 series, RTX 20 series and later, with a driver that supports CUDA 13 |
-| 12 | The same GPUs with an older driver, and GTX 900 and 10 series |
-| 11 | Drivers that are too old for the other two. Not tested on a GPU yet |
-
-To test one version on your GPU, choose it, then run **Hardware check** on the same page and press **Copy results**. The results name the version that ran, for example `CUDA (ggml-cuda11.dll)`. If they name no CUDA file, your GPU or its driver cannot use that version.
+The engine uses NVIDIA GPUs through **CUDA** 12, whose runtime is part of Jan, and AMD and Intel GPUs through **Vulkan**, which comes with the graphics driver. An NVIDIA GPU whose driver is too old for CUDA is used through Vulkan. It picks the CPU code path that suits your processor when it starts. There is no build to choose.
 
 Everything runs on the CPU when no supported GPU is available.
 

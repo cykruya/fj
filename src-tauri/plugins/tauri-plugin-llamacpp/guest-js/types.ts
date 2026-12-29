@@ -83,8 +83,6 @@ export interface GgufMetadata {
  */
 export type LlamacppConfig = {
   llamacpp_env: string
-  /** `auto`, or the only CUDA major the engine may use. Windows only. */
-  cuda_version?: string
   models_max: string | number
   timeout: number
   fit: boolean

@@ -76,12 +76,7 @@ export interface EngineDevice {
 
 export interface LlamacppService extends LocalEngineService {
   getDevices(): Promise<EngineDevice[]>
-  /** The environment variables that the settings give the engine's process. */
-  engineEnv(): Record<string, string>
-  /**
-   * Restarts the engine when the machine's devices or the chosen CUDA version
-   * changed since it started.
-   */
+  /** Restarts the engine when the machine's devices changed since it started. */
   reconcileEngineDevices(): Promise<'unchanged' | 'restarted' | 'busy'>
 }
 

@@ -7,9 +7,9 @@
 # dependencies; the installer it produces downloads nothing.
 #
 #   -Step engine   only the llama.cpp worker for CPUs and Vulkan (src-tauri\resources\bin)
-#   -Step cuda11   only its CUDA 11 backend; also cuda12 and cuda13
+#   -Step cuda     only its CUDA backend
 #   -Step app      only the app and the installer, around an engine already built
-param([ValidateSet('all', 'engine', 'cuda11', 'cuda12', 'cuda13', 'app')] [string] $Step = 'all')
+param([ValidateSet('all', 'engine', 'cuda', 'app')] [string] $Step = 'all')
 
 $ErrorActionPreference = 'Stop'
 Set-Location (Join-Path $PSScriptRoot '..\..')
@@ -79,9 +79,7 @@ if ($Step -in 'all', 'engine') {
   Invoke-Checked $bash 'src-tauri/build-utils/stage-engine.sh' 'release'
 }
 
-foreach ($major in '11', '12', '13') {
-  if ($Step -in 'all', "cuda$major") { & "$PSScriptRoot\build-cuda.ps1" -Major $major }
-}
+if ($Step -in 'all', 'cuda') { & "$PSScriptRoot\build-cuda.ps1" }
 
 if ($Step -ne 'app') {
   Get-ChildItem 'src-tauri\resources\bin' -Include 'jan-llama-worker.exe', 'ggml*.dll' -Recurse |

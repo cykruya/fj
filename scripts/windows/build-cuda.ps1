@@ -1,20 +1,20 @@
-# Builds ggml's CUDA backend with one CUDA toolkit and puts it into
-# src-tauri\resources\bin as ggml-cuda<major>.dll, with the runtime it needs.
+# Builds ggml's CUDA backend and puts it into src-tauri\resources\bin as
+# ggml-cuda12.dll, with the runtime it needs. cuda.json has the CUDA release and
+# the cards it gets code for.
 # build.ps1 calls it, in the environment of Visual Studio 2019.
 #
-# The llama.cpp worker loads one of these backends: see engine/cuda.rs. They
-# are ggml's own CMake project and nothing else, configured like build.rs
-# configures the rest of ggml.
-param([Parameter(Mandatory)] [ValidateSet('11', '12', '13')] [string] $Major)
+# The llama.cpp worker loads it where it runs: see engine/cuda.rs. It is ggml's
+# own CMake project and nothing else, configured like build.rs configures the
+# rest of ggml.
 
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-$cuda = (Get-Content (Join-Path $PSScriptRoot 'cuda.json') -Raw | ConvertFrom-Json).$Major
-$toolkit = "C:\CUDA\jan-$Major"
+$cuda = (Get-Content (Join-Path $PSScriptRoot 'cuda.json') -Raw | ConvertFrom-Json)
+$toolkit = 'C:\CUDA\jan'
 $bin = Join-Path $root 'src-tauri\resources\bin'
 $ggml = Join-Path $root 'src-tauri\plugins\tauri-plugin-llamacpp\vendor\llama.cpp\ggml'
 # Short, because nvcc cannot open paths beyond 260 characters.
-$build = "C:\CUDA\build-$Major"
+$build = 'C:\CUDA\build'
 
 function Invoke-Checked([string] $exe) {
   Write-Host "> $exe $args"
@@ -54,7 +54,7 @@ Invoke-Checked cmake --build "$build\out" --target ggml-cuda
 
 $built = Get-ChildItem "$build\out" -Recurse -Filter 'ggml-cuda.dll' | Select-Object -First 1
 if (-not $built) { throw 'The build left no ggml-cuda.dll' }
-$module = Join-Path $bin "ggml-cuda$Major.dll"
+$module = Join-Path $bin "ggml-cuda$($cuda.release.Split('.')[0]).dll"
 Copy-Item $built.FullName $module -Force
 
 # --- the machine code the cards need -------------------------------------------

@@ -190,12 +190,12 @@ pub fn load_backend_modules() {
     });
 }
 
-/// The CUDA version this process computes with, as `13.2`: that of the backend
-/// it chose on Windows, else the one the engine was built with. None without CUDA.
+/// The CUDA version this process computes with, as `12.9`: that of the backend
+/// it loaded on Windows, else the one the engine was built with. None without CUDA.
 #[cfg(feature = "engine")]
 pub fn cuda_toolkit() -> Option<String> {
     #[cfg(windows)]
-    if let Some(toolkit) = cuda::loaded_toolkit() {
+    if let Some(toolkit) = cuda::loaded() {
         return Some(toolkit.to_string());
     }
     option_env!("JAN_ENGINE_CUDA_TOOLKIT").map(str::to_string)

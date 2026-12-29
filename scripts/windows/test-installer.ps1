@@ -78,9 +78,7 @@ try {
       'resources\browser-extension\jan-browser-mcp-0.14.4.crx', 'resources\browser-extension\unpacked\mcp-bridge.js',
       'resources\bin\jan-llama-worker.exe', 'resources\bin\ggml.dll', 'resources\bin\ggml-base.dll',
       'resources\bin\ggml-vulkan.dll', 'resources\bin\sqlite-vec.dll',
-      'resources\bin\ggml-cuda11.dll', 'resources\bin\cublas64_11.dll', 'resources\bin\cublasLt64_11.dll',
       'resources\bin\ggml-cuda12.dll', 'resources\bin\cublas64_12.dll', 'resources\bin\cublasLt64_12.dll',
-      'resources\bin\ggml-cuda13.dll', 'resources\bin\cublas64_13.dll', 'resources\bin\cublasLt64_13.dll',
       'resources\models\all-MiniLM-L6-v2-ggml-model-f16.gguf', 'resources\help\Jan.chm')) {
     $item = Get-Item (Join-Path $dir $file) -ErrorAction SilentlyContinue
     Check "installed: $file" ($item -and $item.Length -gt 10000)
@@ -91,18 +89,16 @@ try {
   $worker = try { & "$dir\resources\bin\jan-llama-worker.exe" --version 2>&1 | Out-String } catch { "$_" }
   Check "the engine starts: $($worker.Trim())" ($LASTEXITCODE -eq 0)
 
-  # Without an NVIDIA driver the CUDA backends load as well and then find no card.
-  # So this fails only when a library they need is missing.
+  # Without an NVIDIA driver the CUDA backend loads as well and then finds no card.
+  # So this fails only when a library it needs is missing.
   Add-Type -Namespace Jan -Name Native -MemberDefinition @'
 [DllImport("kernel32", SetLastError = true, CharSet = CharSet.Unicode)]
 public static extern IntPtr LoadLibraryEx(string file, IntPtr reserved, uint flags);
 '@
-  foreach ($major in 11, 12, 13) {
-    # 8: look for its libraries in its own folder.
-    $module = [Jan.Native]::LoadLibraryEx("$dir\resources\bin\ggml-cuda$major.dll", [IntPtr]::Zero, 8)
-    $code = if ($module -eq [IntPtr]::Zero) { [Runtime.InteropServices.Marshal]::GetLastWin32Error() } else { 0 }
-    Check "ggml-cuda$major.dll loads with all it needs (error $code)" ($code -eq 0)
-  }
+  # 8: look for its libraries in its own folder.
+  $module = [Jan.Native]::LoadLibraryEx("$dir\resources\bin\ggml-cuda12.dll", [IntPtr]::Zero, 8)
+  $code = if ($module -eq [IntPtr]::Zero) { [Runtime.InteropServices.Marshal]::GetLastWin32Error() } else { 0 }
+  Check "ggml-cuda12.dll loads with all it needs (error $code)" ($code -eq 0)
 
   # --- the app starts, in WebView2 96 ----------------------------------------
   # The installer starts the app itself; a second one would only hand over to it.

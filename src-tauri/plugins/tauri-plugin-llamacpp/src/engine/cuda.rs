@@ -1,78 +1,41 @@
-//! Which of the CUDA backends in the installer this computer can use.
+//! Whether this computer can use the CUDA backend in the Windows installer.
 //!
-//! No single CUDA covers every NVIDIA card and driver: 13 dropped the cards
-//! before Turing, and each major needs a driver that is at least as new. So the
-//! Windows installer has ggml's CUDA backend three times, as `ggml-cuda11.dll`,
-//! `ggml-cuda12.dll` and `ggml-cuda13.dll` with the runtime of each, and the
-//! worker loads one. ggml itself looks for `ggml-cuda.dll` and
-//! `ggml-cuda-*.dll`, so it leaves these alone.
+//! A driver runs a backend of its own CUDA major, but only the cards that have
+//! machine code in it: for the others the driver has to compile the code, which
+//! it only can when it is at least as new as the toolkit. ggml would load the
+//! backend anyway and fail at the first model. So the file is `ggml-cuda12.dll`,
+//! a name ggml does not look for, and the worker loads it only where it runs.
+//! Everywhere else Vulkan is left to use the card.
 //!
-//! `scripts/windows/cuda.json` is what the build makes them from.
+//! `scripts/windows/cuda.json` is what the build makes it from.
 
 use tauri_plugin_hardware::vendor::nvidia::CudaVersion;
 
-/// One build of the backend. Cards are named like nvcc names them: 86 is
-/// compute capability 8.6.
-struct Build {
-    toolkit: CudaVersion,
-    /// The oldest card it has any code for.
-    oldest_card: u32,
-    /// The cards it has machine code for. The driver compiles the code for all
-    /// others, which it only can when it is at least as new as the toolkit.
-    native: &'static [u32],
-}
+const TOOLKIT: CudaVersion = CudaVersion {
+    major: 12,
+    minor: 9,
+};
+/// The oldest card it has any code for. Cards are named like nvcc names them: 86
+/// is compute capability 8.6.
+const OLDEST_CARD: u32 = 50;
+/// The cards it has machine code for. 52 runs the code for 50; the other cards
+/// need their own.
+const NATIVE: [u32; 9] = [50, 52, 61, 70, 75, 86, 89, 120, 121];
 
-/// Newest first. 52 runs the code for 50; the other cards need their own.
-const BUILDS: [Build; 3] = [
-    Build {
-        toolkit: CudaVersion { major: 13, minor: 2 },
-        oldest_card: 75,
-        native: &[75, 86, 89, 120, 121],
-    },
-    Build {
-        toolkit: CudaVersion { major: 12, minor: 9 },
-        oldest_card: 50,
-        native: &[75, 86, 89, 120, 121],
-    },
-    Build {
-        toolkit: CudaVersion { major: 11, minor: 8 },
-        oldest_card: 50,
-        native: &[50, 52, 61, 70, 75, 86, 89],
-    },
-];
-
-impl Build {
-    fn runs_on(&self, driver: CudaVersion, card: u32) -> bool {
-        driver.major >= self.toolkit.major
-            && card >= self.oldest_card
-            && (self.native.contains(&card) || driver >= self.toolkit)
-    }
-}
-
-/// The build that runs on the most cards, and the newest of those. None when no
-/// build runs on any of them. `only` leaves just the build of that CUDA major.
-fn choose(driver: CudaVersion, cards: &[u32], only: Option<u32>) -> Option<CudaVersion> {
-    let mut best = (0, None);
-    for build in &BUILDS {
-        if only.is_some_and(|major| major != build.toolkit.major) {
-            continue;
-        }
-        let count = cards.iter().filter(|c| build.runs_on(driver, **c)).count();
-        if count > best.0 {
-            best = (count, Some(build.toolkit));
-        }
-    }
-    best.1
+fn runs_on(driver: CudaVersion, card: u32) -> bool {
+    driver.major >= TOOLKIT.major
+        && card >= OLDEST_CARD
+        && (NATIVE.contains(&card) || driver >= TOOLKIT)
 }
 
 #[cfg(all(windows, feature = "engine"))]
-pub use windows::{load, loaded_toolkit};
+pub use windows::{load, loaded};
 
 #[cfg(all(windows, feature = "engine"))]
 mod windows {
     use std::ffi::c_void;
     use std::path::Path;
-    use std::sync::OnceLock;
+    use std::sync::atomic::{AtomicBool, Ordering};
 
     use tauri_plugin_hardware::vendor::nvidia::CudaVersion;
     use windows_sys::Win32::Foundation::{FreeLibrary, HMODULE};
@@ -80,18 +43,15 @@ mod windows {
         GetProcAddress, LoadLibraryExW, LOAD_LIBRARY_SEARCH_SYSTEM32,
     };
 
-    /// Set to `11`, `12` or `13`, it allows only that build. The app sets it
-    /// from the "CUDA version" setting.
-    const ONLY_ENV: &str = "JAN_CUDA";
+    static LOADED: AtomicBool = AtomicBool::new(false);
 
-    static LOADED: OnceLock<CudaVersion> = OnceLock::new();
-
-    /// The CUDA version of the backend [`load`] loaded.
-    pub fn loaded_toolkit() -> Option<CudaVersion> {
-        LOADED.get().copied()
+    /// The CUDA version of the backend, if [`load`] loaded it.
+    pub fn loaded() -> Option<CudaVersion> {
+        LOADED.load(Ordering::Relaxed).then_some(super::TOOLKIT)
     }
 
-    /// Loads the CUDA backend for this computer's NVIDIA cards from `dir`.
+    /// Loads the CUDA backend from `dir` if it runs on an NVIDIA card of this
+    /// computer.
     ///
     /// Call it before the other backends are loaded: llama.cpp uses a card
     /// through the first backend that offers it, and Vulkan offers them too.
@@ -99,18 +59,16 @@ mod windows {
         let Some((driver, cards)) = nvidia_cards() else {
             return;
         };
-        let only = std::env::var(ONLY_ENV).ok().and_then(|v| v.trim().parse().ok());
-        let Some(toolkit) = super::choose(driver, &cards, only) else {
+        if !cards.iter().any(|card| super::runs_on(driver, *card)) {
             eprintln!(
-                "jan-llama-worker: no CUDA backend for a driver with CUDA {driver} and cards {cards:?}{}",
-                only.map_or(String::new(), |v| format!(", with only CUDA {v} allowed"))
+                "jan-llama-worker: CUDA {} does not run with a driver for CUDA {driver} and cards {cards:?}",
+                super::TOOLKIT
             );
             return;
-        };
-        let file = dir.join(format!("ggml-cuda{}.dll", toolkit.major));
+        }
+        let file = dir.join(format!("ggml-cuda{}.dll", super::TOOLKIT.major));
         if file.is_file() && crate::engine::Engine::load_backend(&file) {
-            eprintln!("jan-llama-worker: CUDA {toolkit} for a driver with CUDA {driver}");
-            let _ = LOADED.set(toolkit);
+            LOADED.store(true, Ordering::Relaxed);
         } else {
             eprintln!("jan-llama-worker: could not load {}", file.display());
         }
@@ -129,7 +87,11 @@ mod windows {
         let name: Vec<u16> = "nvcuda.dll\0".encode_utf16().collect();
         // SAFETY: a NUL-terminated name. The driver puts the file in System32.
         let driver = unsafe {
-            LoadLibraryExW(name.as_ptr(), std::ptr::null_mut(), LOAD_LIBRARY_SEARCH_SYSTEM32)
+            LoadLibraryExW(
+                name.as_ptr(),
+                std::ptr::null_mut(),
+                LOAD_LIBRARY_SEARCH_SYSTEM32,
+            )
         };
         if driver.is_null() {
             return None;
@@ -178,97 +140,61 @@ mod windows {
 mod tests {
     use super::*;
 
-    fn pick(driver: &str, cards: &[u32]) -> Option<u32> {
-        choose(CudaVersion::parse(driver).unwrap(), cards, None).map(|v| v.major)
-    }
-
-    fn pick_only(only: u32, driver: &str, cards: &[u32]) -> Option<u32> {
-        choose(CudaVersion::parse(driver).unwrap(), cards, Some(only)).map(|v| v.major)
-    }
-
-    const MAXWELL: u32 = 52;
-    const PASCAL: u32 = 61;
-    const TURING: u32 = 75;
-    const ADA: u32 = 89;
-    const BLACKWELL: u32 = 120;
-
-    #[test]
-    fn the_driver_decides_for_a_current_card() {
-        assert_eq!(pick("13.4", &[ADA]), Some(13));
-        assert_eq!(pick("13.0", &[ADA]), Some(13));
-        assert_eq!(pick("12.9", &[ADA]), Some(12));
-        assert_eq!(pick("12.0", &[TURING]), Some(12));
-        assert_eq!(pick("11.8", &[TURING]), Some(11));
-        assert_eq!(pick("11.0", &[TURING]), Some(11));
-        assert_eq!(pick("10.2", &[TURING]), None);
-        assert_eq!(pick("12.8", &[BLACKWELL]), Some(12));
+    fn runs(driver: &str, card: u32) -> bool {
+        runs_on(CudaVersion::parse(driver).unwrap(), card)
     }
 
     #[test]
-    fn a_card_before_turing_never_gets_cuda_13() {
-        for card in [MAXWELL, PASCAL] {
-            assert_eq!(pick("13.2", &[card]), Some(12));
-            assert_eq!(pick("12.9", &[card]), Some(12));
-            // 12.9 has no machine code for it, and this driver cannot compile it.
-            assert_eq!(pick("12.4", &[card]), Some(11));
-            assert_eq!(pick("11.4", &[card]), Some(11));
+    fn every_card_since_maxwell_runs_with_any_driver_of_cuda_12() {
+        const GTX_750: u32 = 50;
+        const GTX_900: u32 = 52;
+        const GTX_10: u32 = 61;
+        const RTX_20: u32 = 75;
+        const RTX_30: u32 = 86;
+        const RTX_40: u32 = 89;
+        const RTX_50: u32 = 120;
+        for card in [GTX_750, GTX_900, GTX_10, RTX_20, RTX_30, RTX_40, RTX_50] {
+            assert!(runs("12.0", card), "{card}");
+            assert!(runs("13.4", card), "{card}");
+            assert!(!runs("11.8", card), "{card}");
         }
+    }
+
+    #[test]
+    fn a_card_without_machine_code_needs_a_driver_that_compiles_it() {
+        const A100: u32 = 80;
+        assert!(!runs("12.8", A100));
+        assert!(runs("12.9", A100));
+        assert!(runs("13.0", A100));
     }
 
     #[test]
     fn a_card_without_any_code_is_left_to_vulkan() {
         const KEPLER: u32 = 35;
-        assert_eq!(pick("11.4", &[KEPLER]), None);
-        assert_eq!(pick("13.2", &[]), None);
+        assert!(!runs("12.9", KEPLER));
     }
 
+    /// The constants above describe a file that a script builds from its own list.
     #[test]
-    fn two_cards_get_the_build_that_runs_on_both() {
-        assert_eq!(pick("13.2", &[ADA, PASCAL]), Some(12));
-        assert_eq!(pick("12.4", &[ADA, PASCAL]), Some(11));
-        assert_eq!(pick("13.2", &[ADA, TURING]), Some(13));
-    }
-
-    #[test]
-    fn a_chosen_version_is_used_or_none_is() {
-        for only in [11, 12, 13] {
-            assert_eq!(pick_only(only, "13.2", &[ADA]), Some(only));
-        }
-        assert_eq!(pick_only(13, "12.9", &[ADA]), None);
-        assert_eq!(pick_only(13, "13.2", &[PASCAL]), None);
-        assert_eq!(pick_only(10, "13.2", &[ADA]), None);
-    }
-
-    /// The table above describes files that a script builds from its own list.
-    #[test]
-    fn the_table_matches_what_the_installer_is_built_with() {
+    fn the_constants_match_what_the_installer_is_built_with() {
         let json = include_str!("../../../../../scripts/windows/cuda.json");
-        let built: serde_json::Map<String, serde_json::Value> = serde_json::from_str(json).unwrap();
-        assert_eq!(built.len(), BUILDS.len());
-        for build in &BUILDS {
-            let entry = &built[&build.toolkit.major.to_string()];
-            let release = entry["release"].as_str().unwrap();
-            assert!(release.starts_with(&format!("{}.", build.toolkit)), "{release}");
+        let built: serde_json::Value = serde_json::from_str(json).unwrap();
+        let release = built["release"].as_str().unwrap();
+        assert!(release.starts_with(&format!("{TOOLKIT}.")), "{release}");
 
-            // "50" is both machine code and code for the driver to compile.
-            let archs: Vec<&str> = entry["archs"].as_str().unwrap().split(';').collect();
-            let number = |a: &str| -> u32 {
-                a.trim_end_matches(|c: char| !c.is_ascii_digit()).parse().unwrap()
-            };
-            let mut native: Vec<u32> = archs
-                .iter()
-                .filter(|a| !a.ends_with("-virtual"))
-                .map(|a| number(a.trim_end_matches("-real")))
-                .collect();
-            if native.contains(&50) {
-                native.insert(1, 52);
-            }
-            assert_eq!(native, build.native, "{release}");
-            let oldest = archs
-                .iter()
-                .map(|a| number(a.split('-').next().unwrap()))
-                .min();
-            assert_eq!(oldest, Some(build.oldest_card), "{release}");
-        }
+        // "50" is both machine code and code for the driver to compile.
+        let archs: Vec<&str> = built["archs"].as_str().unwrap().split(';').collect();
+        let number = |arch: &str| -> u32 {
+            let digits = arch.split('-').next().unwrap();
+            digits.trim_end_matches('a').parse().unwrap()
+        };
+        let mut native: Vec<u32> = archs
+            .iter()
+            .filter(|a| !a.ends_with("-virtual"))
+            .map(|a| number(a))
+            .collect();
+        native.insert(1, 52);
+        assert_eq!(native, NATIVE);
+        assert_eq!(archs.iter().map(|a| number(a)).min(), Some(OLDEST_CARD));
     }
 }

@@ -10,8 +10,8 @@ ManifestDPIAwareness PerMonitorV2
   SetCompress off
 !else
   ; Set the compression algorithm. We default to LZMA.
-  ; Not /SOLID: that counts NSIS' limit of 2 GB before the compression, and the
-  ; CUDA libraries alone are larger than that.
+  ; Not /SOLID: that counts NSIS' limit of 2 GB before the compression, which the
+  ; engine is not far from, and unpacks everything to a temporary file first.
   SetCompressor "{{compression}}"
 !endif
 

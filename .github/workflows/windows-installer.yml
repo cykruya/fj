@@ -77,15 +77,11 @@ jobs:
           if-no-files-found: error
 
   cuda:
-    name: CUDA ${{ matrix.major }} backend (VS 2019)
+    name: CUDA backend (VS 2019)
     runs-on: windows-2022
-    strategy:
-      fail-fast: false
-      matrix:
-        major: [11, 12, 13]
     # Never cancelled, like the engine.
     concurrency:
-      group: windows-installer-cuda${{ matrix.major }}-${{ github.ref }}
+      group: windows-installer-cuda-${{ github.ref }}
     timeout-minutes: 330
     steps:
       - uses: actions/checkout@v6.0.2
@@ -95,21 +91,19 @@ jobs:
         with:
           path: |
             src-tauri/resources/bin/ggml-cuda*.dll
-            src-tauri/resources/bin/cudart64_*.dll
             src-tauri/resources/bin/cublas*.dll
-          key: cuda${{ matrix.major }}-vs2019-${{ hashFiles('scripts/windows/build-cuda.ps1', 'scripts/windows/cuda.json', 'src-tauri/plugins/tauri-plugin-llamacpp/build.rs', 'src-tauri/build-utils/fetch-engine-source.sh') }}
+          key: cuda-vs2019-${{ hashFiles('scripts/windows/build-cuda.ps1', 'scripts/windows/cuda.json', 'src-tauri/plugins/tauri-plugin-llamacpp/build.rs', 'src-tauri/build-utils/fetch-engine-source.sh') }}
       - name: Install Visual Studio 2019 and CUDA
         if: steps.cuda.outputs.cache-hit != 'true'
-        run: scripts\windows\install-build-tools.ps1 -For cuda${{ matrix.major }}
+        run: scripts\windows\install-build-tools.ps1 -For cuda
       - name: Build the backend
         if: steps.cuda.outputs.cache-hit != 'true'
-        run: scripts\windows\build.ps1 -Step cuda${{ matrix.major }}
+        run: scripts\windows\build.ps1 -Step cuda
       - uses: actions/upload-artifact@v4.6.2
         with:
-          name: engine-cuda${{ matrix.major }}
+          name: engine-cuda
           path: |
             src-tauri/resources/bin/ggml-cuda*.dll
-            src-tauri/resources/bin/cudart64_*.dll
             src-tauri/resources/bin/cublas*.dll
           if-no-files-found: error
 

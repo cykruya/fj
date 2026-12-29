@@ -129,7 +129,7 @@ Jan will now use the new data folder location.
 
 ## Troubleshooting GPUs
 
-The built-in engine uses NVIDIA GPUs through CUDA, and AMD and Intel GPUs through Vulkan. CUDA 11, 12 and 13 all come with Jan, and the engine picks the one that fits your GPU and its driver. CUDA 11 is only used with drivers that are too old for the other two, and has not been tested on a GPU yet, so update the driver if you can. To resolve issues when Jan does not use your GPU:
+The built-in engine uses NVIDIA GPUs through CUDA 12, and AMD and Intel GPUs through Vulkan. An NVIDIA GPU whose driver is too old for CUDA 12 is used through Vulkan. To resolve issues when Jan does not use your GPU:
 
 <Steps>
 
@@ -139,7 +139,7 @@ Open **Device Manager** > **Display adapters**. The GPU must be listed under its
 
 ### Step 2: Install a current graphics driver
 
-Install the driver from [NVIDIA](https://www.nvidia.com/en-us/drivers/) (452.39 or later), [AMD](https://www.amd.com/en/support) or [Intel](https://www.intel.com/content/www/us/en/download-center/home.html). The basic driver that Windows installs may lack Vulkan. No CUDA toolkit or other software is needed: the CUDA runtimes come with Jan.
+Install the driver from [NVIDIA](https://www.nvidia.com/en-us/drivers/) (528.33 or later), [AMD](https://www.amd.com/en/support) or [Intel](https://www.intel.com/content/www/us/en/download-center/home.html). The basic driver that Windows installs may lack Vulkan. No CUDA toolkit or other software is needed: the CUDA runtime comes with Jan.
 
 ### Step 3: Turn on the GPU in Jan
 
