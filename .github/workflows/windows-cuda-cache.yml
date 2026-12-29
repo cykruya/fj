@@ -1,0 +1,44 @@
+# TEMPORARY: windows-installer.yml cached the CUDA backend without
+# cudart64_12.dll, which it needs. This adds the file, from the release it was
+# built with, instead of building for two hours again.
+name: Complete the cached CUDA backend (temporary)
+
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['.github/workflows/windows-cuda-cache.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  complete:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v6.0.2
+      - uses: actions/cache/restore@v4.3.0
+        with:
+          path: |
+            src-tauri/resources/bin/ggml-cuda*.dll
+            src-tauri/resources/bin/cublas*.dll
+          key: cuda-vs2019-${{ hashFiles('scripts/windows/build-cuda.ps1', 'scripts/windows/cuda.json', 'src-tauri/plugins/tauri-plugin-llamacpp/build.rs', 'src-tauri/build-utils/fetch-engine-source.sh') }}
+          fail-on-cache-miss: true
+      - name: Add the CUDA runtime
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $release = (Get-Content scripts\windows\cuda.json -Raw | ConvertFrom-Json).release
+          $base = 'https://developer.download.nvidia.com/compute/cuda/redist'
+          $package = (Invoke-RestMethod "$base/redistrib_$release.json").cuda_cudart.'windows-x86_64'
+          Invoke-WebRequest "$base/$($package.relative_path)" -OutFile cudart.zip
+          if ((Get-FileHash cudart.zip -Algorithm SHA256).Hash -ne $package.sha256) { throw 'wrong hash' }
+          Expand-Archive cudart.zip cudart
+          Copy-Item (Get-ChildItem cudart -Recurse -Filter cudart64_12.dll).FullName src-tauri\resources\bin
+          Get-ChildItem src-tauri\resources\bin -Filter *.dll | Format-Table Length, Name
+          if ((Get-ChildItem src-tauri\resources\bin -Filter *.dll | Where-Object Name -match 'cu(da|blas)').Count -ne 4) { throw 'expected 4 files' }
+      - uses: actions/cache/save@v4.3.0
+        with:
+          path: |
+            src-tauri/resources/bin/ggml-cuda*.dll
+            src-tauri/resources/bin/cudart64_*.dll
+            src-tauri/resources/bin/cublas*.dll
+          key: cuda-vs2019-${{ hashFiles('scripts/windows/build-cuda.ps1', 'scripts/windows/cuda.json', 'src-tauri/plugins/tauri-plugin-llamacpp/build.rs', 'src-tauri/build-utils/fetch-engine-source.sh') }}
