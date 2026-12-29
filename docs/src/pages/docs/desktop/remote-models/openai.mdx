@@ -39,11 +39,12 @@ Ensure your API key has sufficient credits
 
 ### Step 2: Configure Jan
 
-1. Navigate to the Settings page (<Settings width={16} height={16} style={{display:"inline"}}/>)
-2. Under **Model Providers**, select **OpenAI**
-3. Insert your API Key
+1. Navigate to **Settings** (<Settings width={16} height={16} style={{display:"inline"}}/>) > **Model Providers** and click **Add Provider** (<Plus width={16} height={16} style={{display:"inline"}}/>)
+2. Choose the **OpenAI** preset. It fills in the name, the API format and the base URL
+3. Insert your **API Key**
+4. Click **Create**
 
-![OpenAI](../_assets/provider-openai.png)
+A preset only fills in the form: you can change every field. See [Custom Endpoints](/docs/desktop/remote-models/custom-endpoint) for what they mean.
 
 ### Step 3: Start Using OpenAI's Models
 
@@ -55,8 +56,8 @@ Ensure your API key has sufficient credits
 
 ## Available OpenAI Models
 
-Jan automatically includes popular OpenAI models. In case you want to use a specific model that you
-cannot find in Jan, follow instructions in [Add Cloud Models](/docs/desktop/manage-models#add-models-1):
+Jan asks OpenAI for the models your key can use. In case you want to use a specific model
+that is not in the list, click **+** in the provider's **Models** section and enter its ID (see [Add models](/docs/desktop/remote-models/custom-endpoint#step-4-add-models)):
 - See list of available models in [OpenAI Platform](https://platform.openai.com/docs/models/overview).
 - The id property must match the model name in the list. For example, if you want to use the
 [GPT-4.5](https://platform.openai.com/docs/models/), you must set the id property

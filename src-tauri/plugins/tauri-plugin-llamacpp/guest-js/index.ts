@@ -135,6 +135,18 @@ export async function getEngineVersion(): Promise<EngineVersion> {
 }
 
 /**
+ * Copies the embedding model that ships with the app to `target`, an absolute
+ * path, replacing what is there.
+ */
+export async function installBundledEmbeddingModel(
+ target: string
+): Promise<void> {
+ return await invoke('plugin:llamacpp|install_bundled_embedding_model', {
+  target,
+ })
+}
+
+/**
  * The devices the shipped engine can offload to.
  *
  * Replaces the `getDevices(backendPath, envs)` shell-out to a downloaded

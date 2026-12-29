@@ -1,75 +1,44 @@
 ---
-title: Jan's Privacy Approach
-description: Jan is an app that allows you to own your AI. We prioritize your control over your data and explain what data we collect and why.
+title: Privacy
+description: Jan collects nothing. What leaves your computer, and when.
 keywords:
   [
-    Jan AI,
     Jan,
     local AI,
     private AI,
-    conversational AI,
-    no-subscription fee,
-    large language model,
-    about Jan,
-    desktop application,
-    thinking machine,
-    jan vision,
+    privacy,
+    telemetry,
+    offline,
   ]
----
-
 ---
 
 import { Callout } from 'nextra/components'
 
 # Privacy
 
-Jan is your AI. Period. Here's what we do with data.
+Jan collects nothing about you. It has no analytics, no telemetry, no crash reports and no update check, so there is
+nothing to turn off.
 
-<Callout>
-Full privacy policy lives [here](/docs/desktop/privacy-policy), if you're into that sort of thing.
-</Callout>
+Your chats, files, settings and models stay on your computer, in the
+[Jan Data Folder](/docs/desktop/data-folder). API keys are kept in the Windows credential store.
 
-<Callout type="info">
-Zero data collection until you say so. Scout's honor.
-</Callout>
+## What leaves your computer
 
-You'll choose tracking preferences at first launch. Change them anytime in Settings.
+Jan works without an internet connection. It contacts other computers only for services you set up yourself:
 
-Jan will **never** peek at your chats, settings, or model choices. Not even if you ask nicely.
+| When you | Jan contacts | And sends |
+| --- | --- | --- |
+| Chat with a [cloud model](/docs/desktop/remote-models/custom-endpoint) | The provider you added | The conversation, attached files and your API key |
+| Turn on [Web Search](/docs/desktop/web-search) | The search site you configured, and the pages the model opens | The search words, and the API key if the site needs one |
+| Add an [MCP server](/docs/desktop/integrations/mcp-servers) | That server | What the model passes to its tools |
+| Add an [extension](/docs/desktop/extensions) or an index of extensions | The index, and the hosts you allowed the extension | What the extension sends |
 
-## Data We Track (With Permission)
-
-We track basic app usage to improve Jan. That's it.
-
-### Product Analytics
-
-When allowed, we count:
-
-- **Active Users**: Daily Jan-thusiasts
-- **Retention**: Who sticks around
-
-Everything's tied to a random ID - not you. Your chats stay yours.
-
-## What We Don't Track
+Chatting with a local model sends nothing.
 
 <Callout type="info">
-Jan respects boundaries. We're committed to protecting your privacy.
+What an online service does with your messages is between you and that service. Read its privacy policy before you send anything sensitive.
 </Callout>
 
-- No chat snooping
-- No file scanning
-- No identity tracking
-- No prompt logging
-- No conversation monitoring
-- No model tracking
+## Other computers reaching Jan
 
-Your private stuff stays private.
-
-## Cloud Model Use
-
-Cloud models (like GPT, Claude) need to see your messages to work. That's between you and them - Jan just makes
-the introduction. Local models keep everything at home where the neighbors can't gossip.
-
-## Data Storage
-[PostHog EU](https://posthog.com/eu) handles our analytics. All EU-based, GDPR-compliant, properly buttoned
-up. Details in their [GDPR docs](https://posthog.com/docs/privacy/gdpr-compliance).
+The [Local API Server](/docs/desktop/api-server) listens on your own computer only, unless you change its **Server Host**.

@@ -5,37 +5,38 @@
   },
   "index": "Overview",
   "quickstart": "Quickstart",
-  "install": "Install 👋 Jan",
-  "jan-models": "Models",
+  "install": "Install Jan",
+  "manage-models": "Models",
   "integrations": "Integrations",
   "coreconcepts-separator": {
     "title": "Core concepts",
     "type": "separator"
   },
-  "cowork": "Cowork (Preview)",
+  "cowork": {
+    "title": "Cowork (Preview)",
+    "display": "hidden"
+  },
   "projects": "Projects",
   "assistants": "Assistants",
   "web-search": "Web Search",
   "file-upload": "File Upload",
-  "manage-models": "Hub",
   "api-server": "Local API Server",
   "settings": "App Settings",
   "extensions": "Extensions",
   "local-engine": "Local AI Engine",
   "model-parameters": "Model Parameters",
-  "privacy-policy": {
-    "type": "page",
-    "display": "hidden",
-    "title": "Privacy Policy"
-  },
+  "jan-models": "Jan Models",
+  "privacy": "Privacy",
   "reference-separator": {
     "title": "Reference",
     "type": "separator"
   },
   "api-preference": "API Reference",
-  "cli": "CLI",
   "mcp": "Model Context Protocol",
-  "mcp-routing-telemetry": "MCP routing",
+  "mcp-routing-telemetry": {
+    "title": "MCP routing",
+    "display": "hidden"
+  },
   "remote-models": "Cloud Providers",
   "data-folder": "Jan Data Folder",
   "troubleshooting": "Troubleshooting"

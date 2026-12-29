@@ -1,5 +1,3 @@
 {
-  "mac": "Mac",
-  "windows": "Windows",
-  "linux": "Linux"
+  "windows": "Windows"
 }

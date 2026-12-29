@@ -12,6 +12,14 @@ import {
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { IconChevronDown } from '@tabler/icons-react'
+import { PROVIDER_PRESETS, type ProviderPreset } from '@/constants/providers'
 
 interface AddProviderDialogProps {
   onCreateProvider: (
@@ -44,6 +52,14 @@ export function AddProviderDialog({
     setBaseUrl('')
     setApiKey('')
     setApiType('openai')
+    setError(null)
+  }
+
+  /** Fills the form, which stays editable. The key is the user's to enter. */
+  const applyPreset = (preset: ProviderPreset) => {
+    setName(preset.name)
+    setApiType(preset.apiType)
+    setBaseUrl(preset.baseUrl)
     setError(null)
   }
 
@@ -91,6 +107,38 @@ export function AddProviderDialog({
         </DialogHeader>
 
         <div className="flex flex-col gap-3 mt-2">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-xs text-muted-foreground">
+              {t('provider:presetHint')}
+            </p>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="shrink-0"
+                  data-testid="provider-preset-trigger"
+                >
+                  {t('provider:preset')}
+                  <IconChevronDown size={14} />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="end"
+                className="max-h-72 overflow-y-auto"
+              >
+                {PROVIDER_PRESETS.map((preset) => (
+                  <DropdownMenuItem
+                    key={preset.name}
+                    onSelect={() => applyPreset(preset)}
+                  >
+                    <img src={preset.logo} alt="" className="size-4" />
+                    {preset.name}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
           <div className="flex flex-col gap-1">
             <label
               htmlFor={nameInputId}

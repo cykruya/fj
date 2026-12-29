@@ -16,7 +16,7 @@ keywords:
 ---
 
 import { Callout, Steps } from 'nextra/components'
-import { Settings } from 'lucide-react'
+import { Settings, Plus } from 'lucide-react'
 
 # Azure OpenAI
 
@@ -36,11 +36,12 @@ Ensure your Azure resource has the model deployments you want to use.
 
 ### Step 2: Configure Jan
 
-1. Navigate to **Settings** (<Settings width={16} height={16} style={{display:"inline"}}/>)
-2. Under **Model Providers**, select **Azure**
-3. Insert your **API Key** and set your **Base URL** to your Azure OpenAI resource endpoint (e.g. `https://YOUR-RESOURCE-NAME.openai.azure.com/openai/v1`)
+1. Navigate to **Settings** (<Settings width={16} height={16} style={{display:"inline"}}/>) > **Model Providers** and click **Add Provider** (<Plus width={16} height={16} style={{display:"inline"}}/>)
+2. Choose the **Azure** preset. It fills in the name, the API format and the base URL
+3. Set the **Base URL** to your Azure OpenAI resource endpoint (e.g. `https://YOUR-RESOURCE-NAME.openai.azure.com/openai/v1`) and insert your **API Key**
+4. Click **Create**
 
-![Azure](../_assets/provider-azure.png)
+A preset only fills in the form: you can change every field. See [Custom Endpoints](/docs/desktop/remote-models/custom-endpoint) for what they mean.
 
 ### Step 3: Start Using Azure Models
 

@@ -48,6 +48,8 @@ const COMMANDS: &[&str] = &[
     "read_gguf_metadata",
     "find_gguf_tensors",
     "is_model_supported",
+    // The embedding model that ships with the app
+    "install_bundled_embedding_model",
 ];
 
 fn main() {

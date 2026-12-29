@@ -33,4 +33,7 @@ permissions = [
     "allow-read-gguf-metadata",
     "allow-find-gguf-tensors",
     "allow-is-model-supported",
+
+    # The embedding model that ships with the app
+    "allow-install-bundled-embedding-model",
 ]

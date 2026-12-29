@@ -12,7 +12,7 @@
   "stop": "Zastavit",
   "start": "Spustit",
   "noModelFound": "Nebyl nalezen žádný model",
-  "noModelFoundDesc": "Dostupné modely budou uvedeny zde. Pokud zatím nemáte žádné modely, navštivte Centrum a stáhněte si je.",
+  "noModelFoundDesc": "Dostupné modely budou uvedeny zde. Pokud zatím nemáte žádné modely, importujte soubor GGUF tlačítkem výše.",
   "configuration": "Konfigurace",
   "apiEndpoint": "API koncový bod",
   "testConnection": "Otestovat připojení",
@@ -21,7 +21,6 @@
     "description": "Přidejte nový model k poskytovateli {{provider}}.",
     "modelId": "ID modelu",
     "enterModelId": "Zadejte ID modelu",
-    "exploreModels": "Zobrazit seznam modelů od {{provider}}",
     "addModel": "Přidat model",
     "modelExists": "Model již existuje",
     "modelExistsDesc": "Zvolte prosím jiné ID modelu."

@@ -13,13 +13,7 @@ import { cn, getProviderTitle } from '@/lib/utils'
 import ProvidersAvatar from '@/containers/ProvidersAvatar'
 import { AddProviderDialog } from '@/containers/dialogs'
 import { Switch } from '@/components/ui/switch'
-import { useCallback } from 'react'
-import {
-  openAIProviderSettings,
-  anthropicProviderSettings,
-} from '@/constants/providers'
-import cloneDeep from 'lodash/cloneDeep'
-import { toast } from 'sonner'
+import { useCreateProvider } from '@/hooks/useCreateProvider'
 import { useServiceHub } from '@/hooks/useServiceHub'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -30,7 +24,7 @@ export const Route = createFileRoute(route.settings.model_providers as any)({
 function ModelProviders() {
   const { t } = useTranslation()
   const serviceHub = useServiceHub()
-  const { providers, addProvider, updateProvider } = useModelProvider()
+  const { providers, updateProvider } = useModelProvider()
   const stripReasoningFromContext = useGeneralSetting(
     (s) => s.stripReasoningFromContext
   )
@@ -39,52 +33,7 @@ function ModelProviders() {
   )
   const navigate = useNavigate()
 
-  const createProvider = useCallback(
-    (
-      name: string,
-      baseUrl: string,
-      apiKey: string,
-      apiType: ProviderApiType
-    ) => {
-      if (
-        providers.some((e) => e.provider.toLowerCase() === name.toLowerCase())
-      ) {
-        toast.error(t('providerAlreadyExists', { name }))
-        return
-      }
-      const template =
-        apiType === 'anthropic'
-          ? anthropicProviderSettings
-          : openAIProviderSettings
-      const settings = cloneDeep(template) as ProviderSetting[]
-      for (const s of settings) {
-        if (s.key === 'base-url') {
-          (s.controller_props as { value: string }).value = baseUrl
-        } else if (s.key === 'api-key') {
-          (s.controller_props as { value: string }).value = apiKey
-        }
-      }
-      const newProvider: ProviderObject = {
-        provider: name,
-        active: true,
-        models: [],
-        settings,
-        api_key: apiKey,
-        base_url: baseUrl,
-        ...(apiType === 'anthropic' ? { api_type: 'anthropic' as const } : {}),
-      }
-      addProvider(newProvider)
-      setTimeout(() => {
-        navigate({
-          to: route.settings.providers,
-          params: {
-            providerName: name,
-          },
-        })
-      }, 0)
-    },
-    [providers, addProvider, t, navigate]
-  )
+  const createProvider = useCreateProvider()
 
   return (
     <div className="flex flex-col h-svh w-full">
@@ -140,7 +89,7 @@ function ModelProviders() {
                 </div>
               }
             >
-              {providers.filter((provider) => IS_MACOS || provider.provider !== 'mlx').map((provider, index) => (
+              {providers.map((provider, index) => (
                 <CardItem
                   key={index}
                   title={

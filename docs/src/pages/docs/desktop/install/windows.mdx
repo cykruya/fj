@@ -1,73 +1,81 @@
 ---
 title: Windows
-description: Download Jan on Windows to run AI models locally. Jan is a free, open-source ChatGPT alternative to run offline.
+description: Install Jan on Windows without an internet connection.
 keywords:
   [
     Jan,
-    Customizable Intelligence, LLM,
     Jan on Windows,
     local AI,
-    privacy focus,
-    free and open source,
     private and offline,
-    conversational AI,
-    no-subscription fee,
-    large language models,
-    quickstart,
-    getting started,
-    using AI model,
+    offline installer,
+    WebView2,
+    Visual C++ runtime,
+    Vulkan,
+    GPU,
     installation,
-    "desktop"
+    uninstall,
   ]
-twitter:
-  card: summary_large_image
-  site: "@jandotai"
-  title: "Jan on Windows"
-  description: "Download Jan on Windows to run AI models locally. Jan is a free, open-source ChatGPT alternative to run offline."
 ---
 
-import { Tabs, Callout, Steps } from 'nextra/components'
+import { Callout, Steps } from 'nextra/components'
 import { Settings } from 'lucide-react'
-import { DownloadButton } from '@/components/DownloadButton'
 
 
 # Windows Installation
-Jan runs on Windows 10 and higher, supporting NVIDIA, AMD, and Intel Arc GPUs.
+Jan runs on 64-bit Windows 10 (version 1809 or later) and Windows 11, with NVIDIA, AMD, and Intel GPUs.
 
 ## Install Jan
 
 <Steps>
 
-### Download
+### Copy the installer
 
-<DownloadButton href="https://app.jan.ai/download/latest/win-x64">Download Jan for Windows (x64)</DownloadButton>
-
-On a Windows on ARM PC, get the **ARM64** installer from the [download page](/download) instead.
+Copy `Jan_<version>_x64-setup.exe` to the computer.
 
 ### Install
 
-1. Run the downloaded `.exe` file
+1. Run the `.exe` file and follow the steps
 2. Wait for installation to complete
 3. Launch Jan
 
 </Steps>
 
+The installer downloads nothing. It contains everything Jan needs:
+
+| Component | Installed |
+| --- | --- |
+| Jan with the llama.cpp engine (Vulkan and CPU) | Always |
+| all-MiniLM-L6-v2, a small embedding model for the engine test and file search | Always |
+| This help | Always |
+| Microsoft Edge WebView2 Runtime 96.0.1054.62 | Only if the computer has none, or an older one |
+| Microsoft Visual C++ 2015-2019 Redistributable (x64) | Only if the computer has none, or an older one |
+
+Jan itself is installed for the current user, in `%LOCALAPPDATA%\Programs\Jan`.
+
+<Callout type="info">
+The Visual C++ runtime is shared by all users of the computer, so Windows asks for administrator permission when it has to be installed.
+</Callout>
+
+## Update Jan
+
+Jan does not look for new versions. To update, run the installer of the newer version. Your models, chats and settings are kept.
+
 ## Compatibility
 
-- **Operating System:** Windows 10 or higher
-- **CPU:** x64 with AVX2 support — Intel Haswell (2013+), AMD Excavator (2015+) — or ARM64 (Windows on ARM)
+- **Operating System:** Windows 10 version 1809 or later, 64-bit (x64)
+- **CPU:** x64 with AVX2 support — Intel Haswell (2013+), AMD Excavator (2015+)
 - **Memory:** 8GB minimum (16GB recommended)
-- **GPU:** 6GB VRAM minimum for NVIDIA, AMD, or Intel Arc GPUs
+- **GPU:** optional; an NVIDIA, AMD, or Intel Arc GPU with Vulkan support and at least 6GB VRAM
 - **Storage:** 10GB free space minimum
 
 ## Jan Data Folder
 
-Jan stores all your data locally — downloaded models, conversation threads, settings, and logs generated from using the app. Nothing is sent to the cloud.
+Jan stores all your data locally — conversation threads, settings, and logs generated from using the app. Nothing is sent to the cloud.
 
 Default location:
 
 ```sh
-~\Users\<YourUsername>\AppData\Roaming\Jan\data
+C:\Users\<YourUsername>\AppData\Roaming\Jan\data
 ```
 
 See [Jan Data Folder](/docs/desktop/data-folder) for details.
@@ -75,116 +83,36 @@ See [Jan Data Folder](/docs/desktop/data-folder) for details.
 
 ## GPU Acceleration
 
-<Tabs items={['NVIDIA GPU', 'AMD GPU', 'Intel Arc GPU']}>
-
-<Tabs.Tab>
+Jan's built-in engine uses NVIDIA, AMD and Intel GPUs through **Vulkan**, which is part of the graphics driver. Nothing else has to be installed, in particular no CUDA toolkit.
 
 <Steps>
 
-### Step 1: Verify Hardware & Install Dependencies
-**1.1. Check GPU Detection**
+### Step 1: Check the graphics driver
 
-Verify GPU is recognized:
-- Right-click desktop > NVIDIA Control Panel
-- Or check Device Manager > Display Adapters
+1. Open **Device Manager** > **Display adapters** and check that your GPU is listed under its own name
+2. Install a current driver from [NVIDIA](https://www.nvidia.com/en-us/drivers/), [AMD](https://www.amd.com/en/support) or [Intel](https://www.intel.com/content/www/us/en/download-center/home.html)
 
-**1.2. Install Required components**
-**NVIDIA Driver:**
-1. Install [NVIDIA Driver](https://www.nvidia.com/en-us/drivers/) (version **470.63.01 or higher**)
-2. Verify installation:
-
-```sh
-nvidia-smi
-```
-
-**CUDA Toolkit:**
-1. Install [CUDA toolkit](https://developer.nvidia.com/cuda-downloads) (**11.7 or higher**)
-2. Verify installation:
-
-```sh
-nvcc --version
-```
-### Step 2: Enable GPU Acceleration
+### Step 2: Turn the GPU on
 
 Navigate to **Settings** (<Settings width={16} height={16} style={{display:"inline"}}/>) > **Hardware** > **GPUs**
 and toggle the **ON** switch if not enabled.
-
-</Steps>
-
-</Tabs.Tab>
-
-<Tabs.Tab>
-
-Jan's built-in engine runs AMD GPUs through **Vulkan**. For ROCm acceleration you can run llama.cpp's own HIP build next to Jan and connect it as a custom endpoint; it often performs better than Vulkan on supported AMD GPUs.
-
-<Steps>
-
-### Option A: Vulkan Backend (Default)
-
-Vulkan works out of the box with no additional setup.
-
-Navigate to **Settings** (<Settings width={16} height={16} style={{display:"inline"}}/>) > **Hardware** > **GPUs**
-and toggle the **ON** switch if not enabled.
-
-### Option B: llama.cpp HIP Build (Optional)
-
-For better performance, run llama.cpp's HIP build with ROCm installed.
-
-**1. Check GPU Detection**
-
-Verify your AMD GPU is recognized:
-- Open Device Manager > Display Adapters
-- Or run `dxdiag` and check the Display tab
-
-**2. Install ROCm**
-
-1. Download and install [AMD ROCm for Windows](https://www.amd.com/en/developer/resources/rocm-hub/hip-sdk.html) (**6.0 or higher**)
-2. Follow the installer instructions and restart your computer when prompted
-3. Verify installation:
-
-```sh
-hipInfo
-```
-
-**3. Run llama.cpp's HIP build and connect it to Jan**
-
-Jan's built-in engine does not include HIP. Download it from the official llama.cpp releases and run it yourself:
-
-1. Go to the [llama.cpp releases page](https://github.com/ggml-org/llama.cpp/releases)
-2. Download the latest release with `hip` in the filename (e.g., `llama-<version>-bin-win-hip-x64.zip`)
-3. Extract the downloaded archive
-4. Start `llama-server` from it with your model and add it to Jan as a custom provider, as described in [Use a different llama.cpp version](/docs/desktop/remote-models/custom-endpoint#use-a-different-llamacpp-version)
 
 </Steps>
 
 <Callout type="info">
-The HIP build requires a compatible AMD GPU (RX 6000 series or newer recommended) and ROCm installed. If you encounter issues, use Jan's built-in engine, which runs on Vulkan.
+To use CUDA or HIP (ROCm) instead of Vulkan, run llama.cpp's own build next to Jan and connect it as a custom provider, as described in [Use a different llama.cpp version](/docs/desktop/remote-models/custom-endpoint#use-a-different-llamacpp-version).
 </Callout>
-
-</Tabs.Tab>
-
-<Tabs.Tab>
-Intel Arc GPUs require **Vulkan** support.
-
-Navigate to **Settings** (<Settings width={16} height={16} style={{display:"inline"}}/>) > **Hardware** > **GPUs**
-and toggle the **ON** switch if not enabled.
-</Tabs.Tab>
-</Tabs>
 
 
 ## Uninstall Jan
 
 <Steps>
 
-### Step 1: Remove Application through Control Panel
+### Step 1: Remove the Application
 
-1. Open **Control Panels**
-2. Go to **Programs** section
-3. Click **Uninstall Program**
-4. Search for **Jan**
-5. Click the **Three Dots Icon** > **Uninstall**
-6. Click **Uninstall** again to confirm
-7. Click **OK**
+1. Open **Settings** > **Apps** in Windows
+2. Search for **Jan**
+3. Click **Uninstall** and confirm
 
 ### Step 2: Clean Up Remaining Files
 

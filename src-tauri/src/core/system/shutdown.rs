@@ -45,14 +45,5 @@ pub async fn shutdown_cleanup<R: Runtime>(app: &AppHandle<R>) {
         log::info!("llama.cpp engine shut down successfully");
     }
 
-    #[cfg(target_os = "macos")]
-    {
-        if let Err(e) = tauri_plugin_mlx::cleanup_mlx_processes(app.clone()).await {
-            log::warn!("Failed to cleanup MLX processes: {}", e);
-        } else {
-            log::info!("MLX processes cleaned up successfully");
-        }
-    }
-
     log::info!("App cleanup completed");
 }

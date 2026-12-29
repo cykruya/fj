@@ -12,7 +12,7 @@
   "stop": "중지",
   "start": "시작",
   "noModelFound": "모델을 찾을 수 없음",
-  "noModelFoundDesc": "사용 가능한 모델이 여기에 표시됩니다. 아직 모델이 없다면 허브를 방문하여 다운로드하세요.",
+  "noModelFoundDesc": "사용 가능한 모델이 여기에 표시됩니다. 아직 모델이 없다면 위의 버튼으로 GGUF 파일을 가져오세요.",
   "configuration": "설정",
   "apiEndpoint": "API 엔드포인트",
   "testConnection": "연결 테스트",
@@ -21,7 +21,6 @@
     "description": "{{provider}} 공급자에 새 모델을 추가합니다.",
     "modelId": "모델 ID",
     "enterModelId": "모델 ID 입력",
-    "exploreModels": "{{provider}}의 모델 목록 보기",
     "addModel": "모델 추가",
     "modelExists": "이미 존재하는 모델입니다",
     "modelExistsDesc": "다른 모델 ID를 선택해 주세요."

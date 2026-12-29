@@ -22,25 +22,6 @@ import { Callout } from 'nextra/components'
 
 Jan-Code-4B is a lightweight, code-tuned 4B parameter model built for fast local inference. Fine-tuned on [Jan-v3-4B-base-instruct](/docs/desktop/jan-models/jan-v3-4b-base-instruct), it is designed for practical coding tasks with an emphasis on handling well-scoped subtasks reliably while keeping latency and compute requirements low.
 
-<a
-  href="jan://models/huggingface/janhq/Jan-code-4b-gguf"
-  style={{
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '8px',
-    padding: '10px 20px',
-    backgroundColor: '#000',
-    color: '#fff',
-    borderRadius: '8px',
-    fontWeight: '600',
-    fontSize: '15px',
-    textDecoration: 'none',
-    marginTop: '8px',
-  }}
->
-  Open in Jan
-</a>
-
 ## Overview
 
 | Property | Value |
@@ -82,11 +63,9 @@ Jan-Code-4B leads Jan-v3-base-instruct and the Qwen3-4B-Instruct-2507 base model
 
 ### Quick Start
 
-1. Download Jan Desktop
-2. Click **Open in Jan** above, or open the **Hub** and search for Jan-Code-4B
-3. Choose a variant that fits your hardware, then click **Download**
-4. Once downloaded, select Jan-Code-4B from the model selector in any chat
-5. Start coding — no additional configuration needed
+1. Get one of the GGUF files from [Hugging Face](https://huggingface.co/janhq/Jan-code-4b-gguf)
+2. Go to **Settings** > **Model Providers** > **Llama.cpp**, click **Import** and select it. See [Models](/docs/desktop/manage-models#import-a-model)
+3. Select Jan-Code-4B from the model selector in any chat
 
 ### Deployment Options
 
@@ -144,4 +123,4 @@ top_k: 20
 ## Community
 
 - **Discussions**: [HuggingFace Community](https://huggingface.co/janhq/Jan-code-4b/discussions)
-- **Support**: Available through Jan App at [jan.ai](https://jan.ai)
+- **Support**: See [Support](/support)

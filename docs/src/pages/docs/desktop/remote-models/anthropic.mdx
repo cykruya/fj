@@ -37,11 +37,12 @@ Ensure your API key has sufficient credits
 
 ### Step 2: Configure Jan
 
-1. Navigate to **Settings** (<Settings width={16} height={16} style={{display:"inline"}}/>)
-2. Under **Model Providers**, select **Anthropic**
+1. Navigate to **Settings** (<Settings width={16} height={16} style={{display:"inline"}}/>) > **Model Providers** and click **Add Provider** (<Plus width={16} height={16} style={{display:"inline"}}/>)
+2. Choose the **Anthropic** preset. It fills in the name, the API format and the base URL
 3. Insert your **API Key**
+4. Click **Create**
 
-![Anthropic](../_assets/provider-anthropic.png)
+A preset only fills in the form: you can change every field. See [Custom Endpoints](/docs/desktop/remote-models/custom-endpoint) for what they mean.
 
 ### Step 3: Start Using Anthropic's Models
 
@@ -53,8 +54,8 @@ Ensure your API key has sufficient credits
 
 ## Available Anthropic Models
 
-Jan automatically includes Anthropic's available models. In case you want to use a specific Anthropic model
-that you cannot find in **Jan**, follow instructions in [Add Cloud Models](/docs/desktop/manage-models#add-models-1):
+Jan asks Anthropic for the models your key can use. In case you want to use a specific model
+that is not in the list, click **+** in the provider's **Models** section and enter its ID (see [Add models](/docs/desktop/remote-models/custom-endpoint#step-4-add-models)):
 - See list of available models in [Anthropic Models](https://docs.anthropic.com/claude/docs/models-overview).
 - The `id` property must match the model name in the list. For example, `claude-opus-4-20250514`, `claude-sonnet-4-20250514`, or `claude-3-5-haiku-20241022`.
 

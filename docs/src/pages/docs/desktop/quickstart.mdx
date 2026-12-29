@@ -1,6 +1,6 @@
 ---
 title: QuickStart
-description: Get started with Jan and start chatting with AI in minutes.
+description: Install Jan, import a model and start chatting with AI in minutes.
 keywords:
   [
     Jan,
@@ -9,38 +9,43 @@ keywords:
     chat,
     threads,
     models,
-    download,
+    import,
     installation,
     conversations,
   ]
 ---
 
 import { Callout, Steps } from 'nextra/components'
-import { Link } from 'nextra-theme-docs'
 import { DocCard, DocCards } from '@/components/DocCard'
-import { FolderOpen, Bot, Cpu, Plug, Brain, Hammer } from 'lucide-react'
+import { FolderOpen, Bot, Globe, Plug } from 'lucide-react'
 
 # QuickStart
 
-Get up and running with Jan in minutes. This guide will help you install Jan, download a model, and start chatting immediately.
+This guide takes you from the installer to your first chat.
 
 <Steps>
 
 ### Install Jan
 
-1. <Link href="https://jan.ai/download" target="_blank" rel="noopener noreferrer">Download Jan</Link>
-2. Install the app ([Mac](/docs/desktop/install/mac), [Windows](/docs/desktop/install/windows), [Linux](/docs/desktop/install/linux))
-3. Launch Jan
+1. Run the installer. It contains everything Jan needs, so the computer can be offline. See [Windows Installation](/docs/desktop/install/windows)
+2. Launch Jan
 
-### Getting Ready
+### Check the engine
 
-Jan automatically downloads its default foundation model on first launch. Once the download completes, you're ready to chat — no setup required.
+On first launch a short setup guide opens. Click **Let's start**: Jan checks your hardware, starts the llama.cpp engine and runs a small embedding model (all-MiniLM-L6-v2) that comes with the app. This shows whether local models work on this computer and whether they will use your GPU. The same model is used for searching in your files.
 
-![Getting Ready](./_assets/getting-ready.png)
+### Import a model
+
+Jan comes without a chat model. The last page of the setup guide has an **Import a model** button that opens **Settings > Model Providers > Llama.cpp**, where the **Import** button flashes. You can also go there yourself at any time.
+
+1. Click **Import** and choose a model file in the GGUF format
+2. Confirm. The model appears under **Models**
+
+See [Models](/docs/desktop/manage-models) for where to get a model and how to pick one your computer can run.
 
 ### Start Chatting
 
-Type your message and start chatting. Jan is ready to go.
+Open a new chat, select your model in the model selector, type your message and send it.
 
 ![Start Chatting](./_assets/start-chatting.png)
 
@@ -50,22 +55,8 @@ Try asking:
 - "What are the pros and cons of electric vehicles?"
 
 <Callout type="tip">
-Jan has built-in web search and fetch tools, so you can ask about the latest news and current events without any extra setup. If you'd rather use a different provider, you can also configure the [Exa](https://exa.ai) MCP server under **Settings > MCP Servers** with your own API key.
+To let models look things up online, choose a search site in **Settings > Web Search**. See [Web Search](/docs/desktop/web-search).
 </Callout>
-
-### Download More Models
-
-The **Hub** is where you browse and download local models. Each model shows whether it fits your
-hardware, so you can pick one your machine can run comfortably.
-
-1. Open the **Hub** from the left sidebar
-2. Browse or search for a model, then click **Download**
-3. Once downloaded, select it from the model selector in any chat
-
-![Hub](./_assets/hub.png)
-
-Want help choosing? See [Manage Models](/docs/desktop/manage-models) and the
-[local engine guide](/docs/desktop/local-engine/llama-cpp).
 
 </Steps>
 
@@ -73,43 +64,26 @@ Want help choosing? See [Manage Models](/docs/desktop/manage-models) and the
 
 Jan runs models two ways, and you can mix both in the same app:
 
-- **Local models** run entirely on your machine — private, offline, no API key. This is the default.
+- **Local models** run entirely on your machine — private, offline, no API key.
 - **Cloud models** run on a provider's servers (OpenAI, Anthropic, Google, and more). They need an
   API key but let you use the largest frontier models without local hardware.
 
 ### Connect a Cloud Provider
 
-1. Navigate to **Settings** > **Model Providers**
-2. Select a provider (e.g. **OpenAI** or **Anthropic**) and paste your API key
-3. Select one of its models from the model selector and start chatting
+1. Navigate to **Settings** > **Model Providers** and click **+** (**Add Provider**)
+2. Choose a preset (e.g. **OpenAI** or **Anthropic**), or fill in the form yourself, and paste your API key
+3. Click **Create**, select one of the provider's models from the model selector and start chatting
 
-![Connect a provider](./_assets/provider-openai.png)
-
-<Callout type="info">
-Running your own server or using a provider Jan doesn't list? Connect any OpenAI- or
-Anthropic-compatible endpoint — see [Custom Endpoints](/docs/desktop/remote-models/custom-endpoint).
-</Callout>
-
-See all [Cloud Providers](/docs/desktop/remote-models/openai) for per-provider setup.
+See [Custom Endpoints](/docs/desktop/remote-models/custom-endpoint) for every field, and
+[Cloud Providers](/docs/desktop/remote-models/openai) for per-provider setup.
 
 ## App Features
 
-Jan is more than a chat interface. Organize your work with Projects, build custom Assistants, run autonomous Agents, and connect external tools via MCP.
+Jan is more than a chat interface. Organize your work with Projects, build custom Assistants, and connect external tools via MCP.
 
 <DocCards>
-  <DocCard title="Cowork (Preview)" href="/docs/desktop/cowork" icon={<Hammer size={20} />}>Hand Jan a task it works through on its own — in a sandbox or directly on your project.</DocCard>
   <DocCard title="Projects" href="/docs/desktop/projects" icon={<FolderOpen size={20} />}>Organize conversations with shared instructions and files.</DocCard>
   <DocCard title="Assistants" href="/docs/desktop/assistants" icon={<Bot size={20} />}>Set up a personal AI assistant tailored to how you work.</DocCard>
-  <DocCard title="Agents" href="/docs/agent" icon={<Cpu size={20} />}>Autonomous AI that reads files, manages calendars, and takes actions.</DocCard>
-  <DocCard title="Connectors (MCP)" href="/docs/desktop/mcp" icon={<Plug size={20} />}>Extend your AI with web search, code execution, databases, and more.</DocCard>
-</DocCards>
-
-## Models
-
-Beyond the default model, Jan comes with a range of foundation models for different tasks — from image understanding and reasoning to coding.
-
-<DocCards>
-  <DocCard title="Jan-Code-4B" href="/docs/desktop/jan-models/jan-code-4b" icon={<Brain size={20} />}>Optimized for code generation and reasoning tasks.</DocCard>
-  <DocCard title="Jan-v3-4B" href="/docs/desktop/jan-models/jan-v3-4b-base-instruct" icon={<Brain size={20} />}>General purpose instruction-following model.</DocCard>
-  <DocCard title="Jan-v2-VL" href="/docs/desktop/jan-models/jan-v2-vl-med" icon={<Brain size={20} />}>Vision-language model with strong reasoning capability for image understanding.</DocCard>
+  <DocCard title="Web Search" href="/docs/desktop/web-search" icon={<Globe size={20} />}>Let models search and read the web.</DocCard>
+  <DocCard title="Connectors (MCP)" href="/docs/desktop/mcp" icon={<Plug size={20} />}>Extend your AI with code execution, databases, and more.</DocCard>
 </DocCards>

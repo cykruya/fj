@@ -12,7 +12,7 @@
   "stop": "停止",
   "start": "开始",
   "noModelFound": "未找到模型",
-  "noModelFoundDesc": "可用模型将在此处列出。如果您还没有任何模型，请访问中心下载。",
+  "noModelFoundDesc": "可用模型将在此处列出。如果您还没有任何模型，请点击上方的按钮导入 GGUF 文件。",
   "configuration": "配置",
   "apiEndpoint": "API 端点",
   "testConnection": "测试连接",
@@ -21,7 +21,6 @@
     "description": "向 {{provider}} 提供商添加新模型。",
     "modelId": "模型 ID",
     "enterModelId": "输入模型 ID",
-    "exploreModels": "查看 {{provider}} 的模型列表",
     "addModel": "添加模型",
     "modelExists": "模型已存在",
     "modelExistsDesc": "请选择不同的模型 ID。"
@@ -59,10 +58,6 @@
   "addProvider": "添加提供商",
   "addOpenAIProvider": "添加 OpenAI 提供商",
   "enterNameForProvider": "键入提供商名称",
-  "baseUrl": {
-    "title": "Base URL",
-    "azureDescription": "您的 Azure OpenAI 端点。将 YOUR-RESOURCE-NAME 替换为自己的 Azure 资源名。"
-  },
   "apiKeys": {
     "title": "API keys",
     "description": "键入您的 API key。可于高级设定添加更多 keys，Jan 在一个 key 不可用时，将自动尝试下一个 key。",
@@ -78,5 +73,6 @@
     "oneKeyHint": "（可选）于高级设定中添加备用 keys。",
     "addKey": "添加 key",
     "removeKey": "移除 key"
-  }
+  },
+  "limitedSupport": "只有在提供商报告了模型能力（工具、视觉），或模型广为人知时，才能自动识别。其余情况请逐个模型手动设置。"
 }

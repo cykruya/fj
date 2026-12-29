@@ -2,9 +2,11 @@
  * Providers Service Types
  */
 
+import type { ListedModel } from '@/lib/remoteModels'
+
 export interface ProvidersService {
   getProviders(): Promise<ModelProvider[]>
-  fetchModelsFromProvider(provider: ModelProvider): Promise<string[]>
+  fetchModelsFromProvider(provider: ModelProvider): Promise<ListedModel[]>
   updateSettings(providerName: string, settings: ProviderSetting[]): Promise<void>
   /**
    * Permanently delete a provider's stored API key chain from the OS keyring.

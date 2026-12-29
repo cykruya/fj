@@ -283,3 +283,33 @@
     padding: 6px 16px !important;
   }
 }
+
+/* Points at one control for a few seconds (the setup guide's last step). A
+   shadow, so nothing moves, and it ends on its own. */
+@keyframes flash-highlight {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+  50% {
+    box-shadow: 0 0 0 3px var(--primary);
+    background-color: var(--primary);
+    color: var(--primary-foreground);
+  }
+}
+
+.flash-highlight {
+  animation: flash-highlight 0.8s ease-in-out 8;
+}
+
+.flash-highlight svg {
+  color: inherit;
+}
+
+/* No blinking: a steady ring instead. */
+@media (prefers-reduced-motion: reduce) {
+  .flash-highlight {
+    animation: none;
+    box-shadow: 0 0 0 3px var(--primary);
+  }
+}

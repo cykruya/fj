@@ -7,8 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardItem } from '@/containers/Card'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { useGeneralSetting } from '@/hooks/useGeneralSetting'
-import { useAppUpdater } from '@/hooks/useAppUpdater'
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState } from 'react'
 import ChangeDataFolderLocation from '@/containers/dialogs/ChangeDataFolderLocation'
 import { FactoryResetDialog } from '@/containers/dialogs'
 import type { FactoryResetOptions } from '@/services/app/types'
@@ -23,14 +22,12 @@ import {
   IconCopyCheck,
 } from '@tabler/icons-react'
 import { toast } from 'sonner'
-import { isDev } from '@/lib/utils'
+import { openHelp } from '@/lib/help'
 import { SystemEvent } from '@/types/events'
-import { Input } from '@/components/ui/input'
 import { useHardware } from '@/hooks/useHardware'
 import LanguageSwitcher from '@/containers/LanguageSwitcher'
 import { isRootDir } from '@/utils/path'
 import { relaunchAfterSave } from '@/lib/coworkSync'
-const TOKEN_VALIDATION_TIMEOUT_MS = 10_000
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const Route = createFileRoute(route.settings.general as any)({
@@ -42,12 +39,8 @@ function General() {
   const {
     spellCheckChatInput,
     setSpellCheckChatInput,
-    autoUpdateCheck,
-    setAutoUpdateCheck,
     closeToTray,
     setCloseToTray,
-    huggingfaceToken,
-    setHuggingfaceToken,
   } = useGeneralSetting()
   const serviceHub = useServiceHub()
 
@@ -60,14 +53,11 @@ function General() {
       return t('settings:general.openContainingFolder')
     }
   }
-  const { checkForUpdate } = useAppUpdater()
   const { pausePolling, resumePolling } = useHardware()
   const [janDataFolder, setJanDataFolder] = useState<string | undefined>()
   const [isCopied, setIsCopied] = useState(false)
   const [selectedNewPath, setSelectedNewPath] = useState<string | null>(null)
   const [isDialogOpen, setIsDialogOpen] = useState(false)
-  const [isCheckingUpdate, setIsCheckingUpdate] = useState(false)
-  const [isValidatingToken, setIsValidatingToken] = useState(false)
 
   useEffect(() => {
     const fetchDataFolder = async () => {
@@ -166,23 +156,6 @@ function General() {
     }
   }
 
-  const handleCheckForUpdate = useCallback(async () => {
-    setIsCheckingUpdate(true)
-    try {
-      if (isDev()) return toast.info(t('settings:general.devVersion'))
-      const update = await checkForUpdate(true)
-      if (!update) {
-        toast.info(t('settings:general.noUpdateAvailable'))
-      }
-      // If update is available, the AppUpdater dialog will automatically show
-    } catch (error) {
-      console.error('Failed to check for updates:', error)
-      toast.error(t('settings:general.updateError'))
-    } finally {
-      setIsCheckingUpdate(false)
-    }
-  }, [t, checkForUpdate])
-
   return (
     <div className="flex flex-col h-svh w-full">
       <HeaderPage>
@@ -205,38 +178,6 @@ function General() {
                   </span>
                 }
               />
-              {!AUTO_UPDATER_DISABLED && (
-                <>
-                  <CardItem
-                    title={t('settings:general.autoUpdateCheck')}
-                    description={t('settings:general.autoUpdateCheckDesc')}
-                    className="items-center flex-row gap-y-2"
-                    actions={
-                      <Switch
-                        checked={autoUpdateCheck}
-                        onCheckedChange={(e) => setAutoUpdateCheck(e)}
-                      />
-                    }
-                  />
-                  <CardItem
-                    title={t('settings:general.checkForUpdates')}
-                    description={t('settings:general.checkForUpdatesDesc')}
-                    className="items-center flex-row gap-y-2"
-                    actions={
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        onClick={handleCheckForUpdate}
-                        disabled={isCheckingUpdate}
-                      >
-                        {isCheckingUpdate
-                          ? t('settings:general.checkingForUpdates')
-                          : t('settings:general.checkForUpdates')}
-                      </Button>
-                    }
-                  />
-                </>
-              )}
               {IS_TAURI && !IS_MACOS && (
                 <CardItem
                   title={t('settings:general.closeToTray')}
@@ -400,16 +341,13 @@ function General() {
                   title={t('settings:general.janCli')}
                   description={t('settings:general.janCliDesc')}
                   actions={
-                    <a
-                      href="https://www.jan.ai/docs/agent/quickstart"
-                      target="_blank"
-                      rel="noopener noreferrer"
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => openHelp('agent/quickstart.html')}
                     >
-                      <div className="flex items-center gap-1">
-                        <span>{t('settings:general.janCliSetupGuide')}</span>
-                        <IconExternalLink size={14} />
-                      </div>
-                    </a>
+                      {t('settings:general.janCliSetupGuide')}
+                    </Button>
                   }
                 />
               )}
@@ -446,85 +384,6 @@ function General() {
                   />
                 }
               />
-              <CardItem
-                title={t('settings:general.huggingfaceToken', {
-                  ns: 'settings',
-                })}
-                description={t('settings:general.huggingfaceTokenDesc', {
-                  ns: 'settings',
-                })}
-                actions={
-                  <div className="flex items-center gap-2">
-                    <Input
-                      id="hf-token"
-                      value={huggingfaceToken || ''}
-                      onChange={(e) => setHuggingfaceToken(e.target.value)}
-                      placeholder={'hf_xxx_xxx'}
-                      required
-                    />
-                    <Button
-                      variant="outline"
-                      size='sm'
-                      disabled={isValidatingToken}
-                      onClick={async () => {
-                        const token = (huggingfaceToken || '').trim()
-                        if (!token) {
-                          toast.error(
-                            'Please enter a Hugging Face token to validate'
-                          )
-                          return
-                        }
-                        setIsValidatingToken(true)
-                        const controller = new AbortController()
-                        const timeoutId = setTimeout(
-                          () => controller.abort(),
-                          TOKEN_VALIDATION_TIMEOUT_MS
-                        )
-                        try {
-                          const resp = await fetch(
-                            'https://huggingface.co/api/whoami-v2',
-                            {
-                              headers: { Authorization: `Bearer ${token}` },
-                              signal: controller.signal,
-                            }
-                          )
-                          if (resp.ok) {
-                            const data = await resp.json()
-                            toast.success('Token is valid', {
-                              description: data?.name
-                                ? `Signed in as ${data.name}`
-                                : 'Your Hugging Face token is valid.',
-                            })
-                          } else {
-                            toast.error('Token invalid', {
-                              description:
-                                'The provided Hugging Face token is invalid. Please check your token and try again.',
-                            })
-                          }
-                        } catch (e) {
-                          const name = (e as { name?: string })?.name
-                          if (name === 'AbortError') {
-                            toast.error('Validation timed out', {
-                              description:
-                                'The validation request timed out. Please check your network connection and try again.',
-                            })
-                          } else {
-                            toast.error('Validation failed', {
-                              description:
-                                'A network error occurred while validating the token. Please check your internet connection.',
-                            })
-                          }
-                        } finally {
-                          clearTimeout(timeoutId)
-                          setIsValidatingToken(false)
-                        }
-                      }}
-                    >
-                      Verify
-                    </Button>
-                  </div>
-                }
-              />
             </Card>
 
             {/* Resources */}
@@ -533,32 +392,14 @@ function General() {
                 title={t('settings:general.documentation')}
                 description={t('settings:general.documentationDesc')}
                 actions={
-                  <a
-                    href="https://jan.ai/docs"
-                    target="_blank"
-                    rel="noopener noreferrer"
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    data-testid="open-help"
+                    onClick={() => openHelp()}
                   >
-                    <div className="flex items-center gap-1">
-                      <span>{t('settings:general.viewDocs')}</span>
-                      <IconExternalLink size={14} />
-                    </div>
-                  </a>
-                }
-              />
-              <CardItem
-                title={t('settings:general.releaseNotes')}
-                description={t('settings:general.releaseNotesDesc')}
-                actions={
-                  <a
-                    href="https://github.com/janhq/jan/releases"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <div className="flex items-center gap-1">
-                      <span>{t('settings:general.viewReleases')}</span>
-                      <IconExternalLink size={14} />
-                    </div>
-                  </a>
+                    {t('settings:general.viewDocs')}
+                  </Button>
                 }
               />
             </Card>

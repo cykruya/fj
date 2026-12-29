@@ -55,7 +55,9 @@ export function ParametersSection({
   modelId,
 }: ParametersSectionProps) {
   const modelRejects = (key: string) =>
-    !!(providerId && modelId && isModelLevelRejected(key, providerId, modelId))
+    !!modelId &&
+    providerId !== 'llamacpp' &&
+    isModelLevelRejected(key, modelId)
   const supportIndex = useMemo(() => {
     const idx: Record<
       string,

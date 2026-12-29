@@ -22,8 +22,6 @@ import { Settings, Plus } from 'lucide-react'
 
 # OpenRouter
 
-## Integrate OpenRouter with Jan
-
 [OpenRouter](https://openrouter.ai/) is a tool that gathers AI model APIs and provides access to all
 via a unified API. Developers can use the API to interact with LLMs, generative image models, and
 even models that generate 3D objects, all with a competitive pricing.
@@ -47,11 +45,12 @@ Ensure your API key has sufficient credits. OpenRouter credits work across all a
 
 ### Step 2: Configure Jan
 
-1. Navigate to the **Settings** page (<Settings width={16} height={16} style={{display:"inline"}}/>)
-2. Under **Model Providers**, select **OpenRouter**
+1. Navigate to **Settings** (<Settings width={16} height={16} style={{display:"inline"}}/>) > **Model Providers** and click **Add Provider** (<Plus width={16} height={16} style={{display:"inline"}}/>)
+2. Choose the **OpenRouter** preset. It fills in the name, the API format and the base URL
 3. Insert your **API Key**
+4. Click **Create**
 
-![OpenRouter](../_assets/provider-openrouter.png)
+A preset only fills in the form: you can change every field. See [Custom Endpoints](/docs/desktop/remote-models/custom-endpoint) for what they mean.
 
 ### Step 3: Start Using OpenRouter Models
 
@@ -62,10 +61,8 @@ Ensure your API key has sufficient credits. OpenRouter credits work across all a
 
 ## Available Models Through OpenRouter
 
-Jan automatically use your default OpenRouter's available models. For custom configurations:
-
-**Model Field Settings:**
-- Leave empty to use your account's default model
+Jan asks OpenRouter for its list of models. In case you want to use a specific model that is not in the list,
+click **+** in the provider's **Models** section and enter its ID (see [Add models](/docs/desktop/remote-models/custom-endpoint#step-4-add-models)):
 - Specify a model using the format: `organization/model-name`
 - Available options can be found in [OpenRouter's Model Reference](https://openrouter.ai/models)
 

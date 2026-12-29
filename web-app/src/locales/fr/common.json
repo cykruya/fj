@@ -3,7 +3,6 @@
   "hardware": "Matériel",
   "mcp-servers": "Serveurs MCP",
   "local_api_server": "Serveur Local API",
-  "https_proxy": "Mandataire Proxy HTTPS",
   "extensions": "Extensions",
   "experimental": "Expérimental",
   "attachments": "Pièces jointes",
@@ -16,16 +15,13 @@
   "hiddenProviders": "{{count}} disabled",
   "interface": "Interface",
   "appearance": "Interface",
-  "privacy": "Confidentialité",
   "keyboardShortcuts": "Raccourcis Clavier",
   "newChat": "Nouvelle discussion",
   "newAgentChat": "Nouvelle discussion Agent",
   "chats": "Discussions",
   "favorites": "Favoris",
   "recents": "Récents",
-  "hub": "Concentrateur Hub",
   "helpSupport": "Aide & Support",
-  "helpUsImproveJan": "Aidez-nous à améliorer Jan",
   "unstarAll": "Enlever toutes les étoiles",
   "unstar": "Désélectionner",
   "deleteAll": "Tout supprimer",
@@ -58,7 +54,6 @@
   "next": "Suivant",
   "finish": "Terminer",
   "skip": "Passer",
-  "allow": "Autoriser",
   "deny": "Refuser",
   "start": "Démarrer",
   "stop": "Arrêter",
@@ -76,7 +71,6 @@
   "noThreadsYet": "Aucune discussion pour le moment",
   "noThreadsYetDesc": "Commencez une nouvelle conversation pour voir l'historique de vos discussions ici.",
   "downloads": "Téléchargements",
-  "downloading": "Téléchargement en cours",
   "uploadingAttachments": "Téléversement des pièces jointes…",
   "cancelDownload": "Annuler le téléchargement",
   "downloadCancelled": "Téléchargement annulé",
@@ -337,38 +331,6 @@
     "editMessage": {
       "title": "Modifier le message",
       "description": "Message modifié avec succès. Veuillez attendre la réponse du modèle."
-    },
-    "appUpdateDownloaded": {
-      "title": "Mise à jour de l'application téléchargée",
-      "description": "La mise à jour de l'application a été téléchargée avec succès."
-    },
-    "appUpdateDownloadFailed": {
-      "title": "Échec du téléchargement de la mise à jour de l'application",
-      "description": "Échec du téléchargement de la mise à jour de l'application. Veuillez réessayer."
-    },
-    "downloadComplete": {
-      "title": "Téléchargement terminé",
-      "description": "{{item}} a été téléchargé"
-    },
-    "downloadCancelled": {
-      "title": "Téléchargement annulé",
-      "description": "Le processus de téléchargement a été annulé"
-    },
-    "downloadFailed": {
-      "title": "Échec du téléchargement",
-      "description": "Le téléchargement de {{item}} a échoué"
-    },
-    "modelValidationStarted": {
-      "title": "Validation du modèle",
-      "description": "Modèle \"{{modelId}}\" téléchargé avec succès. Vérification de l'intégrité..."
-    },
-    "modelValidationFailed": {
-      "title": "Échec de la validation du modèle",
-      "description": "Le modèle téléchargé \"{{modelId}}\" a échoué à la vérification d'intégrité et a été supprimé. Le fichier peut être corrompu ou altéré."
-    },
-    "downloadAndVerificationComplete": {
-      "title": "Téléchargement terminé",
-      "description": "Le modèle \"{{item}}\" a été téléchargé et vérifié avec succès"
     },
     "projectCreated": {
       "title": "Projet créé",

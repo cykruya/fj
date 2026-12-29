@@ -3,7 +3,6 @@
   "hardware": "Maquinari",
   "mcp-servers": "Servidors MCP",
   "local_api_server": "Servidor API local",
-  "https_proxy": "Proxy HTTPS",
   "extensions": "Extensions",
   "attachments": "Fitxers adjunts",
   "general": "General",
@@ -12,14 +11,11 @@
   "localProviders": "Local",
   "remoteProviders": "Remot",
   "interface": "Interfície",
-  "privacy": "Privadesa",
   "keyboardShortcuts": "Dreceres",
   "newChat": "Xat nou",
   "favorites": "Preferits",
   "recents": "Recents",
-  "hub": "Hub",
   "helpSupport": "Ajuda i suport",
-  "helpUsImproveJan": "Ajuda’ns a millorar Jan",
   "unstarAll": "Desmarca-ho tot",
   "unstar": "Desmarca",
   "deleteAll": "Suprimeix-ho tot",
@@ -51,7 +47,6 @@
   "next": "Següent",
   "finish": "Finalitza",
   "skip": "Omet",
-  "allow": "Permet",
   "deny": "Denega",
   "start": "Inicia",
   "stop": "Atura",
@@ -69,7 +64,6 @@
   "noThreadsYet": "Encara no hi ha cap fil",
   "noThreadsYetDesc": "Inicia una conversa nova per veure aquí l’historial dels teus fils.",
   "downloads": "Descàrregues",
-  "downloading": "S’està descarregant",
   "uploadingAttachments": "S’estan pujant els fitxers adjunts…",
   "cancelDownload": "Cancel·la la descàrrega",
   "downloadCancelled": "Descàrrega cancel·lada",
@@ -341,38 +335,6 @@
     "editMessage": {
       "title": "Missatge editat",
       "description": "Missatge editat correctament. Espera la resposta del model."
-    },
-    "appUpdateDownloaded": {
-      "title": "Actualització descarregada",
-      "description": "L’actualització de l’app s’ha descarregat correctament."
-    },
-    "appUpdateDownloadFailed": {
-      "title": "Error en descarregar l’actualització",
-      "description": "No s’ha pogut descarregar l’actualització de l’app. Torna-ho a provar."
-    },
-    "downloadComplete": {
-      "title": "Descàrrega completada",
-      "description": "{{item}} s’ha descarregat"
-    },
-    "downloadCancelled": {
-      "title": "Descàrrega cancel·lada",
-      "description": "S’ha cancel·lat el procés de descàrrega"
-    },
-    "downloadFailed": {
-      "title": "Error de descàrrega",
-      "description": "La descàrrega de {{item}} ha fallat"
-    },
-    "modelValidationStarted": {
-      "title": "S’està validant el model",
-      "description": "El model \"{{modelId}}\" s’ha descarregat correctament. Verificant la integritat..."
-    },
-    "modelValidationFailed": {
-      "title": "La validació del model ha fallat",
-      "description": "El model descarregat \"{{modelId}}\" no ha superat la verificació d’integritat i s’ha eliminat. El fitxer pot estar corrupte o manipulat."
-    },
-    "downloadAndVerificationComplete": {
-      "title": "Descàrrega completada",
-      "description": "El model \"{{item}}\" s’ha descarregat i verificat correctament"
     },
     "projectCreated": {
       "title": "Projecte creat",

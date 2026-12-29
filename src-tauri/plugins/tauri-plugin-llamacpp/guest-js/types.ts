@@ -131,24 +131,12 @@ export type LlamacppConfig = {
   keep: number
 }
 
-export interface DownloadItem {
-  url: string
-  save_path: string
-  proxy?: Record<string, string | string[] | boolean>
-  sha256?: string
-  size?: number
-  model_id?: string
-}
-
 export interface ModelConfig {
   model_path: string
   mmproj_path?: string
   name: string // user-friendly
   // some model info that we cache upon import
   size_bytes: number
-  sha256?: string
-  mmproj_sha256?: string
-  mmproj_size_bytes?: number
   embedding?: boolean
   template_kwargs?: TemplateKwarg[]
   template_kwargs_check_v?: number

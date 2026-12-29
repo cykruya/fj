@@ -64,7 +64,6 @@ type ProviderApiType = 'openai' | 'anthropic'
 type ProviderObject = {
   active: boolean
   provider: string
-  explore_models_url?: string
   api_key?: string
   /** Extra keys used after `api_key` when the API returns 401, 403, or 429. */
   api_key_fallbacks?: string[]
@@ -75,6 +74,11 @@ type ProviderObject = {
   custom_header?: ProviderCustomHeader[] | null
   /** Wire format of the provider's HTTP API. Missing = 'openai' (default). */
   api_type?: ProviderApiType
+  /**
+   * Set on a provider that was built in before presets replaced it, until the
+   * next start finds whether it has a key; one without is dropped.
+   */
+  was_builtin?: boolean
   /**
    * What the UI calls the provider when its id is not meant for people, such
    * as the namespaced id of an extension's provider. `getProviderTitle`
@@ -93,23 +97,6 @@ type ProviderObject = {
  * The model provider type
  */
 type ModelProvider = ProviderObject
-
-/**
- * Proxy configuration options
- * @description This type defines the structure of the proxy configuration options.
- */
-type ProxyOptions = {
-  proxyEnabled: boolean
-  proxyUrl: string
-  proxyUsername: string
-  proxyPassword: string
-  proxyIgnoreSSL: boolean
-  verifyProxySSL: boolean
-  verifyProxyHostSSL: boolean
-  verifyPeerSSL: boolean
-  verifyHostSSL: boolean
-  noProxy: string
-}
 
 type ProviderCustomHeader = {
   header: string

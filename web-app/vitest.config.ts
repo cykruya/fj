@@ -29,9 +29,7 @@ export default defineConfig({
     alias: {
       '@': path.resolve(__dirname, './src'),
       '@janhq/assistant-extension': path.resolve(__dirname, '../extensions/assistant-extension/dist/index.js'),
-      '@janhq/download-extension': path.resolve(__dirname, '../extensions/download-extension/dist/index.js'),
       '@janhq/llamacpp-extension': path.resolve(__dirname, '../extensions/llamacpp-extension/dist/index.js'),
-      '@janhq/mlx-extension': path.resolve(__dirname, '../extensions/mlx-extension/dist/index.js'),
       '@janhq/rag-extension': path.resolve(__dirname, '../extensions/rag-extension/dist/index.js'),
       '@janhq/vector-db-extension': path.resolve(__dirname, '../extensions/vector-db-extension/dist/index.js'),
       // Resolve the plugin to guest-js source, not its built dist-js, so
@@ -55,8 +53,5 @@ export default defineConfig({
     IS_ANDROID: JSON.stringify(false),
     PLATFORM: JSON.stringify('web'),
     VERSION: JSON.stringify('test'),
-    POSTHOG_KEY: JSON.stringify(''),
-    POSTHOG_HOST: JSON.stringify(''),
-    AUTO_UPDATER_DISABLED: JSON.stringify('false'),
   },
 })

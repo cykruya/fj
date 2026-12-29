@@ -75,9 +75,7 @@ import {
   hasVideoSentinel,
   parseVideoDataUrl,
 } from '@/lib/video-sentinel'
-import { isPredefinedRemoteProvider } from '@/lib/providerCaps'
 import { PING_OPEN } from '@/lib/coworkPing'
-import { paramsSettings } from '@/lib/predefinedParams'
 import { CHAT_SLOT_ID } from '@/constants/models'
 import { createStepMetadata } from '@/lib/stepMetadata'
 
@@ -738,11 +736,6 @@ export function coalesceMessagesForAlternation(
   return out
 }
 
-const LOCAL_ENGINE_PROVIDERS: Record<string, true> = {
-  llamacpp: true,
-  mlx: true,
-}
-
 const LOOPBACK_HOSTS: Record<string, true> = {
   localhost: true,
   // What some local servers print as their listen address.
@@ -760,7 +753,7 @@ export function isLocalChatServer(
   providerId: string,
   baseUrl: string | undefined
 ): boolean {
-  if (LOCAL_ENGINE_PROVIDERS[providerId]) return true
+  if (providerId === 'llamacpp') return true
   if (!baseUrl) return false
   try {
     const host = new URL(baseUrl).hostname
@@ -1551,14 +1544,10 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
         ...(inferenceParams ?? {}),
         ...reasoningParams,
       }
-      // This only strips the raw-body injection. The output cap still reaches
-      // these providers through streamText's maxOutputTokens, which lets each
-      // SDK map it (Anthropic adds the thinking budget, OpenAI reasoning
-      // models need max_completion_tokens); a body max_tokens would clobber
-      // that. The context budget params are read client-side only.
-      if (isPredefinedRemoteProvider(effectiveProviderName)) {
-        for (const key of Object.keys(paramsSettings)) delete mergedParams[key]
-      }
+      // The output cap reaches a remote provider through streamText's
+      // maxOutputTokens, which the SDK maps (Anthropic adds the thinking
+      // budget to it); a max_tokens in the raw body would clobber that.
+      if (providerId !== 'llamacpp') delete mergedParams.max_output_tokens
       // Pin chat to slot 0 so llama-server reuses this thread's cached KV
       // prefix across turns. Cowork and background tasks share the same slot;
       // what keeps them from destroying this prefix is thread_id below.
@@ -1706,8 +1695,8 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
         )
       )
     )
-    // Anthropic, Gemini and OpenAI Responses build their own request, so a tool
-    // image sentinel would reach them as text; the others decode it in the fetch.
+    // The Anthropic SDK builds its own request, so a tool image sentinel would
+    // reach it as text; the others decode it in the fetch.
     const baseMessages = buildsOwnToolImageRequest(provider)
       ? toContentToolOutputs(convertedMessages)
       : convertedMessages
@@ -1743,10 +1732,10 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
     const modelSupportsTools = selectedModel?.capabilities?.includes('tools') ?? this.modelSupportsTools
     const shouldEnableTools = hasTools && modelSupportsTools
 
-    // Cloud providers take reasoning via the AI SDK's per-request
-    // providerOptions (native thinking config), not the raw body.
+    // Remote providers take reasoning via the AI SDK's per-request
+    // providerOptions, not the raw body.
     const reasoningProviderOptions = buildReasoningProviderOptions(
-      providerId,
+      provider,
       selectedModel
     )
 

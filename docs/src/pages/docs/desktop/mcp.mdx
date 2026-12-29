@@ -21,50 +21,14 @@ import { Callout, Steps } from 'nextra/components'
 
 # Using the Model Context Protocol (MCP) in Jan
 
-```mermaid
-graph TD
-    subgraph "What is MCP?"
-        You[You using Jan Desktop]
-        Claude[Jan AI Assistant]
-        
-        subgraph "Your Connected Tools"
-            Files[📁 Your Files<br/>Documents, folders,<br/>text files]
-            Database[📊 Your Data<br/>Spreadsheets,<br/>databases]
-            WebServices[🌐 Online Services<br/>GitHub, Slack,<br/>Google Drive]
-            Custom[🔧 Custom Tools<br/>Special programs<br/>you've added]
-        end
-        
-        subgraph "What Jan Can Do"
-            Read[Read & Understand<br/>- View your files<br/>- Check your data<br/>- See updates]
-            Action[Take Actions<br/>- Search for info<br/>- Create content<br/>- Run commands]
-            Templates[Use Templates<br/>- Common tasks<br/>- Saved prompts<br/>- Workflows]
-        end
-    end
-    
-    You --> Claude
-    Claude -->|"Can I see this file?"| Files
-    Claude -->|"What's in my database?"| Database
-    Claude -->|"Check my GitHub"| WebServices
-    Claude -->|"Run this tool"| Custom
-    
-    Files --> Read
-    Database --> Read
-    WebServices --> Action
-    Custom --> Templates
-    
-    style You fill:transparent
-    style Claude fill:transparent
-    style Files fill:transparent
-    style Database fill:transparent
-    style WebServices fill:transparent
-    style Custom fill:transparent
-    style Read fill:transparent
-    style Action fill:transparent
-    style Templates fill:transparent
-```
+| You connect | So that Jan can |
+| --- | --- |
+| Your files: documents, folders, text files | Read them, search them, and create content |
+| Your data: spreadsheets, databases | Answer questions about it and look for updates |
+| Online services: GitHub, Slack, Google Drive | Look things up and act there on your behalf |
+| Custom tools you have added | Run them, and use the prompts they offer |
 
-
-Jan now supports the **Model Context Protocol (MCP)**, an open standard designed to allow language models to
+Jan supports the **Model Context Protocol (MCP)**, an open standard designed to allow language models to
 interact with external tools and data sources.
 
 MCPs act as a common interface, standardizing the way an AI model can interact with external tools and data
@@ -75,7 +39,7 @@ to different data sources to accomplish a task, for example, notion, google shee
 applications will be connected to a server with prompts, tools, and data sources which will be used to complete
 the task.
 
-Jan is an MCP host that allows you to download different clients and servers and use them to accomplish a task.
+Jan is an MCP host that allows you to use different servers to accomplish a task.
 
 This document outlines the benefits, risks, and implementation of MCPs within Jan.
 
@@ -91,7 +55,7 @@ access to search your local codebase, query a database, or interact with web API
 making your workflows more modular and adaptable over time.
 
 <Callout type="warning">
-  Please note that not all models that you can download and use, whether in Jan or other tools, may be good at
+  Please note that not all models may be good at
   tool calling or compatible with MCP. Make sure that the model you choose is MCP-compliant before integrating
   it into your workflows. This might be available in the model card or you may need to implement it yourself to
   test the capabilities of the model.
@@ -99,8 +63,8 @@ making your workflows more modular and adaptable over time.
 
 <Callout type="info">
   To use MCP effectively, ensure your AI model supports tool calling capabilities:
-  - For cloud models (like Claude or GPT-4): Choose a model in Jan that includes **tools** capability. For built-in providers like Anthropic, Jan reads the provider's model capabilities automatically after you add your API key.
-  - For local models: Enable tool calling in the model parameters [click the edit button in Model Capabilities](/docs/desktop/model-parameters#model-capabilities-edit-button)
+  - For cloud models (like Claude or GPT-4): Choose a model in Jan that includes **tools** capability. If Jan does not detect it, turn on **Tools** in the model's capabilities.
+  - For local models: Turn on **Tools** in the [model's capabilities](/docs/desktop/manage-models#configure-a-model)
   - Check the model's documentation to confirm MCP compatibility
 </Callout>
 

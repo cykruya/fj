@@ -7,7 +7,6 @@
 # dispatches and an unreadable file list take that path, so a doubt runs more.
 #
 #   ts      lint + vitest
-#   mlx     the mlx-extension suite, which vitest only runs on macOS
 #   rust    the desktop app crate or a plugin: Rust suites on three OSes
 #   cli     app_lib as the cli feature set compiles it
 #   jan_cli the standalone jan-cli crate, which depends on app_lib
@@ -22,7 +21,7 @@
 # Cases: changed-areas.test.sh.
 set -euo pipefail
 
-ts=false mlx=false rust=false cli=false jan_cli=false adk=false
+ts=false rust=false cli=false jan_cli=false adk=false
 declare -A crates=()
 
 all_crates=(
@@ -38,19 +37,16 @@ all_crates=(
 )
 
 everything() {
-  ts=true mlx=true rust=true cli=true jan_cli=true adk=true
+  ts=true rust=true cli=true jan_cli=true adk=true
   local c
   for c in "${all_crates[@]}"; do crates[$c]=1; done
 }
 
 # A plugin, and the standalone crates that take it as a path dependency.
-# tauri-plugin-mlx is a macOS-only target dependency with no matrix entry, so
-# the app crate's own suites are what cover it.
 plugin() {
   local name="$1"
   rust=true
   case "$name" in
-    tauri-plugin-mlx) ;;
     tauri-plugin-hardware)
       crates[plugins/tauri-plugin-hardware]=1
       crates[plugins/tauri-plugin-llamacpp]=1
@@ -82,11 +78,11 @@ else
       # test-rust consumes these too: its `make test-ci-rust` runs yarn install,
       # download:bin and build:icon (the Tauri CLI) before the Rust suites.
       package.json | yarn.lock | .yarnrc.yml)
-        ts=true mlx=true rust=true adk=true
+        ts=true rust=true adk=true
         ;;
-      vitest.config.ts | core/* | extensions/mlx-extension/* | \
+      vitest.config.ts | core/* | \
         src-tauri/plugins/package.json | src-tauri/plugins/yarn.lock | src-tauri/plugins/.yarnrc.yml)
-        ts=true mlx=true
+        ts=true
         ;;
       web-app/* | extensions/* | packages/extension-api/* | packages/extension-runtime/* | \
         extensions-samples/* | scripts/extensions-smoke.mjs)
@@ -102,9 +98,6 @@ else
         case "${file#src-tauri/plugins/"$name"/}" in
           guest-js/* | package.json | rollup.config.js | tsconfig.json | *.ts | *.tsx)
             ts=true
-            case "$name" in
-              tauri-plugin-mlx | tauri-plugin-llamacpp) mlx=true ;;
-            esac
             ;;
         esac
         ;;
@@ -161,7 +154,6 @@ app=()
 [ "$cli" = true ] && app+=(cli)
 
 echo "ts=$ts"
-echo "mlx=$mlx"
 echo "rust=$rust"
 echo "cli=$cli"
 echo "jan_cli=$jan_cli"

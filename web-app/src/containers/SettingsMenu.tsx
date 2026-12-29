@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { route } from '@/constants/routes'
 import { useTranslation } from '@/i18n/react-i18next-compat'
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect } from 'react'
 import {
   IconAdjustmentsHorizontal,
   IconCircles,
@@ -12,9 +12,7 @@ import {
   IconPalette,
   IconPlus,
   IconTopologyStar3,
-  IconLock,
   IconCpu,
-  IconWorld,
   IconWorldSearch,
   IconFolderCode,
   IconPaperclip,
@@ -28,12 +26,7 @@ import { useModelProvider } from '@/hooks/useModelProvider'
 import { getProviderTitle, isLocalProvider } from '@/lib/utils'
 import ProvidersAvatar from '@/containers/ProvidersAvatar'
 import { AddProviderDialog } from '@/containers/dialogs'
-import {
-  openAIProviderSettings,
-  anthropicProviderSettings,
-} from '@/constants/providers'
-import cloneDeep from 'lodash/cloneDeep'
-import { toast } from 'sonner'
+import { useCreateProvider } from '@/hooks/useCreateProvider'
 import { Button } from '@/components/ui/button'
 
 const SettingsMenu = () => {
@@ -43,58 +36,11 @@ const SettingsMenu = () => {
   const matches = useMatches()
   const navigate = useNavigate()
 
-  const { providers, addProvider } = useModelProvider()
+  const { providers } = useModelProvider()
 
-  const createProvider = useCallback(
-    (
-      name: string,
-      baseUrl: string,
-      apiKey: string,
-      apiType: ProviderApiType
-    ) => {
-      if (
-        providers.some((e) => e.provider.toLowerCase() === name.toLowerCase())
-      ) {
-        toast.error(t('provider:providerAlreadyExists', { name }))
-        return
-      }
-      const template =
-        apiType === 'anthropic'
-          ? anthropicProviderSettings
-          : openAIProviderSettings
-      const settings = cloneDeep(template) as ProviderSetting[]
-      for (const s of settings) {
-        if (s.key === 'base-url') {
-          (s.controller_props as { value: string }).value = baseUrl
-        } else if (s.key === 'api-key') {
-          (s.controller_props as { value: string }).value = apiKey
-        }
-      }
-      const newProvider: ProviderObject = {
-        provider: name,
-        active: true,
-        models: [],
-        settings,
-        api_key: apiKey,
-        base_url: baseUrl,
-        ...(apiType === 'anthropic' ? { api_type: 'anthropic' as const } : {}),
-      }
-      addProvider(newProvider)
-      setTimeout(() => {
-        navigate({
-          to: route.settings.providers,
-          params: { providerName: name },
-        })
-      }, 0)
-    },
-    [providers, addProvider, t, navigate]
-  )
+  const createProvider = useCreateProvider()
 
-  const activeProviders = providers.filter((provider) => {
-    if (!provider.active) return false
-    if (!IS_MACOS && provider.provider === 'mlx') return false
-    return true
-  })
+  const activeProviders = providers.filter((provider) => provider.active)
 
   const activeLocalProviders = activeProviders.filter((p) =>
     isLocalProvider(p.provider)
@@ -103,11 +49,7 @@ const SettingsMenu = () => {
     (p) => !isLocalProvider(p.provider)
   )
 
-  const hiddenProviders = providers.filter((provider) => {
-    if (provider.active) return false
-    if (!IS_MACOS && provider.provider === 'mlx') return false
-    return true
-  })
+  const hiddenProviders = providers.filter((provider) => !provider.active)
 
   const renderActiveProvider = (provider: ProviderObject) => {
     const isRouteActive = matches.some(
@@ -192,11 +134,6 @@ const SettingsMenu = () => {
       icon: IconCircles,
     },
     {
-      title: 'common:https_proxy',
-      route: route.settings.https_proxy,
-      icon: IconWorld,
-    },
-    {
       title: 'common:web_search',
       route: route.settings.web_search,
       icon: IconWorldSearch,
@@ -222,7 +159,6 @@ const SettingsMenu = () => {
       isEnabled: true,
       icon: IconCpu,
     },
-    { title: 'common:privacy', route: route.settings.privacy, icon: IconLock },
     {
       title: 'common:extensions',
       route: route.settings.extensions,

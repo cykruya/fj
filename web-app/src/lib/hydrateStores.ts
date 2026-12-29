@@ -3,19 +3,11 @@ import { useInterfaceSettings } from '@/hooks/useInterfaceSettings'
 import { useGeneralSetting } from '@/hooks/useGeneralSetting'
 import { useLeftPanel } from '@/hooks/useLeftPanel'
 import { useModelProvider } from '@/hooks/useModelProvider'
-import {
-  useProductAnalytic,
-  useProductAnalyticPrompt,
-} from '@/hooks/useAnalytic'
 import { useHardware } from '@/hooks/useHardware'
 import { useLocalApiServer } from '@/hooks/useLocalApiServer'
 import { useToolAvailable } from '@/hooks/useToolAvailable'
-import { useDownloadStore } from '@/hooks/useDownloadStore'
-import { useProxyConfig } from '@/hooks/useProxyConfig'
 import { useVulkan } from '@/hooks/useVulkan'
 import { useFavoriteModel } from '@/hooks/useFavoriteModel'
-import { useLatestJanModel } from '@/hooks/useLatestJanModel'
-import { useJanModelPromptDismissed } from '@/hooks/useJanModelPrompt'
 import { useDefaultEmbeddingModel } from '@/hooks/useDefaultEmbeddingModel'
 import { useAgentMode } from '@/hooks/useAgentMode'
 import { useWebSearchConfig } from '@/hooks/useWebSearchConfig'
@@ -40,17 +32,11 @@ const secondaryStores = [
   useGeneralSetting,
   useLeftPanel,
   useModelProvider,
-  useProductAnalytic,
-  useProductAnalyticPrompt,
   useHardware,
   useLocalApiServer,
   useToolAvailable,
-  useDownloadStore,
-  useProxyConfig,
   useVulkan,
   useFavoriteModel,
-  useLatestJanModel,
-  useJanModelPromptDismissed,
   useDefaultEmbeddingModel,
   useAgentMode,
   useWebSearchConfig,

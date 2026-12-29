@@ -3,7 +3,6 @@
   "hardware": "Hardware",
   "mcp-servers": "Servidores MCP",
   "local_api_server": "Servidor de API Local",
-  "https_proxy": "Proxy HTTPS",
   "extensions": "Extensões",
   "experimental": "Experimental",
   "attachments": "Anexos",
@@ -15,16 +14,13 @@
   "manageProviders": "Manage providers",
   "hiddenProviders": "{{count}} disabled",
   "appearance": "Aparência",
-  "privacy": "Privacidade",
   "keyboardShortcuts": "Atalhos",
   "newChat": "Novo Chat",
   "newAgentChat": "Novo Chat de Agente",
   "chats": "Conversas",
   "favorites": "Favoritos",
   "recents": "Recentes",
-  "hub": "Hub",
   "helpSupport": "Ajuda e Suporte",
-  "helpUsImproveJan": "Ajude-nos a Melhorar o Jan",
   "unstarAll": "Remover todos os favoritos",
   "unstar": "Remover Favorito",
   "deleteAll": "Apagar Tudo",
@@ -57,7 +53,6 @@
   "next": "Próximo",
   "finish": "Finalizar",
   "skip": "Pular",
-  "allow": "Permitir",
   "deny": "Negar",
   "start": "Iniciar",
   "stop": "Parar",
@@ -75,7 +70,6 @@
   "noThreadsYet": "Nenhuma conversa ainda",
   "noThreadsYetDesc": "Inicie uma nova conversa para ver seu histórico de conversas aqui.",
   "downloads": "Downloads",
-  "downloading": "Baixando",
   "uploadingAttachments": "Enviando anexos…",
   "cancelDownload": "Cancelar download",
   "downloadCancelled": "Download Cancelado",
@@ -335,38 +329,6 @@
     "editMessage": {
       "title": "Editar Mensagem",
       "description": "Mensagem editada com sucesso. Aguarde a resposta do modelo."
-    },
-    "appUpdateDownloaded": {
-      "title": "Atualização do App Baixada",
-      "description": "A atualização do app foi baixada com sucesso."
-    },
-    "appUpdateDownloadFailed": {
-      "title": "Falha no Download da Atualização do App",
-      "description": "Falha ao baixar a atualização do app. Tente novamente."
-    },
-    "downloadComplete": {
-      "title": "Download Concluído",
-      "description": " {{item}} foi baixado"
-    },
-    "downloadCancelled": {
-      "title": "Download Cancelado",
-      "description": "O processo de download foi cancelado"
-    },
-    "downloadFailed": {
-      "title": "Falha no Download",
-      "description": "Falha no download de {{item}}"
-    },
-    "modelValidationStarted": {
-      "title": "Validando Modelo",
-      "description": "Modelo \"{{modelId}}\" baixado com sucesso. Verificando integridade..."
-    },
-    "modelValidationFailed": {
-      "title": "Falha na Validação do Modelo",
-      "description": "O modelo baixado \"{{modelId}}\" falhou na verificação de integridade e foi removido. O arquivo pode estar corrompido ou adulterado."
-    },
-    "downloadAndVerificationComplete": {
-      "title": "Download Concluído",
-      "description": "Modelo \"{{item}}\" baixado e verificado com sucesso"
     },
     "projectCreated": {
       "title": "Projeto Criado",

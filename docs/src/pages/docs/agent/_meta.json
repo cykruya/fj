@@ -29,7 +29,6 @@
   "telemetry": "Telemetry (OpenTelemetry)",
   "embedding-separator": { "title": "Embedding", "type": "separator" },
   "adk": "Jan ADK",
-  "adk-nightly": "Nightly ADK Installation",
   "adk-ts": "JavaScript Quickstart",
   "adk-python": "Python Quickstart",
   "adk-tools": "Host Tools",

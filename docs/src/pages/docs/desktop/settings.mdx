@@ -13,31 +13,29 @@ keywords:
     no-subscription fee,
     large language models,
     Advanced Settings,
-    HTTPS Proxy,
-    SSL,
     settings,
     Jan settings,
   ]
 ---
 
-import { Tabs, Steps, Callout } from 'nextra/components'
-import { Settings, EllipsisVertical, Plus, FolderOpen, Pencil } from 'lucide-react'
+import { Callout } from 'nextra/components'
 
 
 # Settings
 
-To access the **Settings**, click <Settings width={16} height={16} style={{display:"inline"}}/> icon in the bottom left corner of Jan.
+To access the **Settings**, click **Settings** in the bottom left corner of Jan.
 
 ## Model Management
 
 Manage your installed AI models in **Settings** > **Model Providers**:
 
 ### Import Models
-- **From Hugging Face:**
-  - Enter a model's Hugging Face ID (e.g., `org/model_name_or_id`) in the Hub's search bar.
-  - **Note:** Some models require a Hugging Face Access Token. Enter your token in **Settings > Model Providers > Hugging Face Access Token**.
-- **From Local Files:**
-  - Click **Import Model** and select your GGUF files.
+
+- Select **Llama.cpp**, click **Import** and choose your GGUF file. See [Models](/docs/desktop/manage-models#import-a-model).
+
+### Add Online Services
+
+- Click **+** (**Add Provider**), choose a preset or fill in the form, and enter your API key. See [Custom Endpoints](/docs/desktop/remote-models/custom-endpoint).
 
 ### Remove Models
 
@@ -47,11 +45,6 @@ Manage your installed AI models in **Settings** > **Model Providers**:
 
 1. Open a new chat and select the model you want to start.
 2. Click the **Start** button on the **Settings > Model Providers**
-
-### Hugging Face Access Token
-To download models from Hugging Face that require authentication, for example, like the llama models from meta:
-1. Get your token from [Hugging Face Tokens](https://huggingface.co/docs/hub/en/security-tokens)
-2. Enter it in **Settings > General > Others > HuggingFace Token**.
 
 ## Model Settings (Gear Icon)
 
@@ -79,6 +72,10 @@ Monitor and manage system resources at **Settings > Hardware**:
 
 ![Hardware](./_assets/hardware-settings.png)
 
+## Web Search
+
+Choose the site that models search the web with at **Settings > Web Search**. See [Web Search](/docs/desktop/web-search).
+
 ## Preferences
 
 ### Interface & Theme
@@ -91,14 +88,10 @@ Jan includes a built-in spell check feature to help catch typing errors in your 
 
 ![Spell Check](./_assets/spell-check-settings.png)
 
-### Close Button and System Tray (Windows and Linux)
-By default, closing Jan's window quits Jan. In **Settings > General**, turn on **Close button minimizes to the system tray** to keep Jan running in the system tray instead. To open Jan again, click the tray icon, or choose **Open Jan** from its menu (on Linux, the icon opens the menu). Choose **Quit** from the menu to exit.
+### Close Button and System Tray
+By default, closing Jan's window quits Jan. In **Settings > General**, turn on **Close button minimizes to the system tray** to keep Jan running in the system tray instead. To open Jan again, click the tray icon, or choose **Open Jan** from its menu. Choose **Quit** from the menu to exit.
 
-Closing the window also hides Jan to the tray while the Local API Server is running and **Settings > Local API Server > Run in background** is on. macOS always keeps Jan running when you close the window; quit with Cmd+Q.
-
-<Callout type="warning">
-Some Linux desktops, including stock GNOME, do not show tray icons unless an AppIndicator extension is installed. If you cannot see the tray icon, launch Jan again to bring the hidden window back.
-</Callout>
+Closing the window also hides Jan to the tray while the Local API Server is running and **Settings > Local API Server > Run in background** is on. If you cannot see the tray icon, launch Jan again to bring the hidden window back.
 
 
 ### Jan Data Folder
@@ -106,13 +99,13 @@ Jan stores your data locally in your own filesystem in a universal file format. 
 
 **1. Open Jan Data Folder**
 
-At **Jan Data Folder**, click <FolderOpen width={16} height={16} style={{display:"inline"}}/> icon to open Jan application's folder:
+In **Settings > General**, **App Data** shows where the folder is, and **Show in File Explorer** next to **App Logs** opens the logs inside it:
 
 ![Open Jan Data Folder](./_assets/server-troubleshooting.png)
 
 **2. Edit Jan Data Folder**
 
-1. At **Jan Data Folder**, click <Pencil width={16} height={16} style={{display:"inline"}}/> icon to edit Jan application's folder
+1. At **App Data**, click **Change Location**
 2. Choose a new directory & click **Select**, make sure the new folder is empty
 3. Confirmation pop-up shows up:
 
@@ -123,42 +116,8 @@ An app restart will be required afterward.
 4. Click **Yes, Proceed**
 
 
-### HTTPs Proxy
-HTTPS Proxy encrypts data between your browser and the internet, making it hard for outsiders to intercept or read. It also helps you maintain your privacy and security while bypassing regional restrictions on the internet.
-
-<Callout type="info">
-- Model download speeds may be affected due to the encryption/decryption process and your cloud service provider's networking
-- HTTPS Proxy does not affect the remote model usage.
-</Callout>
-
-1. **Enable** the proxy toggle
-2. Enter your proxy server details in the following format:
-```
-http://<user>:<password>@<domain or IP>:<port>
-```
-Where:
-- `<user>`: Your proxy username (if authentication is required)
-- `<password>`: Your proxy password (if authentication is required)
-- `<domain or IP>`: Your proxy server's domain name or IP address
-- `<port>`: The port number for the proxy server
-
-![HTTPs Proxy](./_assets/https-proxy-settings.png)
-
-**Ignore SSL Certificates**
-
-This setting allows Jan to accept self-signed or unverified SSL certificates. This may be necessary when:
-- Working with corporate proxies using internal certificates
-- Testing in development environments
-- Connecting through specialized network security setups
-
-<Callout type="info">
-Only enable this option if you trust your network environment.
-</Callout>
-
-
-
 ### Factory Reset
-Reset to Factory Settings restores Jan to its initial state by erasing all user data, including downloaded models and chat history. This action is irreversible and should only be used as a last resort when experiencing serious application issues.
+Reset to Factory Settings restores Jan to its initial state by erasing all user data, including settings and chat history. This action is irreversible and should only be used as a last resort when experiencing serious application issues.
 
 <Callout type="warning">
 This action cannot be undone. All data will be permanently deleted.
@@ -174,8 +133,7 @@ To begin the process:
 
 ![Factory Reset](./_assets/factory-reset.png)
 
-2. In the confirmation dialog:
-- Type the word **RESET** to confirm
-- Optionally check **Keep the current app data location** to maintain the same data folder
-- Click **Reset Now**
-3. App restart is required upon confirmation
+2. In the confirmation dialog, choose what to keep:
+- **Keep application data**: your chat history and conversations
+- **Keep all models and configurations**: imported models, engine settings, and MCP configurations
+3. Click **Reset**. Jan restarts

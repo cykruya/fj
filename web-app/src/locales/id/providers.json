@@ -12,7 +12,7 @@
   "stop": "Hentikan",
   "start": "Mulai",
   "noModelFound": "Tidak ada model yang ditemukan",
-  "noModelFoundDesc": "Model yang tersedia akan dicantumkan di sini. Jika Anda belum memiliki model, kunjungi Hub untuk mengunduh.",
+  "noModelFoundDesc": "Model yang tersedia akan dicantumkan di sini. Jika Anda belum memiliki model, impor berkas GGUF dengan tombol di atas.",
   "configuration": "Konfigurasi",
   "apiEndpoint": "Titik Akhir API",
   "testConnection": "Uji Koneksi",
@@ -21,7 +21,6 @@
     "description": "Tambahkan model baru ke penyedia {{provider}}.",
     "modelId": "ID Model",
     "enterModelId": "Masukkan ID model",
-    "exploreModels": "Lihat daftar model dari {{provider}}",
     "addModel": "Tambah Model",
     "modelExists": "Model sudah ada",
     "modelExistsDesc": "Silakan pilih ID model yang berbeda."

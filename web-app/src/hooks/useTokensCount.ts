@@ -96,8 +96,7 @@ export const useTokensCount = (
   const [loading, setLoading] = useState(false)
   const reqId = useRef(0)
 
-  const isLocalProvider =
-    selectedProvider === 'llamacpp' || selectedProvider === 'mlx'
+  const isLocalProvider = selectedProvider === 'llamacpp'
   const modelId = isLocalProvider ? selectedModel?.id : undefined
 
   const threadId = source?.threadId ?? messages[0]?.thread_id

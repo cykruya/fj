@@ -14,7 +14,6 @@
   "integrations": "Integrations",
   "experimental": "Experimental",
   "claude_code": "Claude Code",
-  "https_proxy": "HTTPS Proxy",
   "web_search": "Web Search",
   "shell": "Shell",
   "browse": "Browse",
@@ -34,7 +33,6 @@
   "showProvider": "Show provider",
   "interface": "Interface",
   "appearance": "Appearance",
-  "privacy": "Privacy",
   "keyboardShortcuts": "Shortcuts",
   "home": "Home",
   "cowork": "Cowork",
@@ -95,11 +93,7 @@
   "chats": "Chats",
   "favorites": "Favorites",
   "recents": "Recents",
-  "hub": "Hub",
   "helpSupport": "Help & Support",
-  "helpUsImproveJan": "Help Us Improve Jan",
-  "analyticsConsentDetail": "We collect anonymous data to understand feature usage. Your chats and personal information are never tracked. You can change this anytime in Settings > Privacy.",
-  "analyticsConsentQuestion": "Would you like to help us to improve Jan?",
   "unstarAll": "Unstar All",
   "unstar": "Unstar",
   "deleteAll": "Delete All",
@@ -138,7 +132,6 @@
   "next": "Next",
   "finish": "Finish",
   "skip": "Skip",
-  "allow": "Allow",
   "deny": "Deny",
   "start": "Start",
   "stop": "Stop",
@@ -187,7 +180,6 @@
   "noThreadsYet": "No threads yet",
   "noThreadsYetDesc": "Start a new conversation to see your thread history here.",
   "downloads": "Downloads",
-  "downloading": "Downloading",
   "uploadingAttachments": "Uploading attachments…",
   "cancelDownload": "Cancel download",
   "downloadCancelled": "Download Cancelled",
@@ -522,61 +514,7 @@
       "title": "Edit Message",
       "description": "Message edited successfully. Please wait for the model to respond."
     },
-    "appUpdateDownloaded": {
-      "title": "App Update Downloaded",
-      "description": "The app update has been downloaded successfully."
-    },
-    "appUpdateDownloadFailed": {
-      "title": "App Update Download Failed",
-      "description": "Failed to download the app update. Please try again."
-    },
-    "downloadComplete": {
-      "title": "Download Complete",
-      "description": "{{item}} has been downloaded"
-    },
-    "downloadCancelled": {
-      "title": "Download Cancelled",
-      "description": "The download process was cancelled"
-    },
-    "downloadFailed": {
-      "title": "Download Failed",
-      "description": "{{item}} download failed",
-      "descriptionWithReason": "{{item}} download failed: {{reason}}",
-      "reason": {
-        "dns": "the server name could not be resolved",
-        "refused": "the connection was refused",
-        "timeout": "the connection timed out",
-        "tls": "a secure connection could not be established",
-        "proxy": "the proxy could not be reached",
-        "unreachable": "the server could not be reached"
-      }
-    },
     "openSettings": "Open Settings",
-    "openLogs": "Open logs",
-    "downloadTokenRequired": {
-      "title": "Hugging Face token required",
-      "description": "This model requires a Hugging Face access token. Add your token in Settings and retry."
-    },
-    "downloadLicenseRequired": {
-      "title": "Accept model license on Hugging Face",
-      "description": "You must accept the model's license on its Hugging Face page before downloading."
-    },
-    "downloadRateLimited": {
-      "title": "Rate limited by Hugging Face",
-      "description": "You have been rate-limited. Adding a token can increase rate limits. Please try again later."
-    },
-    "modelValidationStarted": {
-      "title": "Validating Model",
-      "description": "Downloaded model \"{{modelId}}\" successfully. Verifying integrity..."
-    },
-    "modelValidationFailed": {
-      "title": "Model Validation Failed",
-      "description": "The downloaded model \"{{modelId}}\" failed integrity verification and was removed. The file may be corrupted or tampered with."
-    },
-    "downloadAndVerificationComplete": {
-      "title": "Download Complete",
-      "description": "Model \"{{item}}\" downloaded and verified successfully"
-    },
     "projectCreated": {
       "title": "Project Created",
       "description": "Project \"{{projectName}}\" created successfully"
@@ -965,5 +903,6 @@
       "title": "Jan task cancelled",
       "body": "{{name}} was cancelled."
     }
-  }
+  },
+  "helpOpenFailed": "Could not open the help file"
 }

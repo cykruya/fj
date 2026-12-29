@@ -23,7 +23,6 @@ Jan is a desktop app that runs local AI models. Here's how the components actual
 │  • React UI                                              │
 │  • Chat Interface                                        │
 │  • Settings Pages                                        │
-│  • Model Hub                                             │
 └────────────┬─────────────────────────────┬───────────────┘
              │                             │
              │ imports                     │ imports
@@ -34,8 +33,8 @@ Jan is a desktop app that runs local AI models. Here's how the components actual
   │                      │      │                      │
   │ • TypeScript APIs    │◄─────│ • Assistant Mgmt     │
   │ • Extension System   │ uses │ • Conversations      │
-  │ • Event Bus          │      │ • Downloads          │
-  │ • Type Definitions   │      │ • LlamaCPP           │
+  │ • Event Bus          │      │ • LlamaCPP           │
+  │ • Type Definitions   │      │                      │
   └──────────┬───────────┘      └───────────┬──────────┘
              │                              │
              │   ┌──────────────────────┐   │
@@ -96,15 +95,13 @@ Jan is a desktop app that runs local AI models. Here's how the components actual
 
 ### Real-World Example: Loading a Model
 
-Here's what actually happens when you click "Download Llama 3":
+Here's what actually happens when you import a GGUF file:
 
-1. **Web App** (`web-app/`) - User clicks download button
-2. **Extension** (`extensions/download-extension`) - Handles the download logic
-3. **Tauri Backend** (`src-tauri/`) - Actually downloads the file to disk
-4. **Extension** (`extensions/llamacpp-extension`) - Prepares model for loading
-5. **Tauri Plugin** (`src-tauri/plugins/llamacpp`) - Starts llama.cpp process
-6. **Hardware Plugin** (`src-tauri/plugins/hardware`) - Detects GPU, optimizes settings
-7. **Model ready!** - User can start chatting
+1. **Web App** (`web-app/`) - User picks the file and confirms
+2. **Extension** (`extensions/llamacpp-extension`) - Reads the file's metadata and registers the model
+3. **Tauri Plugin** (`src-tauri/plugins/llamacpp`) - Starts llama.cpp process
+4. **Hardware Plugin** (`src-tauri/plugins/hardware`) - Detects GPU, optimizes settings
+5. **Model ready!** - User can start chatting
 
 ## Project Structure
 
@@ -118,7 +115,6 @@ jan/
 ├── extensions/           # JavaScript extensions
 │   ├── assistant-extension/
 │   ├── conversational-extension/
-│   ├── download-extension/
 │   └── llamacpp-extension/
 ├── docs/                 # Documentation website
 ├── website/              # Marketing website
@@ -140,7 +136,6 @@ jan/
 - Yarn ≥ 4.5.3
 - Make ≥ 3.81
 - Rust (for Tauri)
-- (macOS Apple Silicon only) MetalToolchain `xcodebuild -downloadComponent MetalToolchain`
 
 **Option 1: The Easy Way (Make)**
 ```bash

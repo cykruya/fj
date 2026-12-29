@@ -27,8 +27,38 @@ function eventTypeOf(frame: string): string {
   return type
 }
 
-const isDefaultEvent = (frame: string): boolean =>
-  eventTypeOf(frame) === 'message'
+const textOf = (parts: unknown): string =>
+  Array.isArray(parts)
+    ? parts.map((p) => (typeof p?.text === 'string' ? p.text : '')).join('')
+    : ''
+
+/**
+ * Some servers (Mistral's reasoning models) stream `delta.content` as a list of
+ * typed parts where the schema wants a string. Joins them: text into `content`,
+ * thinking into `reasoning_content`.
+ */
+function flattenContentParts(frame: string): string {
+  if (!/"content"\s*:\s*\[/.test(frame)) return frame
+  return frame.replace(/^data:\s*(\{.*\})\s*$/m, (line, json: string) => {
+    try {
+      const chunk = JSON.parse(json)
+      for (const { delta } of chunk.choices ?? []) {
+        if (!Array.isArray(delta?.content)) continue
+        const parts = delta.content as { type?: string; thinking?: unknown }[]
+        const thinking = parts.map((p) => textOf(p?.thinking)).join('')
+        if (thinking) delta.reasoning_content = thinking
+        delta.content = textOf(parts)
+      }
+      return `data: ${JSON.stringify(chunk)}`
+    } catch {
+      return line
+    }
+  })
+}
+
+/** The frame as the SDK can read it; empty when it is a named event. */
+const readable = (frame: string): string =>
+  eventTypeOf(frame) === 'message' ? flattenContentParts(frame) : ''
 
 /**
  * Stateful, chunk-boundary-safe filter over the raw SSE text. Feed decoded
@@ -47,7 +77,7 @@ export class SseEventTypeFilter {
       const end = match.index + match[0].length
       const frame = this.buffer.slice(0, end)
       this.buffer = this.buffer.slice(end)
-      if (isDefaultEvent(frame)) out += frame
+      out += readable(frame)
     }
     return out
   }
@@ -56,7 +86,7 @@ export class SseEventTypeFilter {
     if (!this.buffer) return ''
     const frame = this.buffer
     this.buffer = ''
-    return isDefaultEvent(frame) ? frame : ''
+    return readable(frame)
   }
 }
 

@@ -12,7 +12,7 @@
   "stop": "Dừng",
   "start": "Bắt đầu",
   "noModelFound": "Không tìm thấy mô hình nào",
-  "noModelFoundDesc": "Các mô hình có sẵn sẽ được liệt kê ở đây. Nếu bạn chưa có bất kỳ mô hình nào, hãy truy cập Hub để tải xuống.",
+  "noModelFoundDesc": "Các mô hình có sẵn sẽ được liệt kê ở đây. Nếu bạn chưa có bất kỳ mô hình nào, hãy nhập tệp GGUF bằng nút ở trên.",
   "configuration": "Cấu hình",
   "apiEndpoint": "Điểm cuối API",
   "testConnection": "Kiểm tra kết nối",
@@ -21,7 +21,6 @@
     "description": "Thêm một mô hình mới vào nhà cung cấp {{provider}}.",
     "modelId": "ID mô hình",
     "enterModelId": "Nhập ID mô hình",
-    "exploreModels": "Xem danh sách mô hình từ {{provider}}",
     "addModel": "Thêm mô hình",
     "modelExists": "Mô hình đã tồn tại",
     "modelExistsDesc": "Vui lòng chọn một ID mô hình khác."

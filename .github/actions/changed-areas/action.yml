@@ -7,9 +7,6 @@ outputs:
   ts:
     description: lint + vitest
     value: ${{ steps.classify.outputs.ts }}
-  mlx:
-    description: the macOS-only mlx-extension suite
-    value: ${{ steps.classify.outputs.mlx }}
   rust:
     description: the desktop app crate or a plugin
     value: ${{ steps.classify.outputs.rust }}

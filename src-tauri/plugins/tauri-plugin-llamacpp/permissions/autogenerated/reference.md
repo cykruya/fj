@@ -27,6 +27,7 @@ Default permissions for the llamacpp plugin
 - `allow-read-gguf-metadata`
 - `allow-find-gguf-tensors`
 - `allow-is-model-supported`
+- `allow-install-bundled-embedding-model`
 
 ## Permission Table
 
@@ -423,6 +424,32 @@ Enables the get_loaded_models command without any pre-configured scope.
 <td>
 
 Denies the get_loaded_models command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`llamacpp:allow-install-bundled-embedding-model`
+
+</td>
+<td>
+
+Enables the install_bundled_embedding_model command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`llamacpp:deny-install-bundled-embedding-model`
+
+</td>
+<td>
+
+Denies the install_bundled_embedding_model command without any pre-configured scope.
 
 </td>
 </tr>

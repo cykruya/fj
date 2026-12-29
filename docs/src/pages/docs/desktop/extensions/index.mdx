@@ -22,8 +22,8 @@ can write one, and you install them yourself, either from a file or from an
 index someone publishes.
 
 <Callout type="info">
-Third-party extensions are a **desktop** feature (Windows, macOS, Linux). The
-mobile apps do not run them, and the `jan` CLI has its own plugin system.
+Extensions are a feature of the desktop app. The `jan` CLI has its own
+[plugin system](/docs/agent/plugins).
 </Callout>
 
 ## What an extension can do
@@ -44,8 +44,8 @@ Anything beyond showing its own settings, commands and status items needs a
 
 ## How extensions run
 
-Jan ships a few built-in extensions (the llama.cpp engine, MLX on macOS, downloads,
-assistants, RAG and the vector store). They are part of Jan and cannot be
+Jan ships a few built-in extensions (the llama.cpp engine, assistants,
+RAG and the vector store). They are part of Jan and cannot be
 disabled or uninstalled.
 
 Every extension you install runs in its own sandboxed Web Worker:
@@ -180,12 +180,8 @@ extensions still run.
 - Start Jan with the environment variable `JAN_EXTENSIONS_SAFE_MODE=1` to force
   it on for that run. It cannot be turned off from the app then.
 
-```bash
-# macOS / Linux
-JAN_EXTENSIONS_SAFE_MODE=1 /path/to/Jan
-
-# Windows (PowerShell)
-$env:JAN_EXTENSIONS_SAFE_MODE = "1"; & "C:\path\to\Jan.exe"
+```powershell
+$env:JAN_EXTENSIONS_SAFE_MODE = "1"; & "$env:LOCALAPPDATA\Programs\Jan\Jan-Desktop.exe"
 ```
 
 ## When an extension crashes

@@ -24,72 +24,27 @@
   - <a href="https://github.com/janhq/jan/issues">问题反馈</a>
 </p>
 
-Jan 致力于通过易于使用的产品，将开源 AI 的精华呈现给大众。下载并运行大语言模型 (LLMs)，享有**完全的控制权**和**隐私保护**。
+这是 [Jan](https://github.com/janhq/jan) 的离线分支：Windows 上的本地 AI，不会主动连接任何您没有要求它连接的地址。
+
+## 与原版 Jan 的区别
+
+- **安装包是完整的。** llama.cpp 引擎（CPU 和 Vulkan）、WebView2 96、Visual C++ 运行库、Bun、uv，以及首次启动时用于测试的超小嵌入模型，全部包含在内。安装和启动都不需要联网。聊天模型本身不包含在内。
+- **模型只能导入，不能下载。** 模型中心已删除。请在 设置 > 模型提供商 > Llama.cpp 中点击“导入”，选择您已有的 GGUF 文件。初次启动的引导最后一步也会跳转到这里。
+- **帮助是本地文件。** 文档以 `Jan.chm` 的形式随安装包提供。
+- **网页搜索是一张表单。** 由您填写搜索服务的地址和 API 格式。Exa、Tavily、YaCy、DuckDuckGo、Bing、Yandex 等都是预设，只负责填表。
+- **llama.cpp 是唯一内置的模型提供商。** OpenAI、Anthropic、Gemini 等都是预设，只负责填写“添加提供商”表单。所有在线提供商走同一套代码。
+- **没有统计上报，不检查更新，也不自动更新。**
+- **使用 Visual Studio 2019 编译**，支持 Windows 10 1809 及以上版本。
+
+本地 API 服务器和 MCP 服务器与原版一致。
 
 ## 安装 (Installation)
 
-<p align="center">
-  <table>
-    <tr>
-      <!-- Microsoft Store Badge -->
-      <td align="center" valign="middle">
-        <a href="https://apps.microsoft.com/detail/xpdcnfn5cpzlqb">
-          <img height="60"
-            width="200"
-               alt="从 Microsoft Store 获取"
-               src="https://get.microsoft.com/images/en-us%20dark.svg"/>
-        </a>
-      </td>
-      <!-- Spacer -->
-      <td width="20"></td>
-      <!-- Flathub Official Badge -->
-      <td align="center" valign="middle">
-        <a href="https://flathub.org/apps/ai.jan.Jan">
-          <img height="60"
-            width="200"
-               alt="在 Flathub 上获取"
-               src="https://flathub.org/assets/badges/flathub-badge-en.svg"/>
-        </a>
-      </td>
-    </tr>
-  </table>
-</p>
-
-最简单的入门方式是根据您的操作系统下载以下版本之一：
-
-<table>
-  <tr>
-    <td><b>平台</b></td>
-    <td><b>下载链接</b></td>
-  </tr>
-  <tr>
-    <td><b>Windows</b></td>
-    <td><a href='https://app.jan.ai/download/latest/win-x64'>jan.exe</a></td>
-  </tr>
-  <tr>
-    <td><b>macOS</b></td>
-    <td><a href='https://app.jan.ai/download/latest/mac-universal'>jan.dmg</a></td>
-  </tr>
-  <tr>
-    <td><b>Linux (deb)</b></td>
-    <td><a href='https://app.jan.ai/download/latest/linux-amd64-deb'>jan.deb</a></td>
-  </tr>
-  <tr>
-    <td><b>Linux (AppImage)</b></td>
-    <td><a href='https://app.jan.ai/download/latest/linux-amd64-appimage'>jan.AppImage</a></td>
-  </tr>
-  <tr>
-    <td><b>Linux (Arm64)</b></td>
-    <td><a href='https://github.com/janhq/jan/issues/4543#issuecomment-3734911349'>操作指南</a></td>
-  </tr>
-</table>
-
-
-您可以从 [jan.ai](https://jan.ai/) 或 [GitHub Releases](https://github.com/janhq/jan/releases) 下载。
+运行 `Jan_<版本>_x64-setup.exe`。它由 [Windows offline installer](.github/workflows/windows-installer.yml) 工作流生成，您也可以[自行编译](#编译-windows-安装包)。
 
 ## 核心功能 (Features)
 
-- **本地 AI 模型**：从 HuggingFace 下载并运行大语言模型（Llama, Gemma, Qwen, GPT-oss 等）
+- **本地 AI 模型**：用 GGUF 文件运行大语言模型（Llama, Gemma, Qwen, GPT-oss 等）
 - **云端集成**：通过 OpenAI 连接 GPT 模型，通过 Anthropic 连接 Claude 模型，以及 Mistral, Groq 等
 - **自定义助手**：为您的任务创建专门的 AI 助手
 - **兼容 OpenAI 的 API**：在 `localhost:1337` 运行本地服务器，供其他应用程序调用
@@ -106,7 +61,6 @@ Jan 致力于通过易于使用的产品，将开源 AI 的精华呈现给大众
 - Yarn ≥ 4.5.3
 - Make ≥ 3.81
 - Rust (用于 Tauri 构建)
-- (仅限 macOS Apple Silicon) MetalToolchain 命令：`xcodebuild -downloadComponent MetalToolchain`
 
 ### 使用 Make 运行
 
@@ -133,6 +87,22 @@ yarn build:core
 yarn build:extensions
 yarn dev
 ```
+
+### 编译 Windows 安装包
+
+先以管理员身份在 PowerShell 中运行一次：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\windows\install-build-tools.ps1
+```
+
+它会安装 Visual Studio 2019 生成工具和 Vulkan SDK。Git、Node.js 20、Rust、CMake 和 Ninja 需要事先安装并加入 `PATH`。然后运行：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\windows\build.ps1
+```
+
+编译过程会下载依赖；生成在 `src-tauri\target\release\bundle\nsis` 中的安装包不会下载任何东西。
 
 ## 系统要求 (System Requirements)
 

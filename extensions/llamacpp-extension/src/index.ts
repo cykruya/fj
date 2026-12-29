@@ -20,9 +20,7 @@ import {
  chatCompletionRequest,
  events,
  AppEvent,
- DownloadEvent,
  ServiceKeys,
- type DownloadService,
  type InternalExtensionContext,
  type LlamacppService,
  type LoopbackFetch,
@@ -42,7 +40,6 @@ import { findModelEntries } from './model-tree'
 import { applyLegacyLoadMode, parseLoadMode } from './load-mode'
 
 import {
- getProxyConfig,
  buildEmbedBatches,
  mergeEmbedResponses,
  detectEmbeddingFromGgufMeta,
@@ -88,6 +85,7 @@ import {
  eraseThreadSlotState,
  getEngineInfo as pluginGetEngineInfo,
  getEngineVersion as pluginGetEngineVersion,
+ installBundledEmbeddingModel,
  reloadEngineModels,
  engineDevices,
  generateApiKey as pluginGenerateApiKey,
@@ -95,7 +93,6 @@ import {
  ensureSessionReady as pluginEnsureSessionReady,
  getLoadedModels as pluginGetLoadedModels,
  LlamacppConfig,
- DownloadItem,
  ModelConfig,
  TemplateKwarg,
  EmbeddingResponse,
@@ -179,11 +176,9 @@ type PersistedModelState = {
 
 const MODEL_PROVIDER_STORE_KEY = 'model-provider'
 const EMBEDDER_BOOTSTRAP_KEY = 'llamacpp-embedder-bootstrapped'
-/** Set once the user has agreed to the first-run download. */
+/** Set once the setup guide has asked for the first-run provisioning. */
 const SETUP_CONSENT_KEY = 'llamacpp-first-run-setup-started'
 const FALLBACK_EMBEDDING_MODEL_ID = 'sentence-transformer-mini'
-const FALLBACK_EMBEDDING_MODEL_URL =
- 'https://huggingface.co/second-state/All-MiniLM-L6-v2-Embedding-GGUF/resolve/main/all-MiniLM-L6-v2-ggml-model-f16.gguf?download=true'
 const LLAMACPP_MODEL_SETTINGS_BACKFILL_KEY =
  'llamacpp_model_yaml_backfill_v2'
 
@@ -394,8 +389,8 @@ async function readPersistedLlamacppModels(): Promise<PersistedModelState[]> {
 // <Jan's data folder>/llamacpp
 //  - models/<modelId>/
 //    - model.yml (required)
-//    - model.gguf (optional, present if downloaded from URL)
-//    - mmproj.gguf (optional, present if mmproj exists and it was downloaded from URL)
+//    - model.gguf (only for the bundled embedding model; an imported model
+//      stays where the user keeps it, and model.yml holds its path)
 // Contents of model.yml can be found in ModelConfig interface
 //
 //  - backends/<backend_version>/<backend_type>/
@@ -442,17 +437,12 @@ export default class llamacpp_extension extends AIEngine implements EmbeddingEng
  private config: LlamacppConfig
  private providerPath!: string
  private apiSecret: string = 'JustAskNow'
- private pendingDownloads: Map<string, Promise<void>> = new Map()
  /** Keyed by modelId; two imports of one model would cancel each other. */
  private pendingImports: Map<string, Promise<void>> = new Map()
  private embedderBootstrapError?: string
  /**
-  * True while the fallback embedder is being fetched.
-  *
-  * The old readiness gate keyed off "no backend selected yet", which happened
-  * to cover this window on a fresh install. The engine ships with the app now,
-  * so that proxy is gone and this is the direct signal -- without it, a normal
-  * first-run download is reported as a failed embedding check.
+  * True while the bundled embedder is being installed. Without it, an
+  * embedding check that runs in that window reports a failure.
   */
  private embedderBootstrapping = false
  private loadingModels = new Map<string, Promise<SessionInfo>>() // Track loading promises
@@ -531,10 +521,7 @@ export default class llamacpp_extension extends AIEngine implements EmbeddingEng
   await this.migrateSeededCtxSize()
 
   // Deferred off onLoad so the UI unblocks; performLoad awaits it via
-  // ensureEngineReady(). The engine is bundled with the app now, so there is
-  // no backend catalog fetch and no hundreds-of-megabytes download to ask
-  // consent for -- only the fallback embedder, which bootstrapDefaultEmbedder
-  // still gates on setup consent.
+  // ensureEngineReady(). Everything it needs ships with the app.
   this.backgroundInit = this.ensureProvisioned()
  }
 
@@ -566,10 +553,6 @@ export default class llamacpp_extension extends AIEngine implements EmbeddingEng
   * Starts the engine, then installs the fallback embedder. Single-flight:
   * startup, the setup screen and the first model load can all ask for it, and
   * only one run happens.
-  *
-  * There is no backend selection step any more -- the engine is linked into
-  * the shipped worker at a pinned version, so the ordering dance between
-  * "download a backend first" and "start first for availability" is gone.
   */
  private ensureProvisioned(): Promise<void> {
   this.provisioning ??= (async () => {
@@ -586,34 +569,22 @@ export default class llamacpp_extension extends AIEngine implements EmbeddingEng
  }
 
  /**
-  * One-shot startup install of the fallback embedder so the router reserves
-  * the +1 embedding slot from its first start instead of importing the model
-  * mid-session on the first RAG call. Runs after the router is up so the
-  * download never delays chat availability; the import's preset refresh then
-  * resizes models_max via an idle restart (nothing is loaded yet at startup).
-  * The persisted flag keeps this from resurrecting a model the user deleted,
-  * and is only set on success so a failed download retries next launch.
+  * Installs the embedder that ships with the app, once, so the router
+  * reserves the +1 embedding slot from its first start instead of importing
+  * the model mid-session on the first RAG call. The persisted flag keeps this
+  * from resurrecting a model the user deleted, and is only set on success so a
+  * failed install retries next launch.
   */
  private async bootstrapDefaultEmbedder(): Promise<void> {
   try {
    if (await getBackendSetting(EMBEDDER_BOOTSTRAP_KEY)) return
    if (!(await this.hasEmbedderInstalled())) {
-    // Set only around the actual fetch, and only when there is one to do:
-    // an install that is already present must not flash a pending state.
+    // Set only around an actual install: one that is already present must not
+    // flash a pending state.
     this.embedderBootstrapping = true
-    await this.import(FALLBACK_EMBEDDING_MODEL_ID, {
-     modelPath: FALLBACK_EMBEDDING_MODEL_URL,
-    })
-    // A stopped or cancelled download resolves without throwing, so the
-    // install has to be confirmed before the one-shot flag is recorded --
-    // otherwise bootstrap marks itself done and never retries.
-    if (!(await this.hasEmbedderInstalled())) {
-     throw new Error(
-      `Import of "${FALLBACK_EMBEDDING_MODEL_ID}" did not complete`
-     )
-    }
+    await this.importBundledEmbedder()
     logger.info(
-     `Pre-installed fallback embedding model "${FALLBACK_EMBEDDING_MODEL_ID}" at startup`
+     `Installed the bundled embedding model "${FALLBACK_EMBEDDING_MODEL_ID}"`
     )
    }
    await setBackendSetting(EMBEDDER_BOOTSTRAP_KEY, 'true')
@@ -621,14 +592,26 @@ export default class llamacpp_extension extends AIEngine implements EmbeddingEng
   } catch (e) {
    this.embedderBootstrapError = e instanceof Error ? e.message : String(e)
    logger.warn(
-    'Fallback embedder bootstrap failed (will import on demand):',
+    'Installing the bundled embedding model failed (will retry on demand):',
     e
    )
   } finally {
-   // In `finally` so a thrown import cannot leave the checklist reporting
-   // "downloading" for the rest of the session.
+   // In `finally` so a thrown import cannot leave the checklist waiting for
+   // the rest of the session.
    this.embedderBootstrapping = false
   }
+ }
+
+ /**
+  * Copies the bundled model into the data folder and imports it from there, so
+  * that it survives the app being reinstalled somewhere else.
+  */
+ private async importBundledEmbedder(): Promise<void> {
+  const modelPath = `${this.providerId}/models/${FALLBACK_EMBEDDING_MODEL_ID}/model.gguf`
+  await installBundledEmbeddingModel(
+   await joinPath([await getJanDataFolderPath(), modelPath])
+  )
+  await this.import(FALLBACK_EMBEDDING_MODEL_ID, { modelPath })
  }
 
  private async hasEmbedderInstalled(): Promise<boolean> {
@@ -677,12 +660,12 @@ export default class llamacpp_extension extends AIEngine implements EmbeddingEng
 
  /**
   * Proves the embedding model can actually produce a usable vector, rather
-  * than inferring health from a completed download. Never throws: setup
+  * than inferring health from the file being there. Never throws: setup
   * reports the problem and lets the user continue.
   */
  async verifyEmbeddingModel(): Promise<EmbeddingModelReport> {
-  // Downloading it is not a defect. Probing mid-download would fail on a
-  // model that is simply not there yet and report a warning for it.
+  // Probing mid-install would fail on a model that is simply not there yet and
+  // report a warning for it.
   if (this.embedderBootstrapping) {
    return { status: 'ok', pending: true }
   }
@@ -1884,11 +1867,8 @@ export default class llamacpp_extension extends AIEngine implements EmbeddingEng
 
  /**
   * Joins concurrent imports of the same model instead of starting a second one.
-  * Two callers racing (startup embedder bootstrap and an on-demand embed) both
-  * passed the `model.yml` existence guard, then registered the same download
-  * task id -- which Rust resolves by cancelling the first and deleting its
-  * partial file. The loser then returned without writing `model.yml`, so its
-  * caller went on to load a model that was never installed.
+  * Two callers racing (startup embedder bootstrap and an on-demand embed) would
+  * both pass the `model.yml` existence guard and write it twice.
   */
  override async import(modelId: string, opts: ImportOptions): Promise<void> {
   const inFlight = this.pendingImports.get(modelId)
@@ -1931,130 +1911,25 @@ export default class llamacpp_extension extends AIEngine implements EmbeddingEng
   // this is relative to Jan's data folder
   const modelDir = `${this.providerId}/models/${modelId}`
 
-  // we only use these from opts
-  // opts.modelPath: URL to the model file
-  // opts.mmprojPath: URL to the mmproj file
-
-  let downloadItems: DownloadItem[] = []
-
-  const maybeDownload = async (path: string, saveName: string) => {
-   // if URL, add to downloadItems, and return local path
-   if (path.startsWith('https://')) {
-    const localPath = `${modelDir}/${saveName}`
-    downloadItems.push({
-     url: path,
-     save_path: localPath,
-     proxy: await getProxyConfig(),
-     sha256:
-      saveName === 'model.gguf'
-       ? opts.modelSha256
-       : saveName === 'mmproj.gguf'
-        ? opts.mmprojSha256
-        : undefined,
-     size:
-      saveName === 'model.gguf'
-       ? opts.modelSize
-       : saveName === 'mmproj.gguf'
-        ? opts.mmprojSize
-        : undefined,
-     model_id: modelId,
-    })
-    return localPath
-   }
-
-   // if local file (absolute path), check if it exists
-   // and return the path
-   if (!(await fs.existsSync(path)))
+  // An absolute path stays where it is; a relative one is relative to Jan's
+  // data folder, which is only the bundled model.
+  const janDataFolderPath = await getJanDataFolderPath()
+  const requireFile = async (path: string) => {
+   if (!(await fs.existsSync(await joinPath([janDataFolderPath, path]))))
     throw new Error(`File not found: ${path}`)
    return path
   }
 
-  let modelPath = await maybeDownload(opts.modelPath, 'model.gguf')
-  let mmprojPath = opts.mmprojPath
-   ? await maybeDownload(opts.mmprojPath, 'mmproj.gguf')
+  const modelPath = await requireFile(opts.modelPath)
+  const mmprojPath = opts.mmprojPath
+   ? await requireFile(opts.mmprojPath)
    : undefined
-  // Speculative-decoding draft companion; paired with the main model. The
-  // file name stays `mtp.gguf` for every flavour: it is the local name of
-  // the paired draft, and changing it would orphan existing installs.
-  let draftModelPath = opts.specDraftPath
-   ? await maybeDownload(opts.specDraftPath, 'mtp.gguf')
+  // Speculative-decoding draft companion; paired with the main model.
+  const draftModelPath = opts.specDraftPath
+   ? await requireFile(opts.specDraftPath)
    : undefined
-
-  if (downloadItems.length > 0) {
-   try {
-    // emit download update event on progress
-    const onProgress = (transferred: number, total: number) => {
-     events.emit(DownloadEvent.onFileDownloadUpdate, {
-      modelId,
-      percent: transferred / total,
-      size: { transferred, total },
-      downloadType: 'Model',
-     })
-    }
-    await this.downloads().downloadFiles(
-     downloadItems,
-     this.createDownloadTaskId(modelId),
-     onProgress
-    )
-   } catch (error) {
-    const errorMessage =
-     error instanceof Error ? error.message : String(error)
-
-    // Check if this is a cancellation
-    const isCancellationError =
-     errorMessage.includes('Download cancelled') ||
-     errorMessage.includes('Validation cancelled') ||
-     errorMessage.includes('Hash computation cancelled') ||
-     errorMessage.includes('cancelled') ||
-     errorMessage.includes('aborted')
-
-    // Check if this is a validation failure
-    const isValidationError =
-     errorMessage.includes('Hash verification failed') ||
-     errorMessage.includes('Size verification failed') ||
-     errorMessage.includes('Failed to verify file')
-
-    // Pause and cancel both surface here as a cancellation; treat as a
-    // stop (emit stopped, return) so it never becomes an error toast.
-    if (isCancellationError) {
-     logger.info('Download stopped for model:', modelId)
-     events.emit(DownloadEvent.onFileDownloadStopped, {
-      modelId,
-      downloadType: 'Model',
-     })
-     return
-    }
-
-    logger.error('Error downloading model:', modelId, opts, error)
-    if (isValidationError) {
-     // Cancel any other download tasks for this model
-     try {
-      this.abortImport(modelId)
-     } catch (cancelError) {
-      logger.warn('Failed to cancel download task:', cancelError)
-     }
-
-     // Emit validation failure event
-     events.emit(DownloadEvent.onModelValidationFailed, {
-      modelId,
-      downloadType: 'Model',
-      error: errorMessage,
-      reason: 'validation_failed',
-     })
-    } else {
-     // Regular download error
-     events.emit(DownloadEvent.onFileDownloadError, {
-      modelId,
-      downloadType: 'Model',
-      error: errorMessage,
-     })
-    }
-    throw error
-   }
-  }
 
   // Validate GGUF files
-  const janDataFolderPath = await getJanDataFolderPath()
   const fullModelPath = await joinPath([janDataFolderPath, modelPath])
   let isEmbedding = false
   let mtpLayers = 0
@@ -2147,10 +2022,6 @@ export default class llamacpp_extension extends AIEngine implements EmbeddingEng
    mmproj_path: mmprojPath,
    name: resolvedName,
    size_bytes,
-   model_sha256: opts.modelSha256,
-   model_size_bytes: opts.modelSize,
-   mmproj_sha256: opts.mmprojSha256,
-   mmproj_size_bytes: opts.mmprojSize,
    embedding: isEmbedding,
    embedding_check_v: EMBEDDING_CHECK_VERSION,
    mtp_layers: mtpLayers,
@@ -2159,7 +2030,7 @@ export default class llamacpp_extension extends AIEngine implements EmbeddingEng
    expert_check_v: EXPERT_CHECK_VERSION,
    template_kwargs: templateKwargs,
    template_kwargs_check_v: TEMPLATE_KWARGS_CHECK_VERSION,
-   // A separate draft gguf is downloaded only to be used, so enable it by
+   // A separate draft gguf is imported only to be used, so enable it by
    // default. Embedded-MTP models stay opt-in (no flag written here) and
    // need no spec_type: their flavour is always draft-mtp.
    ...(draftModelPath
@@ -2180,66 +2051,14 @@ export default class llamacpp_extension extends AIEngine implements EmbeddingEng
    modelPath,
    mmprojPath,
    size_bytes,
-   model_sha256: opts.modelSha256,
-   model_size_bytes: opts.modelSize,
-   mmproj_sha256: opts.mmprojSha256,
-   mmproj_size_bytes: opts.mmprojSize,
    embedding: isEmbedding,
   })
-
-  if (downloadItems.length > 0) {
-   events.emit(DownloadEvent.onFileDownloadAndVerificationSuccess, {
-    modelId,
-    downloadType: 'Model',
-   })
-  }
 
   try {
    await this.refreshEnginePreset()
   } catch (e) {
    logger.warn(`Router refresh after import(${modelId}) failed:`, e)
   }
- }
-
- /**
-  * Deletes the entire model folder for a given modelId
-  * @param modelId The model ID to delete
-  */
- private async deleteModelFolder(modelId: string): Promise<void> {
-  try {
-   const modelDir = await joinPath([
-    await this.getProviderPath(),
-    'models',
-    modelId,
-   ])
-
-   if (await fs.existsSync(modelDir)) {
-    logger.info(`Cleaning up model directory: ${modelDir}`)
-    await fs.rm(modelDir)
-   }
-  } catch (deleteError) {
-   logger.warn('Failed to delete model directory:', deleteError)
-  }
- }
-
- override async abortImport(modelId: string): Promise<void> {
-  // Cancel any active download task
-  // prepend provider name to avoid name collision
-  const taskId = this.createDownloadTaskId(modelId)
-  try {
-   await this.downloads().cancelDownload(taskId)
-  } catch (cancelError) {
-   logger.warn('Failed to cancel download task:', cancelError)
-  }
-
-  // Delete the entire model folder if it exists (for validation failures)
-  await this.deleteModelFolder(modelId)
- }
-
- override async pauseImport(modelId: string): Promise<void> {
-  const taskId = this.createDownloadTaskId(modelId)
-  // Pause keeps the partial .tmp for resume; the model folder is preserved.
-  await this.downloads().pauseDownload(taskId)
  }
 
  private async getRandomPort(): Promise<number> {
@@ -2400,24 +2219,6 @@ export default class llamacpp_extension extends AIEngine implements EmbeddingEng
     error: `Failed to unload model: ${error}`,
    }
   }
- }
-
- private downloads(): DownloadService {
-  const service = this.services.get(ServiceKeys.Downloads)
-  if (!service) throw new Error('Downloads service is not available')
-  return service
- }
-
- /**
-  * The id becomes a Tauri event name (`download-<taskId>`), which cannot contain
-  * a dot. Dots are replaced rather than truncated at: truncating collapsed every
-  * `Jan-v3.*` quant onto one id, and Rust cancels an in-flight task whose id
-  * repeats -- deleting its partial file -- so downloading one quant destroyed
-  * another's, and pause/cancel hit whichever quant happened to be registered.
-  */
- private createDownloadTaskId(modelId: string) {
-  // prepend provider to make taskId unique across providers
-  return `${this.provider}/${modelId.replace(/\./g, '-')}`
  }
 
  private async *handleStreamingResponse(
@@ -3011,11 +2812,11 @@ export default class llamacpp_extension extends AIEngine implements EmbeddingEng
   * model is "the" embedding model.
   */
  private async ensureEmbeddingModelLoaded(): Promise<SessionInfo> {
-  const downloadedModelList = await this.list()
-  const installedEmbedding = downloadedModelList.filter(
+  const installedModels = await this.list()
+  const installedEmbedding = installedModels.filter(
    (m) => (m as any).embedding === true
   )
-  const hasMini = downloadedModelList.some(
+  const hasMini = installedModels.some(
    (m) => m.id === FALLBACK_EMBEDDING_MODEL_ID
   )
   let preferred = await getDefaultEmbeddingModelId('llamacpp')
@@ -3044,9 +2845,7 @@ export default class llamacpp_extension extends AIEngine implements EmbeddingEng
   let sInfo = await this.findSessionByModel(targetModelId)
   if (!sInfo) {
    if (targetModelId === FALLBACK_EMBEDDING_MODEL_ID && !hasMini) {
-    await this.import(FALLBACK_EMBEDDING_MODEL_ID, {
-     modelPath: FALLBACK_EMBEDDING_MODEL_URL,
-    })
+    await this.importBundledEmbedder()
    }
    sInfo = await this.load(targetModelId, undefined, true)
   }

@@ -9,8 +9,6 @@ import { useModelProvider } from '@/hooks/useModelProvider'
 import { useThreads } from '@/hooks/useThreads'
 import { useServiceHub } from '@/hooks/useServiceHub'
 import { getModelDisplayName, getProviderTitle, cn } from '@/lib/utils'
-import { providerHasRemoteApiKeys } from '@/lib/provider-api-keys'
-import { predefinedProviders } from '@/constants/providers'
 import { localStorageKey } from '@/constants/localStorage'
 import { route } from '@/constants/routes'
 import { useTranslation } from '@/i18n/react-i18next-compat'
@@ -48,32 +46,34 @@ function supportsLocalReasoning(model: Model | null): boolean {
 }
 
 // eslint-disable-next-line react-refresh/only-export-components
-export function getComposerEffortChoices(providerId: string, model: Model | null): {
+export function getComposerEffortChoices(
+  provider: Pick<ProviderObject, 'provider' | 'api_type'> | undefined,
+  model: Model | null
+): {
   settingKey: 'thinking_budget_tokens' | 'reasoning'
   choices: ComposerEffortChoice[]
 } | undefined {
-  if (!model) return undefined
-  const id = model.id.toLowerCase()
+  if (!model || !provider) return undefined
+  // `openai/gpt-5` names the same model as `gpt-5`.
+  const id = model.id.toLowerCase().split('/').pop() ?? ''
   let settingKey: 'thinking_budget_tokens' | 'reasoning' = 'reasoning'
   let values: string[]
-  if (providerId === 'openai') {
-    if (!/^(o[134](?:-|$)|gpt-5(?:[.-]|$))/.test(id)) return undefined
+  if (provider.provider === 'llamacpp') {
+    if (!supportsLocalReasoning(model)) return undefined
+    settingKey = 'thinking_budget_tokens'
+    values = ['low', 'medium', 'high', 'xhigh', 'unlimited']
+  } else if (provider.api_type === 'anthropic') {
+    if (!/(?:sonnet|opus|haiku)-(?:4|[5-9])|3-7-sonnet/.test(id)) return undefined
+    values = ['auto', 'on', 'off']
+  } else if (/^(o[134](?:-|$)|gpt-5(?:[.-]|$))/.test(id)) {
     settingKey = 'thinking_budget_tokens'
     // Pro variants do not accept low/medium; o1-mini predates effort controls.
     if (/^o1-(mini|preview)/.test(id) || /-chat(?:-|$)/.test(id)) return undefined
     values = /-pro(?:-|$)/.test(id) ? ['high'] : ['low', 'medium', 'high']
     if (/^gpt-5\.[2-9](?:-|$)|^gpt-5\.1-codex-max(?:-|$)/.test(id)) values.push('xhigh')
-  } else if (providerId === 'llamacpp' && supportsLocalReasoning(model)) {
+  } else if (/^gemini-(?:2\.5|3)-?(?:[.\d]*-)?(?:flash|pro)/.test(id)) {
     settingKey = 'thinking_budget_tokens'
-    values = ['low', 'medium', 'high', 'xhigh', 'unlimited']
-  } else if (
-    ((providerId === 'google' || providerId === 'gemini') && /^gemini-2\.5-(?:flash|pro)/.test(id)) ||
-    (providerId === 'anthropic' && /(?:sonnet|opus|haiku)-(?:4|[5-9])|3-7-sonnet/.test(id))
-  ) {
-    // Gemini 2.5 Pro always thinks and rejects a zero thinking budget.
-    // Gemini 3 uses a different thinking-level API: do not imply support via
-    // the older budget mapping used by buildReasoningProviderOptions.
-    values = /^gemini-2\.5-pro/.test(id) ? ['auto', 'on'] : ['auto', 'on', 'off']
+    values = ['low', 'medium', 'high']
   } else return undefined
   const options = model.settings?.[settingKey]?.controller_props?.options
   if (options?.length) values = values.filter((v) => options.some((o) => o.value === v))
@@ -209,16 +209,13 @@ export default function ComposerModelPicker({
 
   const available = providers.filter((p) => p.active).map((p) => ({
     ...p,
-    models: p.models.filter((m) => !m.embedding && (
-      p.provider === 'llamacpp' || p.provider === 'mlx' || providerHasRemoteApiKeys(p) ||
-      !predefinedProviders.some((known) => known.provider.includes(p.provider))
-    )),
+    models: p.models.filter((m) => !m.embedding),
   })).sort((a, b) => {
-    const local = (p: string) => p === 'llamacpp' || p === 'mlx'
+    const local = (p: string) => p === 'llamacpp'
     return Number(local(b.provider)) - Number(local(a.provider)) || getProviderTitle(a.provider).localeCompare(getProviderTitle(b.provider))
   })
   const provider = getProviderByName(selectedProvider)
-  const effort = getComposerEffortChoices(selectedProvider, selectedModel)
+  const effort = getComposerEffortChoices(provider, selectedModel)
   const rawValue = effort && selectedModel?.settings?.[effort.settingKey]?.controller_props?.value
   const activeChoice = effort?.choices.find((c) => c.value === rawValue)
   const localReasoning = selectedProvider === 'llamacpp' && supportsLocalReasoning(selectedModel)

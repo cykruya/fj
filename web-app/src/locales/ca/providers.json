@@ -12,7 +12,7 @@
   "stop": "Atura",
   "start": "Inicia",
   "noModelFound": "No s’ha trobat cap model",
-  "noModelFoundDesc": "Els models disponibles apareixeran aquí. Si encara no en tens cap, visita el Hub per descarregar-ne.",
+  "noModelFoundDesc": "Els models disponibles apareixeran aquí. Si encara no en tens cap, importa un fitxer GGUF amb el botó de dalt.",
   "configuration": "Configuració",
   "apiEndpoint": "Extrem de l’API",
   "testConnection": "Prova la connexió",
@@ -21,7 +21,6 @@
     "description": "Afegeix un model nou al proveïdor {{provider}}.",
     "modelId": "ID del model",
     "enterModelId": "Introdueix l’ID del model",
-    "exploreModels": "Consulta la llista de models de {{provider}}",
     "addModel": "Afegeix el model",
     "modelExists": "El model ja existeix",
     "modelExistsDesc": "Si us plau, tria un altre ID de model."

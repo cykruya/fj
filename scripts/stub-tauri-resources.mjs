@@ -64,11 +64,6 @@ let exe = ''
 let lib
 if (process.platform === 'darwin') {
   lib = 'libggml-base.dylib'
-  // macOS also bundles the MLX server and the resource bundle beside it.
-  touch(path('src-tauri/resources/bin/mlx-server'))
-  mkdirSync(path('src-tauri/resources/bin/mlx-swift_Cmlx.bundle'), {
-    recursive: true,
-  })
 } else if (process.platform === 'win32') {
   exe = '.exe'
   lib = 'ggml-base.dll'

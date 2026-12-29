@@ -416,17 +416,11 @@ export const ImportLlamacppModelDialog = ({
     setImporting(true)
 
     try {
-      // Let backend calculate SHA256 and sizes for all files
-      await serviceHub.models().pullModel(
-        modelName,
-        modelFile,
-        undefined, // modelSha256
-        undefined, // modelSize
-        isMultimodal && mmProjFile ? mmProjFile : undefined,
-        undefined, // mmprojSha256
-        undefined, // mmprojSize
-        isDraftModel && draftFile ? draftFile : undefined
-      )
+      await serviceHub.models().importModel(modelName, {
+        modelPath: modelFile,
+        mmprojPath: isMultimodal && mmProjFile ? mmProjFile : undefined,
+        specDraftPath: isDraftModel && draftFile ? draftFile : undefined,
+      })
 
       toast.success('Model imported successfully', {
         description: `${modelName} has been imported`,

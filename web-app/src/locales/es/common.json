@@ -8,7 +8,6 @@
   "openclaw": "OpenClaw",
   "experimental": "Experimental",
   "claude_code": "Claude Code",
-  "https_proxy": "Proxy HTTPS",
   "extensions": "Extensiones",
   "attachments": "Adjuntos",
   "general": "General",
@@ -22,7 +21,6 @@
   "showProvider": "Mostrar proveedor",
   "interface": "Interfaz",
   "appearance": "Interfaz",
-  "privacy": "Privacidad",
   "keyboardShortcuts": "Atajos",
   "newChat": "Nuevo chat",
   "newAgentChat": "Nuevo chat con agente",
@@ -30,9 +28,7 @@
   "openclawAgent": "Agente OpenClaw",
   "favorites": "Favoritos",
   "recents": "Recientes",
-  "hub": "Hub",
   "helpSupport": "Ayuda y soporte",
-  "helpUsImproveJan": "Ayúdanos a mejorar Jan",
   "unstarAll": "Quitar todas las estrellas",
   "unstar": "Quitar estrella",
   "deleteAll": "Eliminar todo",
@@ -70,7 +66,6 @@
   "next": "Siguiente",
   "finish": "Finalizar",
   "skip": "Omitir",
-  "allow": "Permitir",
   "deny": "Denegar",
   "start": "Iniciar",
   "stop": "Detener",
@@ -88,7 +83,6 @@
   "noThreadsYet": "Aún no hay hilos",
   "noThreadsYetDesc": "Inicia una nueva conversación para ver tu historial de hilos aquí.",
   "downloads": "Descargas",
-  "downloading": "Descargando",
   "uploadingAttachments": "Subiendo archivos adjuntos…",
   "cancelDownload": "Cancelar descarga",
   "downloadCancelled": "Descarga cancelada",
@@ -377,38 +371,6 @@
     "editMessage": {
       "title": "Editar mensaje",
       "description": "Mensaje editado correctamente. Por favor espera la respuesta del modelo."
-    },
-    "appUpdateDownloaded": {
-      "title": "Actualización descargada",
-      "description": "La actualización de la aplicación se ha descargado correctamente."
-    },
-    "appUpdateDownloadFailed": {
-      "title": "Error en la descarga de actualización",
-      "description": "Error al descargar la actualización. Por favor, inténtalo de nuevo."
-    },
-    "downloadComplete": {
-      "title": "Descarga completa",
-      "description": "{{item}} se ha descargado"
-    },
-    "downloadCancelled": {
-      "title": "Descarga cancelada",
-      "description": "El proceso de descarga fue cancelado"
-    },
-    "downloadFailed": {
-      "title": "Error en la descarga",
-      "description": "La descarga de {{item}} falló"
-    },
-    "modelValidationStarted": {
-      "title": "Validando modelo",
-      "description": "Modelo \"{{modelId}}\" descargado correctamente. Verificando integridad..."
-    },
-    "modelValidationFailed": {
-      "title": "Validación del modelo fallida",
-      "description": "El modelo descargado \"{{modelId}}\" no pasó la verificación de integridad y fue eliminado. El archivo puede estar corrupto o manipulado."
-    },
-    "downloadAndVerificationComplete": {
-      "title": "Descarga completa",
-      "description": "Modelo \"{{item}}\" descargado y verificado correctamente"
     },
     "projectCreated": {
       "title": "Proyecto creado",

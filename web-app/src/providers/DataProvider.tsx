@@ -1,20 +1,15 @@
 import { useModelProvider } from '@/hooks/useModelProvider'
 
-import { useAppUpdater } from '@/hooks/useAppUpdater'
 import { useGeneralSetting } from '@/hooks/useGeneralSetting'
 import { useServiceHub } from '@/hooks/useServiceHub'
 import { useEffect, useRef } from 'react'
 import { useMCPServers, DEFAULT_MCP_SETTINGS } from '@/hooks/useMCPServers'
 import { useAssistant } from '@/hooks/useAssistant'
-import { useNavigate } from '@tanstack/react-router'
-import { route } from '@/constants/routes'
 import { useThreads } from '@/hooks/useThreads'
 import { useCoworkSessions } from '@/hooks/useCoworkSessions'
 import { useLocalApiServer } from '@/hooks/useLocalApiServer'
 import { useAppState } from '@/hooks/useAppState'
-import { AppEvent, events, HUGGINGFACE_TOKEN_SECRET_KEY } from '@janhq/core'
-import { SystemEvent } from '@/types/events'
-import { isDev } from '@/lib/utils'
+import { AppEvent, events } from '@janhq/core'
 import { sweepThreadWorkspaces } from '@/lib/agentTools'
 import { invoke } from '@tauri-apps/api/core'
 import { providerHasRemoteApiKeys, providerRemoteApiKeyChain } from '@/lib/provider-api-keys'
@@ -99,13 +94,21 @@ async function seedProviderKeysFromKeyring(
   )
 }
 
-// Re-seed keyring keys into the store for EVERY provider, including
-// user-added custom ones (getProviders() only returns predefined + engine
-// providers, so custom providers would otherwise stay keyless after a reload).
-// Applies via updateProvider so it merges over the already-hydrated state.
+// Re-seed keyring keys into the store for every provider (getProviders() only
+// returns the engine's, so custom ones would otherwise stay keyless after a
+// reload). Applies via updateProvider so it merges over the hydrated state.
 async function applyKeyringKeys(): Promise<void> {
   const store = useModelProvider.getState()
   const seeded = await seedProviderKeysFromKeyring(store.providers)
+  for (const p of seeded) {
+    if (!p.was_builtin) continue
+    // Never set up by the user: it is only a preset now.
+    if (providerHasRemoteApiKeys(p)) {
+      store.updateProvider(p.provider, { was_builtin: undefined })
+    } else {
+      store.deleteProvider(p.provider)
+    }
+  }
   for (const p of seeded) {
     const current = store.providers.find((x) => x.provider === p.provider)
     if (p.api_key && p.api_key !== current?.api_key) {
@@ -147,45 +150,10 @@ const syncRemoteProviders = () => {
   registeredProviderNames = currentActive
 }
 
-// MLX honors only these samplers; map Jan's setting keys to MLX request-body
-// keys (note repeat_penalty → repetition_penalty). llamacpp uses the router
-// preset and remote providers are intentionally excluded.
-const MLX_SAMPLING_KEY_MAP: Record<string, string> = {
-  temperature: 'temperature',
-  top_p: 'top_p',
-  repeat_penalty: 'repetition_penalty',
-}
-
-// Push per-model MLX sampling defaults to the API server so external clients
-// that omit these params inherit the GUI-configured values (overridable
-// per-request). Replaces the whole map, so an empty push clears stale entries.
-const syncModelParamDefaults = () => {
-  const providers = useModelProvider.getState().providers
-  const defaults: Record<string, Record<string, number>> = {}
-
-  for (const provider of providers) {
-    if (provider.provider !== 'mlx' || !provider.active) continue
-    for (const model of provider.models) {
-      const out: Record<string, number> = {}
-      for (const [janKey, mlxKey] of Object.entries(MLX_SAMPLING_KEY_MAP)) {
-        const v = model.settings?.[janKey]?.controller_props?.value
-        if (typeof v === 'number' && Number.isFinite(v)) out[mlxKey] = v
-      }
-      if (Object.keys(out).length > 0) defaults[model.id] = out
-    }
-  }
-
-  invoke('set_model_param_defaults', { defaults }).catch((e) =>
-    console.error('Failed to sync model param defaults:', e)
-  )
-}
-
 export function DataProvider() {
   const { setProviders, getProviderByName } =
     useModelProvider()
 
-  const { checkForUpdate } = useAppUpdater()
-  const autoUpdateCheck = useGeneralSetting((s) => s.autoUpdateCheck)
   const closeToTray = useGeneralSetting((s) => s.closeToTray)
   const { setServers, setSettings } = useMCPServers()
   const { setAssistants } = useAssistant()
@@ -194,7 +162,6 @@ export function DataProvider() {
   // The thread fetch re-runs whenever its effect does (StrictMode remount,
   // a new service hub); the sandbox sweep should run once per session.
   const sweptWorkspaces = useRef(false)
-  const navigate = useNavigate()
   const serviceHub = useServiceHub()
   useExtensionProviders()
 
@@ -221,7 +188,7 @@ export function DataProvider() {
     console.log('Initializing DataProvider...')
     serviceHub.providers().getProviders().then(async (fetched) => {
       setProviders(fetched)
-      // Seed keyring keys into the merged store (predefined + engine + custom).
+      // Seed keyring keys into the merged store (engine + custom).
       await applyKeyringKeys()
       // Register active remote providers with the backend, keys now in place.
       useModelProvider.getState().providers.forEach((provider) => {
@@ -231,15 +198,6 @@ export function DataProvider() {
         }
       })
     })
-    // Re-seed the Hugging Face token from the keyring (no longer persisted to
-    // settings storage) into the store for this session.
-    invoke<string | null>('get_secret', {
-      key: HUGGINGFACE_TOKEN_SECRET_KEY,
-    })
-      .then((token) => {
-        if (token) useGeneralSetting.getState().setHuggingfaceToken(token)
-      })
-      .catch(() => {})
     serviceHub
       .mcp()
       .getMCPConfig()
@@ -261,31 +219,6 @@ export function DataProvider() {
       .catch((error) => {
         console.warn('Failed to load assistants, keeping default:', error)
       })
-    serviceHub.deeplink().getCurrent().then(handleDeepLink)
-
-    let unsubscribeOpenUrl = () => {}
-    serviceHub
-      .deeplink()
-      .onOpenUrl(handleDeepLink)
-      .then((unsub) => {
-        unsubscribeOpenUrl = unsub
-      })
-
-    // Listen for deep link events
-    let unsubscribe = () => {}
-    serviceHub
-      .events()
-      .listen(SystemEvent.DEEP_LINK, (event) => {
-        const deep_link = event.payload as string
-        handleDeepLink([deep_link])
-      })
-      .then((unsub) => {
-        unsubscribe = unsub
-      })
-    return () => {
-      unsubscribeOpenUrl()
-      unsubscribe()
-    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [serviceHub])
 
@@ -356,39 +289,7 @@ export function DataProvider() {
   const providers = useModelProvider((s) => s.providers)
   useEffect(() => {
     syncRemoteProviders()
-    syncModelParamDefaults()
   }, [providers])
-
-  // Check for app updates - initial check and periodic interval
-  useEffect(() => {
-    // Only check for updates if the auto updater is not disabled
-    // App might be distributed via other package managers
-    // or methods that handle updates differently
-    if (isDev() || !autoUpdateCheck) {
-      return
-    }
-
-    // Defer the initial check until the browser is idle (after first paint) so
-    // the network round-trip and any resulting dialog don't compete with the
-    // initial render.
-    const hasRic = typeof window.requestIdleCallback === 'function'
-    const idleHandle = hasRic
-      ? window.requestIdleCallback(() => checkForUpdate(), { timeout: 3000 })
-      : window.setTimeout(() => checkForUpdate(), 0)
-
-    // Set up periodic update checks (singleton - only runs in DataProvider)
-    const intervalId = setInterval(() => {
-      console.log('Periodic update check triggered')
-      checkForUpdate()
-    }, Number(UPDATE_CHECK_INTERVAL_MS))
-
-    // Cleanup interval on unmount
-    return () => {
-      if (hasRic) window.cancelIdleCallback(idleHandle as number)
-      else window.clearTimeout(idleHandle as number)
-      clearInterval(intervalId)
-    }
-  }, [checkForUpdate, autoUpdateCheck])
 
   useEffect(() => {
     const handler = () => {
@@ -396,7 +297,6 @@ export function DataProvider() {
         setProviders(fetched)
         await applyKeyringKeys()
         syncRemoteProviders()
-        syncModelParamDefaults()
       })
     }
     events.on(AppEvent.onModelImported, handler)
@@ -505,28 +405,6 @@ export function DataProvider() {
       })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [serviceHub])
-
-  const handleDeepLink = (urls: string[] | null) => {
-    if (!urls) return
-    console.log('Received deeplink:', urls)
-    const deeplink = urls[0]
-    if (deeplink) {
-      const url = new URL(deeplink)
-      const params = url.pathname.split('/').filter((str) => str.length > 0)
-
-      if (params.length < 3) return undefined
-      // const action = params[0]
-      // const provider = params[1]
-      const resource = params.slice(1).join('/')
-      // return { action, provider, resource }
-      navigate({
-        to: route.hub.model,
-        search: {
-          repo: resource,
-        },
-      })
-    }
-  }
 
   return null
 }

@@ -4,69 +4,39 @@ description: Install the preview ADK, connect a model, and stream your first Jan
 keywords: [Jan, Jan Agent, ADK, JavaScript, TypeScript, Node.js, quickstart]
 ---
 
-import { Callout, Steps, Tabs } from 'nextra/components'
+import { Callout, Steps } from 'nextra/components'
 
 # JavaScript Quickstart
 
 **Run a script that asks Jan a question and prints its answer as it arrives.**
 
-You need **Node.js 20+** and access to a model provider. No Git checkout, Jan Desktop, Rust
-toolchain or TypeScript build step is needed.
+You need **Node.js 20+** and access to a model provider. No Jan Desktop or TypeScript build
+step is needed.
 
 <Callout type="warning">
-The ADK is a preview and is not published to npm yet: `npm install @janhq/adk` does not work.
-Install the nightly package below instead. The runtime is a separate, prebuilt download.
+The ADK is a preview and is not published to npm: `npm install @janhq/adk` does not work.
+Install it from the Jan source code as shown below. The runtime is a separate program.
 </Callout>
 
 <Steps>
 
 ### Install the ADK and runtime
 
-In a new directory, install the latest nightly ADK package:
+Build the `jan` runtime as described in the [Agent quickstart](/docs/agent/quickstart#install). Then create a new
+directory and install the ADK package from the Jan source code:
 
-<Tabs items={['macOS / Linux', 'Windows PowerShell']}>
-  <Tabs.Tab>
 ```bash
-mkdir jan-js-demo && cd jan-js-demo
+mkdir jan-js-demo
+cd jan-js-demo
 npm init -y
-npm install "$(node -e "fetch('https://delta.jan.ai/adk-nightly/manifest.json').then(r => r.json()).then(m => console.log(m.packages.javascript.url))")"
+npm install /path/to/jan/packages/adk
 ```
-  </Tabs.Tab>
-  <Tabs.Tab>
-```powershell
-mkdir jan-js-demo; cd jan-js-demo
-npm init -y
-npm install (node -e "fetch('https://delta.jan.ai/adk-nightly/manifest.json').then(r => r.json()).then(m => console.log(m.packages.javascript.url))")
-```
-  </Tabs.Tab>
-</Tabs>
 
-The command looks up the current build and installs its versioned package URL, so
-`package.json` pins that exact build. The [download page](https://delta.jan.ai/adk-nightly/index.html)
-shows the same command with the URL written out.
-
-Install the `jan` runtime:
-
-<Tabs items={['macOS / Linux', 'Windows PowerShell']}>
-  <Tabs.Tab>
-```bash
-curl -fsSL https://delta.jan.ai/jan-cli/install-jan-agent.sh | bash
-export PATH="$HOME/.local/bin:$PATH"
-```
-  </Tabs.Tab>
-  <Tabs.Tab>
-```powershell
-irm https://delta.jan.ai/jan-cli/install-jan-agent.ps1 | iex
-```
-Follow the installer's PATH instructions before continuing.
-  </Tabs.Tab>
-</Tabs>
+Check that the runtime is found:
 
 ```bash
 jan cli agent rpc --help
 ```
-
-If you already have a current Jan runtime, skip its installation.
 
 ### Connect a model
 
@@ -130,9 +100,8 @@ TypeScript uses the same API; the installed package includes type declarations.
 | Problem | What to do |
 | --- | --- |
 | Cannot find `@janhq/adk` | Run the `npm install` command above in `jan-js-demo`, and keep `hello.mjs` there. |
-| The package download fails | No nightly is available right now. Use the [source install](/docs/agent/adk-nightly#source-install-fallback). |
 | Cannot start `jan` | Add it to PATH, or pass its absolute path as `JanRuntime.start({ bin: '/path/to/jan' })`. |
-| Unknown `rpc` command or protocol mismatch | Run `jan update`, then retry startup. |
+| Unknown `rpc` command or protocol mismatch | [Build the runtime](/docs/agent/quickstart#install) from the same source code as the ADK. |
 | No model, authentication error, or provider error | Run `jan login` or fix the provider configuration. A model override must name a model that provider serves. |
 
 See [Process & failures](/docs/agent/adk-runtime) for error handling in an application.

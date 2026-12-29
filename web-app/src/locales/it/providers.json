@@ -1,5 +1,4 @@
 {
-  "limitedSupport": "Questo provider potrebbe non essere completamente supportato. Le funzionalità (strumenti, visione, audio) non vengono rilevate automaticamente: aggiungi i modelli manualmente e configura le funzionalità per singolo modello.",
   "refreshModelsError": "Il provider deve avere un URL di base e almeno una chiave API configurata per poter recuperare i modelli.",
   "refreshModelsSuccess": "Aggiunto/i {{count}} nuovo/i modello/i da {{provider}}.",
   "noNewModels": "Nessun nuovo modello trovato. Tutti i modelli disponibili sono già stati aggiunti.",
@@ -21,7 +20,7 @@
   "stop": "Interrompi",
   "start": "Avvia",
   "noModelFound": "Nessun modello trovato",
-  "noModelFoundDesc": "I modelli disponibili saranno elencati qui. Se non hai ancora nessun modello, visita l'Hub per scaricarne uno.",
+  "noModelFoundDesc": "I modelli disponibili saranno elencati qui. Se non hai ancora nessun modello, importa un file GGUF con il pulsante in alto.",
   "noModelFoundRemoteDesc": "I modelli disponibili saranno elencati qui. Usa il pulsante Aggiorna in alto per recuperare i modelli dal provider, oppure aggiungine uno manualmente con il pulsante +.",
   "configuration": "Configurazione",
   "apiEndpoint": "Endpoint API",
@@ -31,7 +30,6 @@
     "description": "Aggiungi un nuovo modello al provider {{provider}}.",
     "modelId": "ID modello",
     "enterModelId": "Inserisci l'ID del modello",
-    "exploreModels": "Vedi l'elenco dei modelli da {{provider}}",
     "addModel": "Aggiungi modello",
     "modelExists": "Il modello esiste già",
     "modelExistsDesc": "Scegli un ID modello diverso."

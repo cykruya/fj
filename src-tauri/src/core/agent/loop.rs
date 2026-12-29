@@ -30,8 +30,6 @@ use crate::core::agent::upstream::{
 use crate::core::server::converters::{converter_for, UpstreamConverter};
 #[cfg(not(feature = "cli"))]
 use crate::core::server::proxy::router_first_model;
-#[cfg(not(feature = "cli"))]
-use crate::core::server::MlxBackendSession;
 use crate::core::{
     mcp::models::McpSettings,
     state::{ProviderConfig, SharedMcpServers},
@@ -80,8 +78,6 @@ pub(crate) struct OrchestrationArgs {
     /// Local engine handles. Absent in the `cli` build, which is remote-only.
     #[cfg(not(feature = "cli"))]
     pub llama_state: Arc<LlamacppState>,
-    #[cfg(not(feature = "cli"))]
-    pub mlx_sessions: Arc<Mutex<HashMap<i32, MlxBackendSession>>>,
     pub mcp_servers: SharedMcpServers,
     pub mcp_settings: Arc<Mutex<McpSettings>>,
     pub jan_data_folder: String,
@@ -3179,7 +3175,6 @@ pub(crate) async fn run_server_side_openai_orchestration(
     client: &Client,
     provider_configs: Arc<Mutex<HashMap<String, ProviderConfig>>>,
     llama_state: Arc<LlamacppState>,
-    mlx_sessions: Arc<Mutex<HashMap<i32, MlxBackendSession>>>,
     mcp_servers: SharedMcpServers,
     mcp_settings: Arc<Mutex<McpSettings>>,
     jan_data_folder: &str,
@@ -3189,7 +3184,6 @@ pub(crate) async fn run_server_side_openai_orchestration(
         client: client.clone(),
         provider_configs,
         llama_state,
-        mlx_sessions,
         mcp_servers,
         mcp_settings,
         jan_data_folder: jan_data_folder.to_string(),
@@ -3908,8 +3902,6 @@ async fn orchestrate_inner(
         provider_configs,
         #[cfg(not(feature = "cli"))]
         llama_state,
-        #[cfg(not(feature = "cli"))]
-        mlx_sessions,
         mcp_servers,
         mcp_settings,
         jan_data_folder,
@@ -4174,10 +4166,6 @@ async fn orchestrate_inner(
                 model_id = Some(first);
             }
         }
-        if model_id.is_none() {
-            let mlx_guard = mlx_sessions.lock().await;
-            model_id = mlx_guard.values().next().map(|s| s.info.model_id.clone());
-        }
     }
     let model_id = model_id.ok_or("No running model sessions available")?;
 
@@ -4250,8 +4238,6 @@ async fn orchestrate_inner(
         provider_configs.clone(),
         #[cfg(not(feature = "cli"))]
         llama_state.clone(),
-        #[cfg(not(feature = "cli"))]
-        mlx_sessions.clone(),
     )
     .await?;
 
@@ -4951,8 +4937,6 @@ async fn side_call_invoker(
         args.provider_configs.clone(),
         #[cfg(not(feature = "cli"))]
         args.llama_state.clone(),
-        #[cfg(not(feature = "cli"))]
-        args.mlx_sessions.clone(),
     )
     .await?;
     let provenance = request_identity(
@@ -15230,7 +15214,6 @@ mod tests {
             &crate::core::agent::upstream::agent_http_client(),
             Arc::new(Mutex::new(providers)),
             Arc::new(LlamacppState::default()),
-            Arc::new(Mutex::new(HashMap::new())),
             Arc::new(Mutex::new(HashMap::new())),
             Arc::new(Mutex::new(crate::core::mcp::models::McpSettings::default())),
             &std::env::temp_dir().to_string_lossy(),

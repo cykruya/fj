@@ -22,7 +22,6 @@ keywords:
   ]
 ---
 
-import { Tabs } from 'nextra/components'
 import { Callout, Steps } from 'nextra/components'
 
 
@@ -30,33 +29,30 @@ import { Callout, Steps } from 'nextra/components'
 
 ## How to Get Error Logs
 
-Error logs are essential for troubleshooting issues and getting help from Jan team. To get error logs from Jan, follow the steps below:
+Error logs are essential for troubleshooting issues and getting help. To get error logs from Jan, follow the steps below:
 
 #### Through Jan Interface
 
-1. Open **System Monitor** in the footer
-2. Choose **App Log**
+1. Open **Settings** > **General**
+2. At **App Logs**, click **Open Logs** to read the log, or **Show in File Explorer** to get the file
 
 <br/>
 ![App log](./_assets/server-troubleshooting.png)
 <br/>
 
 #### Through Terminal
-**Application Logs (macOS)**
-```bash
-tail -n 50 ~/Library/Application\ Support/Jan/data/logs/app.log
+```powershell
+Get-Content "$env:APPDATA\Jan\data\logs\app.log" -Tail 50
 ```
 
 App, server, and engine messages are all written to the same `logs/app.log` file (look for the `[APP]` / `[SERVER]` / `[SPECS]` tags). Local model output from llama.cpp appears prefixed with `[llamacpp-router]` and `[llamacpp-router stdout]` — these lines are the best source when a model fails to load or crashes.
 
 The `logs/app.log` file lives inside your Jan data folder:
 
-- **macOS:** `~/Library/Application Support/Jan/data/logs/app.log`
-- **Windows:** `%APPDATA%\Jan\data\logs\app.log`
-- **Linux:** `~/.local/share/Jan/data/logs/app.log`
+`%APPDATA%\Jan\data\logs\app.log`
 
 <Callout type="warning">
-Ensure to redact any private or sensitive information when sharing logs or error details. We retain your logs for only 24 hours.
+Jan does not send logs anywhere. Redact any private or sensitive information before you share them.
 </Callout>
 
 ## Jan Won't Start or Crashes on Launch
@@ -67,15 +63,13 @@ If Jan fails to open, closes immediately, or hangs on a blank window:
 
 A damaged `store.json` in the data folder can prevent Jan from starting. Fully quit Jan, then rename or delete `store.json` (Jan regenerates it on next launch):
 
-- **macOS:** `~/Library/Application Support/Jan/data/store.json`
-- **Windows:** `%APPDATA%\Jan\data\store.json`
-- **Linux:** `~/.local/share/Jan/data/store.json`
+`%APPDATA%\Jan\data\store.json`
 
 This resets app preferences but keeps your models and chat history. If it still won't start, try a [clean reinstall](#broken-build).
 
 **2. Another Jan instance is already running**
 
-Jan is single-instance — launching it again just focuses the existing window. If you see no window at all, check for a stale process (system tray icon, or `ps aux | grep -i jan` / Task Manager) and quit it before relaunching.
+Jan is single-instance — launching it again just focuses the existing window. If you see no window at all, check for a stale process (system tray icon or Task Manager) and quit it before relaunching.
 
 **3. Port 1337 already in use**
 
@@ -86,56 +80,16 @@ Jan's Local API Server binds to `127.0.0.1:1337` and does **not** fall back to a
 
 To resolve the issue where Jan is stuck in a broken build after installation:
 
-<Tabs items={['Mac', 'Windows', 'Linux']}>
-  <Tabs.Tab>
-      1. **Uninstall** Jan
+1. **Uninstall** Jan in Windows **Settings** > **Apps**
 
-      2. **Delete** Application Data, Cache, and User Data:
+2. **Delete** Application Data, Cache, and User Data:
 
-      ```zsh
-      rm -rf ~/Library/Application\ Support/Jan
-      ```
+   ```cmd
+   cd C:\Users\%USERNAME%\AppData\Roaming
+   rmdir /S Jan
+   ```
 
-      3. **Download** the [latest version of Jan](/download)
-  </Tabs.Tab>
-
-  <Tabs.Tab>
-      1. **Uninstall** Jan, using the [Windows Control Panel](https://support.microsoft.com/en-us/windows/uninstall-or-remove-apps-and-programs-in-windows-4b55f974-2cc6-2d2b-d092-5905080eaf98)
-
-      2. **Delete** Application Data, Cache, and User Data:
-
-      ```cmd
-      cd C:\Users\%USERNAME%\AppData\Roaming
-      rmdir /S Jan
-      ```
-
-      3. **Download** the [latest version of Jan](/download)
-  </Tabs.Tab>
-
-  <Tabs.Tab>
-      1. **Uninstall** Jan
-
-      Choose the appropriate method based on how you installed Jan:
-
-      **For Debian/Ubuntu:**
-      ```
-      sudo apt-get remove Jan
-      ```
-      **For Others:** Delete the Jan `.AppImage` file from your system
-
-      2. Delete Application Data, Cache, and User Data:
-
-      ```bash
-      # Default data folder (XDG_DATA_HOME)
-      ~/.local/share/Jan
-      # Per-user app config (data folder location, etc.)
-      ~/.config/Jan
-      ```
-
-      3. **Download** the [latest version of Jan](/download)
-  </Tabs.Tab>
-
-</Tabs>
+3. **Run** the Jan installer again
 
 Following these steps, you can cleanly uninstall and reinstall Jan, ensuring a smooth and error-free experience with the latest version.
 
@@ -173,142 +127,37 @@ Jan will now use the new data folder location.
   Use double backslashes (`\\`) for path separators in the JSON file, e.g. `"D:\\Jan\\data"`.
 </Callout>
 
-## Troubleshooting NVIDIA GPU
-To resolve issues when Jan does not utilize the NVIDIA GPU on Windows and Linux systems.
+## Troubleshooting GPUs
+
+The built-in engine uses NVIDIA, AMD and Intel GPUs through Vulkan. To resolve issues when Jan does not use your GPU:
 
 <Steps>
 
-### Step 1: Verify Hardware and System Requirements
+### Step 1: Check that Windows recognizes the GPU
 
-#### 1.1. Check GPU Detection
-First, verify that your system recognizes the NVIDIA GPU:
-**Windows:**
-- Right-click desktop → NVIDIA Control Panel
-- Or check Device Manager → Display Adapters
-**Linux:**
-```
-lspci | grep -i nvidia
-```
-#### 1.2. Install Required components
-**NVIDIA Driver:**
-1. Install [NVIDIA Driver](https://www.nvidia.com/en-us/drivers/) for your GPU (NVIDIA driver **470.63.01 or higher**).
-2. Verify installation:
+Open **Device Manager** > **Display adapters**. The GPU must be listed under its own name, without a warning sign.
 
-```
-nvidia-smi
-```
-Expected output should show your GPU model and driver version.
+### Step 2: Install a current graphics driver
 
-**CUDA Toolkit:**
-1. Download and install [CUDA toolkit](https://developer.nvidia.com/cuda-downloads) (**CUDA 11.7 or higher**)
-2. Verify installation:
+Vulkan is part of the driver from [NVIDIA](https://www.nvidia.com/en-us/drivers/), [AMD](https://www.amd.com/en/support) or [Intel](https://www.intel.com/content/www/us/en/download-center/home.html). The basic driver that Windows installs may lack it. No CUDA toolkit or other software is needed.
 
-```
-nvcc --version
-```
-**Linux Additional Requirements:**
-1. Required packages are installed:
-```
-sudo apt update
-sudo apt install gcc-11 g++-11 cpp-11
-```
-See [detailed instructions](https://gcc.gnu.org/projects/cxx-status.html#cxx17).
+### Step 3: Turn on the GPU in Jan
 
-2. Set up CUDA environment:
-```
-export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:/usr/local/cuda/lib64
-```
-See [detailed instructions](https://docs.nvidia.com/cuda/cuda-installation-guide-linux/index.html#post-installation-actions).
+1. Open **Settings** > **Hardware** > **GPUs**
+2. Turn the switch of your GPU on. If the GPU is missing from the list, press **Refresh**
 
-<Callout type="info">
-Ensure your (V)RAM is accessible; some users with virtual RAM may require additional configuration.
-</Callout>
-
-### Step 2: Turn on GPU acceleration
-
-Jan manages GPU usage automatically:
-- Switches to GPU mode when supported
-- Automatically selects GPU with highest VRAM
-
-To verify GPU acceleration is turned on:
-1. Open **Settings** > **Hardware**
-2. Verify that **GPU Acceleration** is turned on
-3. Verify your selected GPU(s) are visible in **System Monitor** from Jan's footer
-
-<br/>
 ![Hardware](./_assets/hardware-settings.png)
-<br/>
 
-
-### Step 3: Restart Jan
+### Step 4: Restart Jan
 
 Restart Jan to make sure it works.
 
 </Steps>
 
-### Tested Configurations
-These configurations have been verified to work with Jan's GPU acceleration. You can use them as reference points for your setup.
-
-**Bare Metal Installations**
-
-Windows 11 Pro (64-bit)
-| Component | Version/Model |
-|-----------|--------------|
-| GPU | NVIDIA GeForce RTX 4070Ti |
-| CUDA | 12.2 |
-| NVIDIA Driver | 531.18 |
-| OS | Windows 11 Pro 64-bit |
-| RAM | 32GB |
-
-Ubuntu 22.04 LTS
-| Component | Version/Model |
-|-----------|--------------|
-| GPU | NVIDIA GeForce RTX 4070Ti |
-| CUDA | 12.2 |
-| NVIDIA Driver | 545 |
-| OS | Ubuntu 22.04 LTS |
-
-**Virtual Machine Setups**
-
-Ubuntu on Proxmox VM
-| Component | Version/Model |
-|-----------|--------------|
-| GPU | NVIDIA GeForce GTX 1660Ti |
-| CUDA | 12.1 |
-| NVIDIA Driver | 535 |
-| OS | Ubuntu 20.04/18.04 LTS |
-| VM Type | Proxmox |
-
-**Performance Notes**
-- Bare metal installations provide better performance
-- VM setups require proper GPU passthrough configuration
-- Some laptop GPUs may have reduced performance
-- Hybrid graphics (Optimus) may need additional configuration
-
-## AMD and Apple GPUs
-
-Jan isn't limited to NVIDIA. The llama.cpp engine is built into Jan with the GPU backends for your
-platform (CUDA and Vulkan on Windows and Linux, Metal on Apple Silicon), so there is no backend to
-download or pick. Choose which GPUs it uses in **Settings** > **Hardware** > **GPUs**.
-
-**AMD / Intel (Vulkan):**
-- Requires up-to-date GPU drivers with Vulkan support.
-- If you see a `ggml_vulkan ... error` in the logs, update your drivers and confirm Vulkan is
-  installed (`vulkaninfo` on Linux).
-- Make sure the GPU is turned on in **Settings** > **Hardware** > **GPUs**.
-
-**Apple Silicon (Metal):**
-- Metal acceleration is used automatically on M-series Macs; no setup needed.
-- A `ggml_metal ... error` usually means the model is too large for available unified memory — use a
-  smaller or more heavily quantized model.
-
-**Intel Macs:**
-- Not supported for local models: the bundled engine is built for Apple Silicon only. Remote and
-  custom providers still work.
-
-**GPU not detected after sleep (Linux):**
-- After suspend/resume the driver state can go stale and Jan may report "No GPU detected." Restart
-  Jan to re-probe the hardware.
+**Notes**
+- A `ggml_vulkan ... error` in [the logs](#how-to-get-error-logs) usually means that the driver is too old or that the model is too large for the GPU's memory.
+- A virtual machine needs GPU passthrough, and a remote desktop session may hide the GPU.
+- On a laptop with two GPUs, turn off the one built into the processor in **Settings** > **Hardware** > **GPUs** so that models run on the faster one.
 
 ## Model Won't Load or Crashes (llama.cpp)
 
@@ -331,7 +180,7 @@ common causes:
 **Model architecture not supported**
 - *Symptom:* "This model's architecture is not supported by the current engine."
 - *Cause:* The bundled llama.cpp is older than the model, or the file isn't a supported text model.
-- *Fix:* Update Jan (the engine updates with the app), use a different model, or
+- *Fix:* Use a different model, a newer version of Jan (which brings a newer engine), or
   [run a newer `llama-server` yourself](/docs/desktop/remote-models/custom-endpoint#use-a-different-llamacpp-version).
 
 **Model load timed out**
@@ -341,11 +190,10 @@ common causes:
   llamacpp** in **Settings** > **Model Providers** > **Llama.cpp**.
 
 **Backend / driver error**
-- *Symptom:* "The model process encountered an unexpected error," or a `cuda error:` /
-  `ggml_vulkan`/`ggml_metal` line in the logs.
+- *Symptom:* "The model process encountered an unexpected error," or a
+  `ggml_vulkan` line in the logs.
 - *Cause:* GPU driver/runtime problem or an unsupported operation on the GPU's API.
-- *Fix:* Update drivers. On a GPU reachable through both CUDA and Vulkan, try the other API in
-  **Settings** > **Hardware** > **GPUs**, or turn the GPU off to run on CPU. Check the logs for the exact line.
+- *Fix:* Update drivers, or turn the GPU off in **Settings** > **Hardware** > **GPUs** to run on CPU. Check the logs for the exact line.
 
 ### Common llama.cpp error messages
 
@@ -353,12 +201,12 @@ These strings appear in `logs/app.log` (on lines containing `jan-llama-worker:`)
 
 | Log message | Likely cause | Resolution |
 | --- | --- | --- |
-| `unknown model architecture: '<arch>'` | Engine too old, or not a supported text model | Update Jan; confirm the model is supported |
-| `error loading model` / `failed to load model` | Corrupt or truncated GGUF, or partial download | Re-download the model |
-| `missing tensor` / `wrong number of tensors` | Incomplete or mismatched GGUF | Re-download from a known-good source, or try another quantization |
-| `failed to allocate ... buffer` / `out of memory` / `cudaMalloc` | Not enough RAM/VRAM for the model or KV cache | Smaller model, lower context, fewer GPU layers |
+| `unknown model architecture: '<arch>'` | Engine too old, or not a supported text model | Confirm the model is supported; use a newer version of Jan |
+| `error loading model` / `failed to load model` | Corrupt or truncated GGUF, or incomplete copy | Copy the file again and compare its size with the original |
+| `missing tensor` / `wrong number of tensors` | Incomplete or mismatched GGUF | Get the file again from a known-good source, or try another quantization |
+| `failed to allocate ... buffer` / `out of memory` | Not enough RAM/VRAM for the model or KV cache | Smaller model, lower context, fewer GPU layers |
 | `request (N tokens) exceeds the available context size (M)` | Prompt longer than the context window | Increase context size or shorten the conversation |
-| `GGML_ASSERT(...)` | Engine bug or unsupported op on this GPU API | Try the other GPU API or the CPU; report upstream if it persists |
+| `GGML_ASSERT(...)` | Engine bug or unsupported op on this GPU API | Try the CPU; report upstream if it persists |
 
 <Callout type="info">
 For multi-shard (split) GGUF models, point the model file at **shard 1** (the standard llama.cpp
@@ -391,29 +239,21 @@ See the [Custom Endpoints](/docs/desktop/remote-models/custom-endpoint#troublesh
 When you start a chat with a model and encounter a **Failed to Fetch** or **Something's Amiss** error, here are some possible solutions to resolve it:
 
 **1. Check System & Hardware Requirements**
-- Hardware dependencies: Ensure your device meets all [hardware requirements](troubleshooting)
-- OS: Ensure your operating system meets the minimum requirements ([Mac](https://www.jan.ai/docs/desktop/install/mac#minimum-requirements), [Windows](/windows#compatibility), [Linux](https://www.jan.ai/docs/desktop/install/linux#compatibility)
+- Ensure your computer meets the [requirements](/docs/desktop/install/windows#compatibility)
 - RAM: Choose models that use less than 80% of your available RAM
   - For 8GB systems: Use models under 6GB
   - For 16GB systems: Use models under 13GB
 
 **2. Check Model Parameters**
-- In **Engine Settings** in right sidebar, check your `ngl` ([number of GPU layers](/docs/desktop/model-parameters)) setting to see if it's too high
-- Start with a lower NGL value and increase gradually based on your GPU memory
+- In the model settings (gear icon next to the model), check whether [**GPU Layers**](/docs/desktop/model-parameters) is too high
+- Start with a lower value and increase gradually based on your GPU memory
 
 **3. Port Conflicts**
 
 If you check your [app logs](/docs/desktop/troubleshooting#how-to-get-error-logs) & see "Address already in use" or a bind failure on `127.0.0.1:1337` (Jan's default Local API Server port), check port availability:
 ```
-# Mac
-netstat -an | grep 1337
-
-# Windows
-netstat -ano | find "1337"
-tasklist /fi "PID eq 1337"
-
-# Linux
-netstat -anpe | grep "1337"
+netstat -ano | findstr :1337
+tasklist /fi "PID eq <the number in the last column>"
 ```
 
 If port `1337` is occupied, change it under **Settings** > **Local API Server** > **Configuration** > **Server Port**.
@@ -421,13 +261,9 @@ If port `1337` is occupied, change it under **Settings** > **Local API Server** 
   `Netstat` displays the contents of various network-related data structures for active connections.
 </Callout>
 
-Default Jan ports:
-- Jan Local API Server: `1337`
-- Jan Documentation: `3001`
-
 **4. Factory Reset**
 
-A factory reset can resolve persistent issues by returning Jan to its original state. This will remove all custom settings, downloaded models, and chat history.
+A factory reset can resolve persistent issues by returning Jan to its original state. This will remove all custom settings, imported models, and chat history.
 1. Go to **Settings** > **General**
 2. At **Reset To Factory Settings**, click **Reset**
 
@@ -436,8 +272,8 @@ This will delete all chat history, models, and settings.
 </Callout>
 
 **5. Try a clean installation**
-- Uninstall Jan & clean Jan data folders ([Mac](/docs/desktop/install/mac#uninstall-jan), [Windows](/docs/desktop/install/windows#uninstall-jan), [Linux](/docs/desktop/install/linux#uninstall-jan))
-- Install the latest [stable release](/download)
+- [Uninstall Jan](/docs/desktop/install/windows#uninstall-jan) and delete its data folder
+- Run the installer again
 
 <Callout type="warning">
 This will delete all your Jan data.
@@ -458,10 +294,10 @@ The "Unexpected token" error usually relates to OpenAI API authentication or reg
 ## Performance Issues
 
 **Models Running Slowly:**
-- Enable GPU acceleration (see NVIDIA section above)
+- Enable GPU acceleration (see [Troubleshooting GPUs](#troubleshooting-gpus))
 - Use appropriate model size for your hardware
 - Close other memory-intensive applications
-- Check Task Manager/Activity Monitor for resource usage
+- Check Task Manager for resource usage
 
 **High Memory Usage:**
 - Switch to smaller model variants
@@ -474,22 +310,6 @@ The "Unexpected token" error usually relates to OpenAI API authentication or reg
 - Reduce GPU layers if using GPU acceleration
 - Verify adequate power supply (desktop systems)
 
-## Jan CLI
-
-### `jan` is not recognized after updating the desktop app
-
-Since v0.8.5 the desktop app no longer includes the `jan` CLI or adds it to your `Path`. Updating from an earlier version removes the CLI that was bundled with the app. Install the CLI separately by following the [agent quickstart](/docs/agent/quickstart).
-
-On Windows, the update leaves an old entry in your user `Path` that points at a folder with no CLI in it any more. You can remove it:
-
-1. Open **System Properties** → **Advanced** → **Environment Variables**
-2. Under **User variables**, select **Path** and click **Edit**
-3. Select this entry and click **Delete**:
-   ```
-   C:\Users\<username>\AppData\Local\Programs\Jan\resources\bin
-   ```
-4. Click **OK** to save, then open a new terminal window.
-
 ## Need Further Support?
 
 If these solutions don't work:
@@ -498,5 +318,5 @@ If these solutions don't work:
 2. **Get Community Support:** Join our [Discord](https://discord.com/invite/FTk2MvZwJH) and post in **#🆘|jan-help** with your logs and system info
 
 <Callout type="info">
-Remove personal information before sharing logs. We only keep logs for **24 hours**, so report issues promptly.
+Remove personal information before sharing logs.
 </Callout>

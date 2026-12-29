@@ -3,7 +3,6 @@
   "hardware": "Perangkat Keras",
   "mcp-servers": "Server MCP",
   "local_api_server": "Server API Lokal",
-  "https_proxy": "Proksi HTTPS",
   "extensions": "Ekstensi",
   "attachments": "Lampiran",
   "experimental": "Eksperimental",
@@ -16,16 +15,13 @@
   "hiddenProviders": "{{count}} disabled",
   "interface": "Tampilan",
   "appearance": "Tampilan",
-  "privacy": "Privasi",
   "keyboardShortcuts": "Pintasan",
   "newChat": "Obrolan Baru",
   "newAgentChat": "Obrolan Agent Baru",
   "chats": "Obrolan",
   "favorites": "Favorit",
   "recents": "Terbaru",
-  "hub": "Hub",
   "helpSupport": "Bantuan & Dukungan",
-  "helpUsImproveJan": "Bantu Kami Meningkatkan Jan",
   "unstarAll": "Batal Bintangi Semua",
   "unstar": "Batal Bintangi",
   "deleteAll": "Hapus Semua",
@@ -58,7 +54,6 @@
   "next": "Berikutnya",
   "finish": "Selesai",
   "skip": "Lewati",
-  "allow": "Izinkan",
   "deny": "Tolak",
   "start": "Mulai",
   "stop": "Hentikan",
@@ -76,7 +71,6 @@
   "noThreadsYet": "Belum ada utas",
   "noThreadsYetDesc": "Mulai percakapan baru untuk melihat riwayat utas Anda di sini.",
   "downloads": "Unduhan",
-  "downloading": "Mengunduh",
   "uploadingAttachments": "Mengunggah lampiran…",
   "cancelDownload": "Batalkan unduhan",
   "downloadCancelled": "Unduhan Dibatalkan",
@@ -281,38 +275,6 @@
     "editMessage": {
       "title": "Edit Pesan",
       "description": "Pesan berhasil diedit. Silakan tunggu model merespons."
-    },
-    "appUpdateDownloaded": {
-      "title": "Pembaruan Aplikasi Diunduh",
-      "description": "Pembaruan aplikasi telah berhasil diunduh."
-    },
-    "appUpdateDownloadFailed": {
-      "title": "Gagal Mengunduh Pembaruan Aplikasi",
-      "description": "Gagal mengunduh pembaruan aplikasi. Silakan coba lagi."
-    },
-    "downloadComplete": {
-      "title": "Unduhan Selesai",
-      "description": "{{item}} telah diunduh"
-    },
-    "downloadCancelled": {
-      "title": "Unduhan Dibatalkan",
-      "description": "Proses unduhan telah dibatalkan"
-    },
-    "downloadFailed": {
-      "title": "Unduhan Gagal",
-      "description": "Unduhan {{item}} gagal"
-    },
-    "modelValidationStarted": {
-      "title": "Memvalidasi Model",
-      "description": "Model \"{{modelId}}\" berhasil diunduh. Memverifikasi integritas..."
-    },
-    "modelValidationFailed": {
-      "title": "Validasi Model Gagal",
-      "description": "Model yang diunduh \"{{modelId}}\" gagal verifikasi integritas dan telah dihapus. File mungkin rusak atau telah dimanipulasi."
-    },
-    "downloadAndVerificationComplete": {
-      "title": "Unduhan Selesai",
-      "description": "Model \"{{item}}\" berhasil diunduh dan diverifikasi"
     },
     "projectCreated": {
       "title": "Proyek Dibuat",

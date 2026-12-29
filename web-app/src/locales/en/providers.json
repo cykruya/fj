@@ -2,12 +2,9 @@
   "extensionManaged": "Provided by the {{extension}} extension, which manages its address, API key and models.",
   "openExtensionSettings": "Open extension settings",
   "noModelFoundExtensionDesc": "The extension has not listed any models yet. Check its settings, such as its API key.",
-  "limitedSupport": "This provider may not be fully supported. Capabilities (tools, vision, audio) are not auto-detected - add models manually and configure capabilities per model.",
-  "mlxExperimental": "MLX support is experimental. Embeddings are unavailable, the reasoning toggle is not yet wired through, and some newer model architectures may fail to load. Report issues on GitHub so we can prioritize them.",
   "engineBundled": "The inference engine is built into Jan, so there is nothing to download or update separately. Quote this version when reporting a model that fails to load.",
   "engineOtherVersion": "Need a different llama.cpp version? Run your own llama-server and add it as a custom OpenAI-compatible provider.",
   "engineOtherVersionLink": "How to",
-  "engineReleaseNotes": "Release notes",
   "engineBuild": "Build",
   "engineCommit": "Commit",
   "refreshModelsError": "Provider must have base URL and at least one API key configured to fetch models.",
@@ -41,7 +38,7 @@
   "stop": "Stop",
   "start": "Start",
   "noModelFound": "No model found",
-  "noModelFoundDesc": "Available models will be listed here. If you don't have any models yet, visit the Hub to download.",
+  "noModelFoundDesc": "Available models will be listed here. If you don't have any models yet, import a GGUF file with the button above.",
   "noModelFoundRemoteDesc": "Available models will be listed here. Use the refresh button above to fetch models from the provider, or add one manually with the + button.",
   "configuration": "Configuration",
   "apiEndpoint": "API Endpoint",
@@ -51,7 +48,6 @@
     "description": "Add a new model to the {{provider}} provider.",
     "modelId": "Model ID",
     "enterModelId": "Enter model ID",
-    "exploreModels": "See model list from {{provider}}",
     "addModel": "Add Model",
     "modelExists": "Model already exists",
     "modelExistsDesc": "Please choose a different model ID."
@@ -106,10 +102,6 @@
   "addProvider": "Add Provider",
   "addOpenAIProvider": "Add OpenAI Provider",
   "enterNameForProvider": "Enter name for provider",
-  "baseUrl": {
-    "title": "Base URL",
-    "azureDescription": "Your Azure OpenAI endpoint. Replace YOUR-RESOURCE-NAME with your Azure resource name."
-  },
   "apiKeys": {
     "title": "API keys",
     "description": "Enter your API key. You can add extra keys in Advanced, and Jan will try the next one automatically if a key fails.",
@@ -246,5 +238,6 @@
     "verdictCpuUnsupported": "Working correctly",
     "verdictCpuUnsupportedDetail": "Every operation your models need returned the right answer. The check also tries combinations no model builds, such as training-only operations, and those have no CPU version; that is normal on every machine.",
     "statusNotImplemented": "No kernel here"
-  }
+  },
+  "limitedSupport": "Capabilities (tools, vision) are detected only when the provider reports them or the model is well known. Set the others per model."
 }

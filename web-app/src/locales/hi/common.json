@@ -8,7 +8,6 @@
   "openclaw": "OpenClaw",
   "experimental": "प्रायोगिक",
   "claude_code": "Claude कोड",
-  "https_proxy": "HTTPS प्रॉक्सी",
   "extensions": "एक्सटेंशन",
   "attachments": "संलग्नक",
   "general": "सामान्य",
@@ -22,7 +21,6 @@
   "showProvider": "प्रदाता दिखाएं",
   "interface": "इंटरफेस",
   "appearance": "दिखावट",
-  "privacy": "गोपनीयता",
   "keyboardShortcuts": "शॉर्टकट",
   "newChat": "नई चैट",
   "newAgentChat": "एजेंट के साथ नई चैट",
@@ -30,9 +28,7 @@
   "openclawAgent": "OpenClaw एजेंट",
   "favorites": "पसंदीदा",
   "recents": "हाल के",
-  "hub": "हब",
   "helpSupport": "सहायता और समर्थन",
-  "helpUsImproveJan": "Jan को बेहतर बनाने में हमारी मदद करें",
   "unstarAll": "सभी स्टार हटाएं",
   "unstar": "स्टार हटाएं",
   "deleteAll": "सभी हटाएं",
@@ -70,7 +66,6 @@
   "next": "अगला",
   "finish": "समाप्त करें",
   "skip": "छोड़ें",
-  "allow": "अनुमति दें",
   "deny": "अस्वीकार करें",
   "start": "शुरू करें",
   "stop": "रोकें",
@@ -88,7 +83,6 @@
   "noThreadsYet": "अभी तक कोई थ्रेड नहीं",
   "noThreadsYetDesc": "अपना थ्रेड इतिहास यहाँ देखने के लिए एक नई बातचीत शुरू करें।",
   "downloads": "डाउनलोड",
-  "downloading": "डाउनलोड हो रहा है",
   "uploadingAttachments": "संलग्नक अपलोड किए जा रहे हैं…",
   "cancelDownload": "डाउनलोड रद्द करें",
   "downloadCancelled": "डाउनलोड रद्द किया गया",
@@ -377,38 +371,6 @@
     "editMessage": {
       "title": "संदेश संपादित करें",
       "description": "संदेश सफलतापूर्वक संपादित किया गया। कृपया मॉडल के उत्तर की प्रतीक्षा करें।"
-    },
-    "appUpdateDownloaded": {
-      "title": "अपडेट डाउनलोड हुआ",
-      "description": "ऐप का अपडेट सफलतापूर्वक डाउनलोड हो गया है।"
-    },
-    "appUpdateDownloadFailed": {
-      "title": "अपडेट डाउनलोड विफल",
-      "description": "अपडेट डाउनलोड करने में त्रुटि हुई। कृपया पुनः प्रयास करें।"
-    },
-    "downloadComplete": {
-      "title": "डाउनलोड पूरा",
-      "description": "{{item}} डाउनलोड हो गया है"
-    },
-    "downloadCancelled": {
-      "title": "डाउनलोड रद्द",
-      "description": "डाउनलोड प्रक्रिया रद्द कर दी गई"
-    },
-    "downloadFailed": {
-      "title": "डाउनलोड त्रुटि",
-      "description": "{{item}} का डाउनलोड विफल हुआ"
-    },
-    "modelValidationStarted": {
-      "title": "मॉडल सत्यापित हो रहा है",
-      "description": "मॉडल \"{{modelId}}\" सफलतापूर्वक डाउनलोड हुआ। सत्यापन किया जा रहा है..."
-    },
-    "modelValidationFailed": {
-      "title": "मॉडल सत्यापन विफल",
-      "description": "डाउनलोड किया गया मॉडल \"{{modelId}}\" सत्यापन में असफल रहा और हटा दिया गया। फ़ाइल भ्रष्ट या छेड़छाड़ की गई हो सकती है।"
-    },
-    "downloadAndVerificationComplete": {
-      "title": "डाउनलोड पूरा",
-      "description": "मॉडल \"{{item}}\" सफलतापूर्वक डाउनलोड और सत्यापित किया गया"
     },
     "projectCreated": {
       "title": "प्रोजेक्ट बनाया गया",

@@ -13,7 +13,6 @@ import { DefaultWindowService } from './window/default'
 import { DefaultEventsService } from './events/default'
 import { DefaultHardwareService } from './hardware/default'
 import { DefaultAppService } from './app/default'
-import { DefaultAnalyticService } from './analytic/default'
 import { DefaultMessagesService } from './messages/default'
 import { DefaultMCPService } from './mcp/default'
 import { DefaultThreadsService } from './threads/default'
@@ -22,10 +21,8 @@ import { DefaultModelsService } from './models/default'
 import { DefaultAssistantsService } from './assistants/default'
 import { DefaultDialogService } from './dialog/default'
 import { DefaultOpenerService } from './opener/default'
-import { DefaultUpdaterService } from './updater/default'
 import { DefaultPathService } from './path/default'
 import { DefaultCoreService } from './core/default'
-import { DefaultDeepLinkService } from './deeplink/default'
 import { DefaultProjectsService } from './projects/default'
 import { DefaultRAGService } from './rag/default'
 import type { RAGService } from './rag/types'
@@ -40,7 +37,6 @@ import type { WindowService } from './window/types'
 import type { EventsService } from './events/types'
 import type { HardwareService } from './hardware/types'
 import type { AppService } from './app/types'
-import type { AnalyticService } from './analytic/types'
 import type { MessagesService } from './messages/types'
 import type { MCPService } from './mcp/types'
 import type { ThreadsService } from './threads/types'
@@ -49,10 +45,8 @@ import type { ModelsService } from './models/types'
 import type { AssistantsService } from './assistants/types'
 import type { DialogService } from './dialog/types'
 import type { OpenerService } from './opener/types'
-import type { UpdaterService } from './updater/types'
 import type { PathService } from './path/types'
 import type { CoreService } from './core/types'
-import type { DeepLinkService } from './deeplink/types'
 import type { ProjectsService } from './projects/types'
 
 export interface ServiceHub {
@@ -62,7 +56,6 @@ export interface ServiceHub {
   events(): EventsService
   hardware(): HardwareService
   app(): AppService
-  analytic(): AnalyticService
   messages(): MessagesService
   mcp(): MCPService
   threads(): ThreadsService
@@ -71,10 +64,8 @@ export interface ServiceHub {
   assistants(): AssistantsService
   dialog(): DialogService
   opener(): OpenerService
-  updater(): UpdaterService
   path(): PathService
   core(): CoreService
-  deeplink(): DeepLinkService
   projects(): ProjectsService
   rag(): RAGService
   uploads(): UploadsService
@@ -87,7 +78,6 @@ class PlatformServiceHub implements ServiceHub {
   private eventsService: EventsService = new DefaultEventsService()
   private hardwareService: HardwareService = new DefaultHardwareService()
   private appService: AppService = new DefaultAppService()
-  private analyticService: AnalyticService = new DefaultAnalyticService()
   private messagesService: MessagesService = new DefaultMessagesService()
   private mcpService: MCPService = new DefaultMCPService()
   private threadsService: ThreadsService = new DefaultThreadsService()
@@ -96,10 +86,8 @@ class PlatformServiceHub implements ServiceHub {
   private assistantsService: AssistantsService = new DefaultAssistantsService()
   private dialogService: DialogService = new DefaultDialogService()
   private openerService: OpenerService = new DefaultOpenerService()
-  private updaterService: UpdaterService = new DefaultUpdaterService()
   private pathService: PathService = new DefaultPathService()
   private coreService: CoreService = new DefaultCoreService()
-  private deepLinkService: DeepLinkService = new DefaultDeepLinkService()
   private projectsService: ProjectsService = new DefaultProjectsService()
   private ragService: RAGService = new DefaultRAGService()
   private uploadsService: UploadsService = new DefaultUploadsService()
@@ -133,10 +121,8 @@ class PlatformServiceHub implements ServiceHub {
           providersModule,
           dialogModule,
           openerModule,
-          updaterModule,
           pathModule,
           coreModule,
-          deepLinkModule,
           extensionsModule,
         ] = await Promise.all([
           import('./theme/tauri'),
@@ -148,10 +134,8 @@ class PlatformServiceHub implements ServiceHub {
           import('./providers/tauri'),
           import('./dialog/tauri'),
           import('./opener/tauri'),
-          import('./updater/tauri'),
           import('./path/tauri'),
           import('./core/tauri'),
-          import('./deeplink/tauri'),
           import('./extensions/tauri'),
         ])
 
@@ -164,10 +148,8 @@ class PlatformServiceHub implements ServiceHub {
         this.providersService = new providersModule.TauriProvidersService()
         this.dialogService = new dialogModule.TauriDialogService()
         this.openerService = new openerModule.TauriOpenerService()
-        this.updaterService = new updaterModule.TauriUpdaterService()
         this.pathService = new pathModule.TauriPathService()
         this.coreService = new coreModule.TauriCoreService()
-        this.deepLinkService = new deepLinkModule.TauriDeepLinkService()
         this.extensionsService = new extensionsModule.TauriExtensionsService()
       } else if (isPlatformIOS() || isPlatformAndroid()) {
         const [
@@ -181,7 +163,6 @@ class PlatformServiceHub implements ServiceHub {
           openerModule,
           pathModule,
           coreModule,
-          deepLinkModule,
         ] = await Promise.all([
           import('./theme/tauri'),
           import('./window/tauri'),
@@ -193,7 +174,6 @@ class PlatformServiceHub implements ServiceHub {
           import('./opener/tauri'),
           import('./path/tauri'),
           import('./core/tauri'),
-          import('./deeplink/tauri'),
         ])
 
         this.themeService = new themeModule.TauriThemeService()
@@ -206,7 +186,6 @@ class PlatformServiceHub implements ServiceHub {
         this.openerService = new openerModule.TauriOpenerService()
         this.pathService = new pathModule.TauriPathService()
         this.coreService = new coreModule.TauriCoreService()
-        this.deepLinkService = new deepLinkModule.TauriDeepLinkService()
       }
 
       this.initialized = true
@@ -252,11 +231,6 @@ class PlatformServiceHub implements ServiceHub {
     return this.appService
   }
 
-  analytic(): AnalyticService {
-    this.ensureInitialized()
-    return this.analyticService
-  }
-
   messages(): MessagesService {
     this.ensureInitialized()
     return this.messagesService
@@ -297,11 +271,6 @@ class PlatformServiceHub implements ServiceHub {
     return this.openerService
   }
 
-  updater(): UpdaterService {
-    this.ensureInitialized()
-    return this.updaterService
-  }
-
   path(): PathService {
     this.ensureInitialized()
     return this.pathService
@@ -310,11 +279,6 @@ class PlatformServiceHub implements ServiceHub {
   core(): CoreService {
     this.ensureInitialized()
     return this.coreService
-  }
-
-  deeplink(): DeepLinkService {
-    this.ensureInitialized()
-    return this.deepLinkService
   }
 
   projects(): ProjectsService {

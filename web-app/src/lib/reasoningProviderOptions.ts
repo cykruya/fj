@@ -6,10 +6,10 @@ import {
 
 type ReasoningChoice = 'auto' | 'on' | 'off' | undefined
 
-// OpenAI's reasoning_effort is a discrete level (no token budget). Our shared
+// `reasoning_effort` is a discrete level (no token budget). Our shared
 // thinking-budget levels map 1:1; 'unlimited' has no effort equivalent and is
 // treated as "no explicit effort" (model default), matching the UI's Default.
-const LEVEL_TO_OPENAI_EFFORT: Partial<Record<ThinkingBudgetLevelKey, string>> = {
+const LEVEL_TO_EFFORT: Partial<Record<ThinkingBudgetLevelKey, string>> = {
   low: 'low',
   medium: 'medium',
   high: 'high',
@@ -44,37 +44,24 @@ function readBudgetLevel(
 /**
  * Translate Jan's shared reasoning settings (reasoning on/off/auto + thinking
  * budget level) into the per-request `providerOptions` the AI SDK expects for
- * cloud providers, using each provider's NATIVE options rather than a
- * context-derived token budget (which we can't know for cloud models):
+ * the API format the provider speaks, rather than a context-derived token
+ * budget (which we can't know for remote models):
  *
- * - Google Gemini: `thinkingConfig.thinkingBudget` -1 (dynamic, model-sized) /
- *   0 (off), plus `includeThoughts` to surface thought summaries.
  * - Anthropic: `thinking` adaptive (model-sized, no token guess) / disabled.
- * - OpenAI: `reasoningEffort` discrete level (no budget).
+ * - OpenAI: `reasoning_effort`, a discrete level (no budget).
  *
- * Returns undefined when the provider has no mapping or the user left reasoning
- * at its provider default.
+ * Returns undefined when the user left reasoning at its default. The local
+ * engine takes these settings in the request body instead.
  */
 export function buildReasoningProviderOptions(
-  providerId: string,
+  provider: Pick<ProviderObject, 'provider' | 'api_type'>,
   model: Model | null | undefined
 ): Record<string, JSONObject> | undefined {
+  if (provider.provider === 'llamacpp') return undefined
   const reasoning = readReasoning(model)
   const level = readBudgetLevel(model)
 
-  if (providerId === 'google' || providerId === 'gemini') {
-    if (reasoning === 'off') {
-      return { google: { thinkingConfig: { thinkingBudget: 0 } } }
-    }
-    if (reasoning === 'on' || level) {
-      return {
-        google: { thinkingConfig: { thinkingBudget: -1, includeThoughts: true } },
-      }
-    }
-    return undefined
-  }
-
-  if (providerId === 'anthropic') {
+  if (provider.api_type === 'anthropic') {
     if (reasoning === 'off') {
       return { anthropic: { thinking: { type: 'disabled' } } }
     }
@@ -104,17 +91,8 @@ export function buildReasoningProviderOptions(
     return undefined
   }
 
-  if (providerId === 'openai') {
-    // Reasoning models always reason, so 'off' has no universal equivalent;
-    // only a concrete effort level maps ('unlimited' = model default).
-    // reasoningSummary surfaces the (otherwise hidden) reasoning as summary
-    // parts — it requires the Responses API, which model-factory selects when
-    // an effort level is set.
-    const effort = level ? LEVEL_TO_OPENAI_EFFORT[level] : undefined
-    return effort
-      ? { openai: { reasoningEffort: effort, reasoningSummary: 'auto' } }
-      : undefined
-  }
-
-  return undefined
+  // There is no universal way to turn reasoning off, so only a level maps
+  // ('unlimited' = the model's default).
+  const effort = level ? LEVEL_TO_EFFORT[level] : undefined
+  return effort ? { openaiCompatible: { reasoningEffort: effort } } : undefined
 }

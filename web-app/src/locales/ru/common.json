@@ -3,7 +3,6 @@
   "hardware": "Оборудование",
   "mcp-servers": "Серверы MCP",
   "local_api_server": "Локальный API-сервер",
-  "https_proxy": "HTTPS-прокси",
   "extensions": "Расширения",
   "experimental": "Экспериментально",
   "attachments": "Вложения",
@@ -16,16 +15,13 @@
   "hiddenProviders": "{{count}} disabled",
   "interface": "Интерфейс",
   "appearance": "Интерфейс",
-  "privacy": "Конфиденциальность",
   "keyboardShortcuts": "Сочетания клавиш",
   "newChat": "Новый чат",
   "newAgentChat": "Новый чат агента",
   "chats": "Чаты",
   "favorites": "Избранное",
   "recents": "Недавние",
-  "hub": "Хаб",
   "helpSupport": "Справка и поддержка",
-  "helpUsImproveJan": "Помогите нам улучшить Jan",
   "unstarAll": "Очистить избранное",
   "unstar": "Удалить из избранного",
   "deleteAll": "Удалить все",
@@ -58,7 +54,6 @@
   "next": "Далее",
   "finish": "Готово",
   "skip": "Пропустить",
-  "allow": "Разрешить",
   "deny": "Запретить",
   "start": "Начать",
   "stop": "Остановить",
@@ -76,7 +71,6 @@
   "noThreadsYet": "Обсуждений пока нет",
   "noThreadsYetDesc": "Начните новый диалог, чтобы увидеть историю ваших обсуждений.",
   "downloads": "Загрузки",
-  "downloading": "Загрузка",
   "uploadingAttachments": "Загрузка вложений…",
   "cancelDownload": "Отменить загрузку",
   "downloadCancelled": "Загрузка отменена",
@@ -348,38 +342,6 @@
     "editMessage": {
       "title": "Редактирование сообщения",
       "description": "Сообщение успешно отредактировано. Пожалуйста, подождите ответа модели."
-    },
-    "appUpdateDownloaded": {
-      "title": "Обновление приложения загружено",
-      "description": "Обновление приложения успешно загружено."
-    },
-    "appUpdateDownloadFailed": {
-      "title": "Ошибка загрузки обновления приложения",
-      "description": "Не удалось загрузить обновление приложения. Пожалуйста, попробуйте ещё раз."
-    },
-    "downloadComplete": {
-      "title": "Загрузка завершена",
-      "description": "Загружено: {{item}}"
-    },
-    "downloadCancelled": {
-      "title": "Загрузка отменена",
-      "description": "Процесс загрузки был отменен."
-    },
-    "downloadFailed": {
-      "title": "Ошибка загрузки",
-      "description": "Не удалось загрузить {{item}}"
-    },
-    "modelValidationStarted": {
-      "title": "Проверка модели",
-      "description": "Модель \"{{modelId}}\" успешно загружена. Проверка целостности…"
-    },
-    "modelValidationFailed": {
-      "title": "Проверка модели не пройдена",
-      "description": "Загруженная модель \"{{modelId}}\" не прошла проверку целостности и была удалена. Файл может быть повреждён или изменён."
-    },
-    "downloadAndVerificationComplete": {
-      "title": "Загрузка завершена",
-      "description": "Модель \"{{item}}\" успешно загружена и проверена."
     },
     "projectCreated": {
       "title": "Проект создан",

@@ -24,8 +24,8 @@ import { Settings, Plus } from 'lucide-react'
 
 # Custom Endpoints
 
-Beyond the built-in cloud providers, Jan can connect to **any endpoint that speaks the OpenAI or
-Anthropic wire format**. This covers self-hosted servers (vLLM, Ollama, LocalAI, llama.cpp server,
+Jan can connect to **any endpoint that speaks the OpenAI or Anthropic wire format**. This covers online
+services (OpenAI, Anthropic, Gemini, and more), self-hosted servers (vLLM, Ollama, LocalAI, llama.cpp server,
 TGI), gateways and proxies (LiteLLM, OpenRouter-style routers, Amazon Bedrock proxies), and any
 provider that exposes an OpenAI- or Anthropic-compatible API.
 
@@ -34,7 +34,7 @@ provider that exposes an OpenAI- or Anthropic-compatible API.
 - You run your own inference server (vLLM, Ollama, LocalAI, TGI, llama.cpp `llama-server`) on your
   machine or LAN.
 - You use a gateway/proxy (LiteLLM, a Bedrock or Vertex proxy, an internal company gateway).
-- You have a provider that isn't in Jan's built-in list but offers an OpenAI- or Anthropic-compatible API.
+- You use an online service that offers an OpenAI- or Anthropic-compatible API. The best known ones are presets in the dialog.
 
 ## Add a custom provider
 
@@ -47,9 +47,18 @@ provider that exposes an OpenAI- or Anthropic-compatible API.
 
 ![Add Provider button](../_assets/add-provider-button.png)
 
-### Step 2: Choose the API format
+### Step 2: Choose a preset (optional)
 
-In the **Add Custom Provider** dialog, pick the **API format** your endpoint speaks:
+The presets fill in the form for these services: **OpenAI**, **Azure**, **Anthropic**, **OpenRouter**, **Mistral**,
+**Groq**, **xAI**, **Gemini**, **MiniMax**, **Hugging Face** and **NVIDIA**.
+
+A preset only copies its values into the fields below. You can change all of them, and Jan treats the result like any
+other provider: how it talks to the service depends only on the API format. Add your API key and click **Create**, or
+fill in the whole form yourself for a service without a preset.
+
+### Step 3: Choose the API format and fill in the details
+
+Pick the **API format** your endpoint speaks:
 
 - **OpenAI-compatible** (default) — for vLLM, Ollama, LocalAI, TGI, llama.cpp server, LiteLLM in
   OpenAI mode, and most third-party providers.
@@ -62,17 +71,13 @@ cause requests to fail even if the base URL and key are correct. If you're unsur
 docs will say whether it's "OpenAI-compatible" or exposes the "Anthropic Messages API".
 </Callout>
 
-![Add Custom Provider dialog](../_assets/add-provider-dialog.png)
-
-### Step 3: Fill in the details
-
 | Field | Description |
 | --- | --- |
-| **Provider name** | A unique name for this provider (shown in the model selector). |
+| **Name** | A unique name for this provider (shown in the model selector). |
 | **Base URL** | The root of the API. For OpenAI-compatible endpoints this is usually the URL ending in `/v1` (e.g. `http://localhost:8000/v1`). For Anthropic-compatible endpoints, use the base your gateway documents. |
 | **API key** | Required. For local servers that don't check auth, enter any non-empty placeholder (e.g. `sk-no-key`). |
 
-Click **Create** to add the provider.
+Click **Create** to add the provider. The base URL and the key can be changed later on its page under **Settings** > **Model Providers**.
 
 <Callout type="warning">
 **Base URL must include the version path your server expects.** A common mistake is entering
@@ -114,7 +119,7 @@ are defaults and may differ in your setup.
 
 ## Use a different llama.cpp version
 
-Jan's built-in llama.cpp engine (**Settings** > **Llama.cpp**) is the version that ships with the app, and it updates together with Jan. If a model misbehaves on that version but works on another one, for example after a llama.cpp regression on your GPU, run the llama.cpp version you need yourself and connect it as a custom endpoint. This works today, with any llama.cpp build.
+Jan's built-in llama.cpp engine (**Settings** > **Llama.cpp**) is the version that ships with the app. If a model misbehaves on that version but works on another one, for example after a llama.cpp regression on your GPU, run the llama.cpp version you need yourself and connect it as a custom endpoint. This works today, with any llama.cpp build.
 
 <Steps>
 
@@ -137,7 +142,7 @@ llama-server -m /path/to/model.gguf --alias my-model --port 8080 -ngl 99 --jinja
 - `--jinja` uses the model's own chat template, which tool calling needs. It is the default in recent builds and harmless to pass.
 - Use a port other than 1337, which Jan's own Local API Server uses by default.
 
-Models you downloaded in Jan are under your Jan data folder, in `llamacpp/models/<model>/model.gguf`.
+Use the same GGUF file you would import into Jan.
 
 ### Step 3: Add it to Jan
 
@@ -148,7 +153,7 @@ To let the model call tools, click the pencil next to it in the provider's **Mod
 </Steps>
 
 <Callout type="info">
-A model served this way is not managed by Jan: its download, load settings and GPU offload are whatever you pass to `llama-server`, and Jan's per-model llama.cpp settings don't apply to it.
+A model served this way is not managed by Jan: its file, load settings and GPU offload are whatever you pass to `llama-server`, and Jan's per-model llama.cpp settings don't apply to it.
 </Callout>
 
 ## API key fallbacks
@@ -180,9 +185,8 @@ more keys.
 
 ## Sampling parameters
 
-For local engines (llama.cpp, MLX) and **custom providers**, Jan exposes the full set of sampling
-parameters (temperature, top-K, top-P, min-P, repetition penalty, and more). For built-in cloud
-providers these controls are hidden, because those providers manage or ignore most samplers.
+Jan exposes the full set of sampling parameters (temperature, top-K, top-P, min-P, repetition penalty, and more) for
+local models and for the providers you add.
 
 <Callout type="warning">
 Custom endpoints are permissive: Jan sends whatever samplers you set, but **your server may silently

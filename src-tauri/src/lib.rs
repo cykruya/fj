@@ -70,6 +70,7 @@ macro_rules! invoke_commands_with_extras {
         core::server::provider_secrets::set_secret,
         core::server::provider_secrets::get_secret,
         // System commands
+        core::system::help::open_help,
         core::system::commands::relaunch,
         core::system::commands::factory_reset,
         core::system::commands::take_pending_webdata_reset,
@@ -102,7 +103,6 @@ macro_rules! invoke_commands_with_extras {
         core::server::remote_provider_commands::register_provider_config,
         core::server::remote_provider_commands::unregister_provider_config,
         core::server::remote_provider_commands::delete_provider_keys,
-        core::server::remote_provider_commands::set_model_param_defaults,
         core::server::remote_provider_commands::get_provider_config,
         core::server::remote_provider_commands::get_provider_keys,
         core::server::remote_provider_commands::list_provider_configs,
@@ -426,13 +426,11 @@ pub fn run() {
     // test binary would hand over its argv and exit before the embedded
     // WebDriver server ever bound.
     #[cfg(all(desktop, not(feature = "e2e")))]
-    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
-        println!("a new app instance was opened with {argv:?} and the deep link event was already triggered");
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
         // The second process exits right after this runs, so whatever the user
         // expected from launching Jan again has to happen here: bring the
         // running window back, even when it was minimized or hidden to the tray.
         core::system::commands::show_main_window(app);
-        // when defining deep link schemes at runtime, you must also check `argv` here
     }));
 
     let mut app_builder = builder
@@ -452,21 +450,11 @@ pub fn run() {
         .plugin(tauri_plugin_websearch::init())
         .plugin(tauri_plugin_agent_tools::init());
 
-    #[cfg(feature = "deep-link")]
-    {
-        app_builder = app_builder.plugin(tauri_plugin_deep_link::init());
-    }
-
     // e2e builds only: the embedded WebDriver server @wdio/tauri-service drives.
     // Gated behind the `e2e` feature so no release binary exposes it.
     #[cfg(feature = "e2e")]
     {
         app_builder = app_builder.plugin(tauri_plugin_wdio_webdriver::init());
-    }
-
-    #[cfg(target_os = "macos")]
-    {
-        app_builder = app_builder.plugin(tauri_plugin_mlx::init());
     }
 
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
@@ -504,7 +492,6 @@ pub fn run() {
             background_cleanup_handle: Arc::new(Mutex::new(None)),
             mcp_server_pids: Arc::new(Mutex::new(HashMap::new())),
             provider_configs: Arc::new(Mutex::new(HashMap::new())),
-            model_param_defaults: Arc::new(Mutex::new(HashMap::new())),
             mcp_reconnect_notify: Arc::new(tokio::sync::Notify::new()),
             mcp_last_known_tools: Arc::new(Mutex::new(HashMap::new())),
         })
@@ -550,9 +537,8 @@ pub fn run() {
                 });
             }
 
-            // Reap engines a previous Jan left running: the llama-server router of
-            // a 0.8.4 that was updated in place, or an mlx-server whose app was
-            // killed. Neither can be stopped by the version that started it.
+            // Reap the llama-server router a Jan 0.8.4 left running when it was
+            // updated in place: the version that started it cannot stop it.
             #[cfg(not(any(target_os = "ios", target_os = "android")))]
             {
                 let data_folder = get_jan_data_folder_path(app.handle().clone());
@@ -565,8 +551,7 @@ pub fn run() {
             }
 
             // A SIGTERM ends the process without RunEvent::Exit, so the exit
-            // cleanup never ran and mlx-server, which does not watch its
-            // parent, was left running. Turn the signal into a normal exit.
+            // cleanup never ran. Turn the signal into a normal exit.
             #[cfg(target_os = "macos")]
             {
                 let handle = app.handle().clone();
@@ -615,23 +600,6 @@ pub fn run() {
             if setup::tray_always_visible() {
                 log::info!("Enabling system tray icon");
                 let _ = setup::setup_tray(app.handle());
-            }
-
-            // Not in e2e builds: on Windows `register_all` writes HKCU
-            // Software\Classes\jan\shell\open\command and points it at the
-            // running exe, so every run would repoint the developer's real
-            // `jan://` handler at target/debug/Jan-Desktop.exe. The registry is
-            // outside everything the harness's env overrides can reach. (On
-            // Linux it writes into `data_dir()/applications`, which XDG_DATA_HOME
-            // does redirect -- but no spec opens a deep link, so skip both.)
-            #[cfg(all(
-                feature = "deep-link",
-                not(feature = "e2e"),
-                any(windows, target_os = "linux")
-            ))]
-            {
-                use tauri_plugin_deep_link::DeepLinkExt;
-                app.deep_link().register_all()?;
             }
 
             // Initialize SQLite database for mobile platforms

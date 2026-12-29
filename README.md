@@ -24,72 +24,27 @@
   - <a href="https://github.com/janhq/jan/issues">Bug reports</a>
 </p>
 
-Jan is bringing the best of open-source AI in an easy-to-use product. Download and run LLMs with **full control** and **privacy**.
+This is an offline fork of [Jan](https://github.com/janhq/jan): local AI for Windows that contacts nothing you did not ask it to.
+
+## What is different from Jan
+
+- **One complete installer.** The llama.cpp engine (CPU and Vulkan), WebView2 96, the Visual C++ runtime, Bun, uv, and the small embedding model that the first start tests with are all inside. Installing and starting need no network. Chat models are not included.
+- **Models are imported, never downloaded.** The Hub is gone. Use Settings > Model Providers > Llama.cpp > Import with a GGUF file you already have. The setup guide ends there.
+- **Help is a local file.** The documentation ships as `Jan.chm`.
+- **Web search is a form.** You enter the address and the API format of a search service. Exa, Tavily, YaCy, DuckDuckGo, Bing, Yandex and others are presets that fill in the form.
+- **llama.cpp is the only built-in provider.** OpenAI, Anthropic, Gemini and others are presets that fill in the "add provider" form. Every online provider runs through the same code.
+- **No telemetry, no update check, no update.**
+- **Built with Visual Studio 2019**, for Windows 10 1809 and later.
+
+The local API server and MCP servers work as they do in Jan.
 
 ## Installation
 
-<p align="center">
-  <table>
-    <tr>
-      <!-- Microsoft Store Badge -->
-      <td align="center" valign="middle">
-        <a href="https://apps.microsoft.com/detail/xpdcnfn5cpzlqb">
-          <img height="60"
-            width="200"
-               alt="Get it from Microsoft Store"
-               src="https://get.microsoft.com/images/en-us%20dark.svg"/>
-        </a>
-      </td>
-      <!-- Spacer -->
-      <td width="20"></td>
-      <!-- Flathub Official Badge -->
-      <td align="center" valign="middle">
-        <a href="https://flathub.org/apps/ai.jan.Jan">
-          <img height="60"
-            width="200"
-               alt="Get it on Flathub"
-               src="https://flathub.org/assets/badges/flathub-badge-en.svg"/>
-        </a>
-      </td>
-    </tr>
-  </table>
-</p>
-
-The easiest way to get started is by downloading one of the following versions for your respective operating system:
-
-<table>
-  <tr>
-    <td><b>Platform</b></td>
-    <td><b>Download</b></td>
-  </tr>
-  <tr>
-    <td><b>Windows</b></td>
-    <td><a href='https://app.jan.ai/download/latest/win-x64'>jan.exe</a></td>
-  </tr>
-  <tr>
-    <td><b>macOS</b></td>
-    <td><a href='https://app.jan.ai/download/latest/mac-universal'>jan.dmg</a></td>
-  </tr>
-  <tr>
-    <td><b>Linux (deb)</b></td>
-    <td><a href='https://app.jan.ai/download/latest/linux-amd64-deb'>jan.deb</a></td>
-  </tr>
-  <tr>
-    <td><b>Linux (AppImage)</b></td>
-    <td><a href='https://app.jan.ai/download/latest/linux-amd64-appimage'>jan.AppImage</a></td>
-  </tr>
-  <tr>
-    <td><b>Linux (Arm64)</b></td>
-    <td><a href='https://github.com/janhq/jan/issues/4543#issuecomment-4142429792'>How-to</a></td>
-  </tr>
-</table>
-
-
-Download from [jan.ai](https://jan.ai/) or [GitHub Releases](https://github.com/janhq/jan/releases).
+Run `Jan_<version>_x64-setup.exe`. The [Windows offline installer](.github/workflows/windows-installer.yml) workflow builds it, or you can [build it yourself](#building-the-windows-installer).
 
 ## Features
 
-- **Local AI Models**: Download and run LLMs (Llama, Gemma, Qwen, GPT-oss etc.) from HuggingFace
+- **Local AI Models**: Run LLMs (Llama, Gemma, Qwen, GPT-oss etc.) from GGUF files
 - **Cloud Integration**: Connect to GPT models via OpenAI, Claude models via Anthropic, Mistral, Groq, MiniMax, and others
 - **Custom Assistants**: Create specialized AI assistants for your tasks
 - **OpenAI-Compatible API**: Local server at `localhost:1337` for other applications
@@ -106,7 +61,6 @@ For those who enjoy the scenic route:
 - Yarn ≥ 4.5.3
 - Make ≥ 3.81
 - Rust (for Tauri)
-- (macOS Apple Silicon only) MetalToolchain `xcodebuild -downloadComponent MetalToolchain`
 
 ### Run with Make
 
@@ -132,14 +86,29 @@ yarn build
 yarn dev
 ```
 
-### Building on Windows
+### Building the Windows installer
+
+In PowerShell, as administrator, once:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\windows\install-build-tools.ps1
+```
+
+This installs the Visual Studio 2019 Build Tools and the Vulkan SDK. Git, Node.js 20, Rust, CMake and Ninja have to be on `PATH` already. Then:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\windows\build.ps1
+```
+
+The build downloads its dependencies. The installer it leaves in `src-tauri\target\release\bundle\nsis` downloads nothing.
+
+### Developing on Windows
 
 Run `make dev` from **Git Bash** (installed with Git for Windows) — make dispatches its recipes through `sh`, so a plain `cmd.exe` won't work.
 
-You do **not** need a "Native Tools Command Prompt for VS 2022". The bundled llama.cpp engine builds with Ninja + `clang-cl`, and `clang-cl` locates the MSVC toolchain and Windows SDK on its own. What has to be installed (and on `PATH` for `ninja`/`clang-cl`/`cmake`):
+The bundled llama.cpp engine builds with Ninja and the compiler that Visual Studio's command prompt puts on `PATH`, so start Git Bash from the "x64 Native Tools Command Prompt for VS 2019". What has to be installed:
 
-- Visual Studio 2022 Build Tools (MSVC x64 workload + Windows SDK)
-- LLVM (provides `clang-cl`)
+- Visual Studio 2019 Build Tools (MSVC v142 x64 + Windows 10 SDK)
 - Ninja
 - CMake
 - CUDA Toolkit — only for `JAN_ENGINE_VARIANT=cuda12`/`cuda13` builds

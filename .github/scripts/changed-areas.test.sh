@@ -31,15 +31,13 @@ all_crates='crates=["jan-cli","plugins/tauri-plugin-agent-tools","plugins/tauri-
 all_app='app=["cli","desktop","e2e"]'
 
 expect 'web-app only' 'web-app/src/routes/index.tsx' \
-  ts=true mlx=false rust=false cli=false jan_cli=false adk=false 'app=[]' "$none"
+  ts=true rust=false cli=false jan_cli=false adk=false 'app=[]' "$none"
 
 expect 'extension packages and samples' 'packages/extension-api/src/index.ts
 extensions-samples/hello-provider/src/index.ts' \
-  ts=true mlx=false rust=false cli=false 'app=[]' "$none"
+  ts=true rust=false cli=false 'app=[]' "$none"
 
-expect 'core reaches mlx-extension' 'core/src/index.ts' ts=true mlx=true rust=false
-
-expect 'mlx-extension' 'extensions/mlx-extension/src/index.ts' ts=true mlx=true rust=false
+expect 'core' 'core/src/index.ts' ts=true rust=false
 
 # jan-cli depends on app_lib, so an app change lints and tests it too.
 expect 'app crate source' 'src-tauri/src/core/agent/context.rs' \
@@ -49,7 +47,7 @@ expect 'jan-cli only' 'src-tauri/jan-cli/src/main.rs' \
   ts=false rust=false cli=false jan_cli=true adk=true 'app=[]' 'crates=["jan-cli"]'
 
 expect 'plugin guest-js' 'src-tauri/plugins/tauri-plugin-llamacpp/guest-js/index.ts' \
-  ts=true mlx=true rust=true cli=false 'app=["desktop","e2e"]' 'crates=["plugins/tauri-plugin-llamacpp"]'
+  ts=true rust=true cli=false 'app=["desktop","e2e"]' 'crates=["plugins/tauri-plugin-llamacpp"]'
 
 # The raw-invoke guard scans every .ts/.tsx under src-tauri/plugins.
 expect 'plugin TypeScript outside guest-js' 'src-tauri/plugins/tauri-plugin-rag/scripts/gen.ts' \
@@ -72,9 +70,6 @@ expect 'websearch reaches agent-tools and the CLI' 'src-tauri/plugins/tauri-plug
 expect 'agent-tools reaches the CLI' 'src-tauri/plugins/tauri-plugin-agent-tools/src/lib.rs' \
   cli=true 'crates=["jan-cli","plugins/tauri-plugin-agent-tools"]'
 
-expect 'mlx plugin has no matrix entry' 'src-tauri/plugins/tauri-plugin-mlx/src/lib.rs' \
-  rust=true cli=false "$none"
-
 expect 'build-utils reach llamacpp' 'src-tauri/build-utils/fetch-engine-source.sh' \
   rust=true cli=false 'crates=["plugins/tauri-plugin-llamacpp"]'
 
@@ -87,7 +82,7 @@ expect 'ADK cookbook page' 'docs/src/pages/docs/agent/adk.mdx' \
 expect 'ADK example' 'examples/adk/hello.mjs' rust=false jan_cli=true
 
 expect 'docs site' 'docs/src/pages/index.mdx' \
-  ts=false mlx=false rust=false cli=false jan_cli=false adk=false 'app=[]' "$none"
+  ts=false rust=false cli=false jan_cli=false adk=false 'app=[]' "$none"
 
 expect 'unknown top-level file runs nothing' 'README.md' \
   ts=false rust=false jan_cli=false adk=false "$none"
@@ -98,7 +93,7 @@ expect 'Python ADK' 'adk/python/jan/client.py' ts=false adk=true
 
 # test-rust's asset step runs yarn install and the Tauri CLI, so the lockfile
 # reaches it; the app clippy configs follow rust as well.
-expect 'lockfile reaches TS, ADK and test-rust' 'yarn.lock' ts=true mlx=true rust=true adk=true
+expect 'lockfile reaches TS, ADK and test-rust' 'yarn.lock' ts=true rust=true adk=true
 
 expect 'download-bin feeds test-rust' 'scripts/download-bin.mjs' ts=false rust=true
 
@@ -110,12 +105,12 @@ for shared in Makefile rust-toolchain.toml .github/workflows/rust-check.yml \
   .github/workflows/jan-linter-and-test.yml .github/scripts/changed-areas.sh \
   .github/actions/changed-areas/action.yml; do
   expect "shared: $shared" "$shared" \
-    ts=true mlx=true rust=true cli=true jan_cli=true adk=true "$all_app" "$all_crates"
+    ts=true rust=true cli=true jan_cli=true adk=true "$all_app" "$all_crates"
 done
 
 # What a push, a dispatch or an unreadable file list gets.
 check '--all' "$(bash "$script" --all < /dev/null)" \
-  ts=true mlx=true rust=true cli=true jan_cli=true adk=true "$all_app" "$all_crates"
+  ts=true rust=true cli=true jan_cli=true adk=true "$all_app" "$all_crates"
 
 expect 'mixed PR unions its areas' "$(printf '%s\n' web-app/src/a.ts src-tauri/plugins/tauri-plugin-rag/src/lib.rs)" \
   ts=true rust=true cli=false 'crates=["plugins/tauri-plugin-rag"]'

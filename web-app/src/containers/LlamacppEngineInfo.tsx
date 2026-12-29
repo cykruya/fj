@@ -1,16 +1,16 @@
 import { useEffect, useState } from 'react'
-import { IconCpu, IconExternalLink } from '@tabler/icons-react'
+import { IconCpu } from '@tabler/icons-react'
 
 import { useServiceHub } from '@/hooks/useServiceHub'
+import { openHelp } from '@/lib/help'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import type { EngineVersionInfo } from '@/services/models/types'
 
-const UPSTREAM_REPO = 'https://github.com/ggml-org/llama.cpp'
 const SHORT_SHA = 8
 // The escape hatch for a regression in the bundled version: any llama.cpp
 // build, served by the user's own llama-server and added as a custom provider.
-const OTHER_VERSION_DOCS =
-  'https://jan.ai/docs/desktop/remote-models/custom-endpoint#use-a-different-llamacpp-version'
+const OTHER_VERSION_HELP =
+  'desktop/remote-models/custom-endpoint.html#use-a-different-llamacpp-version'
 
 function Fact({ label, value }: { label: string; value: string }) {
   return (
@@ -63,32 +63,19 @@ export function LlamacppEngineInfo() {
             {engine.version}
           </span>
         </div>
-        <a
-          // The changelog is on the versioned release; the b<N> build tag
-          // page carries only binaries.
-          href={`${UPSTREAM_REPO}/releases/tag/v${engine.version}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
-        >
-          <span>{t('providers:engineReleaseNotes')}</span>
-          <IconExternalLink size={14} />
-        </a>
       </div>
       <p className="mt-1.5 text-xs leading-normal text-muted-foreground">
         {t('providers:engineBundled')}
       </p>
       <p className="mt-1 text-xs leading-normal text-muted-foreground">
         {t('providers:engineOtherVersion')}{' '}
-        <a
-          href={OTHER_VERSION_DOCS}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-0.5 underline-offset-2 hover:text-foreground hover:underline"
+        <button
+          type="button"
+          onClick={() => openHelp(OTHER_VERSION_HELP)}
+          className="cursor-pointer underline-offset-2 hover:text-foreground hover:underline"
         >
           {t('providers:engineOtherVersionLink')}
-          <IconExternalLink size={12} />
-        </a>
+        </button>
       </p>
       <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-1">
         <Fact label={t('providers:engineBuild')} value={engine.tag} />

@@ -23,8 +23,6 @@ use crate::core::openai_schema::normalize_openai_tool_parameters_schema;
 use crate::core::server::converters::UpstreamConverter;
 #[cfg(not(feature = "cli"))]
 use crate::core::server::proxy::engine_upstream;
-#[cfg(not(feature = "cli"))]
-use crate::core::server::MlxBackendSession;
 use crate::core::{
     mcp::identity::{self, ToolRoute, ToolRoutes},
     mcp::models::McpSettings,
@@ -632,13 +630,12 @@ pub(crate) fn pick_provider_for_model(
 }
 
 /// Resolve `model_id` to an upstream URL + key chain. The desktop build also
-/// resolves local engines (MLX session, llama-server router); the `cli` build is
+/// resolves the local engine; the `cli` build is
 /// remote-only, so a model with no provider entry is unresolvable.
 pub(crate) async fn resolve_upstream_for_model(
     model_id: &str,
     provider_configs: Arc<Mutex<HashMap<String, ProviderConfig>>>,
     #[cfg(not(feature = "cli"))] llama_state: Arc<LlamacppState>,
-    #[cfg(not(feature = "cli"))] mlx_sessions: Arc<Mutex<HashMap<i32, MlxBackendSession>>>,
 ) -> Result<(String, Vec<String>), String> {
     upstream_for(
         model_id,
@@ -646,8 +643,6 @@ pub(crate) async fn resolve_upstream_for_model(
         Credentials::Fetch,
         #[cfg(not(feature = "cli"))]
         llama_state,
-        #[cfg(not(feature = "cli"))]
-        mlx_sessions,
     )
     .await
 }
@@ -665,7 +660,6 @@ pub(crate) async fn unservable_model(
     model_id: &str,
     provider_configs: Arc<Mutex<HashMap<String, ProviderConfig>>>,
     #[cfg(not(feature = "cli"))] llama_state: Arc<LlamacppState>,
-    #[cfg(not(feature = "cli"))] mlx_sessions: Arc<Mutex<HashMap<i32, MlxBackendSession>>>,
 ) -> Option<String> {
     upstream_for(
         model_id,
@@ -673,8 +667,6 @@ pub(crate) async fn unservable_model(
         Credentials::Skip,
         #[cfg(not(feature = "cli"))]
         llama_state,
-        #[cfg(not(feature = "cli"))]
-        mlx_sessions,
     )
     .await
     .err()
@@ -697,7 +689,6 @@ async fn upstream_for(
     provider_configs: Arc<Mutex<HashMap<String, ProviderConfig>>>,
     credentials: Credentials,
     #[cfg(not(feature = "cli"))] llama_state: Arc<LlamacppState>,
-    #[cfg(not(feature = "cli"))] mlx_sessions: Arc<Mutex<HashMap<i32, MlxBackendSession>>>,
 ) -> Result<(String, Vec<String>), String> {
     // Every desktop path resolves the credential, so the switch is only read by
     // the `cli` branch below.
@@ -719,7 +710,7 @@ async fn upstream_for(
             // A populated base_url means an HTTP upstream (cloud, or a local
             // engine whose live endpoint was registered at runtime). A local
             // engine loaded from persisted settings has none -- fall through to
-            // the MLX session / llama-server router resolution below.
+            // the engine resolution below.
             if let Some(api_url) = provider_cfg.base_url.clone().filter(|u| !u.is_empty()) {
                 // A registered account takes its OAuth access token (refreshed if
                 // needed) ahead of any stored API key. Account auth is a `cli`
@@ -766,16 +757,6 @@ async fn upstream_for(
 
     #[cfg(not(feature = "cli"))]
     {
-        let mlx_guard = mlx_sessions.lock().await;
-        if let Some(info) = mlx_guard.values().find(|s| s.info.model_id == model_id) {
-            let target_port = info.info.port;
-            return Ok((
-                format!("http://127.0.0.1:{target_port}/v1{destination_path}"),
-                vec![info.info.api_key.clone()],
-            ));
-        }
-        drop(mlx_guard);
-
         if let Some((url, key)) = engine_upstream(&llama_state, destination_path).await {
             return Ok((url, vec![key]));
         }
@@ -1479,7 +1460,7 @@ pub(crate) fn describe_request_error(err: &reqwest::Error) -> String {
 /// A thin delegate to [`super::genai_bridge`], which owns the wire format, SSE
 /// handling, provider field-name variance, and the retry policy. Every provider
 /// the agent talks to comes through here -- cloud, a Jan desktop API server, a
-/// local llama.cpp router, an MLX session -- so there is exactly one upstream
+/// local llama.cpp router -- so there is exactly one upstream
 /// implementation to reason about.
 ///
 /// `api_type` selects the `genai` adapter. It is `None` for every caller today:
@@ -3030,7 +3011,7 @@ mod tests {
     #[tokio::test]
     async fn shared_model_id_resolves_to_the_reachable_provider() {
         let mut configs = HashMap::new();
-        for local in ["llamacpp", "llamacpp-rs", "mlx", "engine-d", "engine-e"] {
+        for local in ["llamacpp", "llamacpp-rs", "engine-c", "engine-d", "engine-e"] {
             configs.insert(
                 local.to_string(),
                 ProviderConfig {

@@ -139,7 +139,6 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       ts: ${{ steps.areas.outputs.ts }}
-      mlx: ${{ steps.areas.outputs.mlx }}
       rust: ${{ steps.areas.outputs.rust }}
     steps:
       - uses: actions/checkout@v6.0.2
@@ -148,8 +147,7 @@ jobs:
       - id: areas
         uses: $/.github/actions/changed-areas
 
-  # Lint and vitest are platform-independent, so they run once, on Linux. The
-  # one exception is the mlx-extension suite, which the next job covers.
+  # Lint and vitest are platform-independent, so they run once, on Linux.
   test-ts:
     needs: changes
     if: needs.changes.outputs.ts == 'true'
@@ -172,33 +170,6 @@ jobs:
 
       - name: Linter and test
         run: make test-ts
-
-  # vitest.config.ts includes extensions/mlx-extension only on macOS: its
-  # plugin API resolves nowhere else.
-  test-mlx-extension:
-    needs: changes
-    if: needs.changes.outputs.mlx == 'true'
-    runs-on: 'macos-latest'
-    steps:
-      - name: Getting the repo
-        uses: actions/checkout@v6.0.2
-
-      - name: Installing node
-        uses: actions/setup-node@v4.4.0
-        with:
-          node-version: 20
-
-      - name: Config Yarn
-        run: |
-          corepack enable
-          corepack prepare yarn@4.5.3 --activate
-          yarn --version
-          yarn config set -H enableImmutableInstalls false
-
-      - name: Test the mlx extension
-        run: |
-          make install-and-build
-          yarn vitest run --project @janhq/mlx-extension
 
   # The Rust suites do depend on the platform (the shell sandbox, paths, the
   # Windows resource compiler), so they keep all three.
@@ -331,7 +302,7 @@ jobs:
   ci-ok:
     name: Linter & Test passed
     if: always()
-    needs: [changes, test-ts, test-mlx-extension, test-rust, extensions-smoke]
+    needs: [changes, test-ts, test-rust, extensions-smoke]
     runs-on: ubuntu-latest
     steps:
       - name: Fail on a failed or cancelled job

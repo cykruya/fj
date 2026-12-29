@@ -2,7 +2,6 @@ import { getHostBuiltins } from '@/lib/extensions/builtins'
 import { getExtensionHost } from '@/lib/extensions/host'
 import { applySafeMode } from '@/lib/extensions/installed-loader'
 import { loadWithCrashLoopGuard } from '@/lib/extensions/watchdog'
-import { bridgeModelValidationStarted } from '@/lib/modelValidationBridge'
 import { getServiceHub } from '@/hooks/useServiceHub'
 import { isPlatformAndroid, isPlatformIOS } from '@/lib/platform'
 import { APIs } from '@/lib/service'
@@ -61,7 +60,7 @@ export function ExtensionProvider({ children }: PropsWithChildren) {
     }
     // Installed extensions run in workers after the built-ins, where there
     // is an install pipeline (the desktop app). Not awaited: each may take
-    // up to its activation timeout, and llamacpp/mlx must not wait on that.
+    // up to its activation timeout, and llamacpp must not wait on that.
     // The guard turns safe mode on when earlier starts died before running
     // a grace period after loading, so one that takes the window down
     // cannot do it every start.
@@ -78,8 +77,8 @@ export function ExtensionProvider({ children }: PropsWithChildren) {
             console.error('Turning on safe mode failed:', e)
             toast.error(i18n.t('extensions:crashed.safeModeFailed'))
           },
-          // pagehide runs on a quit, a reload or an updater restart, not
-          // when the renderer crashes or the process is killed.
+          // pagehide runs on a quit or a reload, not when the renderer
+          // crashes or the process is killed.
           onCleanShutdown: (reset) =>
             window.addEventListener('pagehide', reset, { once: true }),
           load: () => getExtensionHost().loadInstalled(),
@@ -100,27 +99,11 @@ export function ExtensionProvider({ children }: PropsWithChildren) {
 
     setupExtensions().finally(() => clearTimeout(watchdog))
 
-    // Main window only, like the built-in that used to relay it: every window
-    // receives the backend event, and the toast belongs to the window that
-    // started the download. Per effect run so a StrictMode remount does not
-    // leave a second relay behind.
-    // A failed listen is logged here and settles to undefined, so the
-    // cleanup below has nothing to stop and no rejection goes unhandled.
-    const validationBridge = isMainWindow()
-      ? bridgeModelValidationStarted(getServiceHub().events()).catch(
-          (error: unknown) => {
-            console.error('Relaying model validation failed:', error)
-            return undefined
-          }
-        )
-      : undefined
-
     return () => {
       clearTimeout(watchdog)
       if (isMainWindow()) {
         getExtensionHost().deactivateAll()
       }
-      void validationBridge?.then((stop) => stop?.())
     }
   }, [setupExtensions])
 

@@ -12,7 +12,7 @@
   "stop": "Parar",
   "start": "Iniciar",
   "noModelFound": "Nenhum modelo encontrado",
-  "noModelFoundDesc": "Modelos disponíveis serão listados aqui. Se você ainda não tem modelos, visite o Hub para baixar.",
+  "noModelFoundDesc": "Modelos disponíveis serão listados aqui. Se você ainda não tem modelos, importe um arquivo GGUF com o botão acima.",
   "configuration": "Configuração",
   "apiEndpoint": "Endpoint da API",
   "testConnection": "Testar Conexão",
@@ -21,7 +21,6 @@
     "description": "Adicionar um novo modelo ao provedor {{provider}}.",
     "modelId": "ID do Modelo",
     "enterModelId": "Digite o ID do modelo",
-    "exploreModels": "Ver lista de modelos de {{provider}}",
     "addModel": "Adicionar Modelo",
     "modelExists": "Modelo já existe",
     "modelExistsDesc": "Por favor, escolha um ID de modelo diferente."

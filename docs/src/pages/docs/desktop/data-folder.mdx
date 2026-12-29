@@ -19,9 +19,8 @@ keywords:
   ]
 ---
 
-import { Tabs } from 'nextra/components'
-import { Callout, Steps } from 'nextra/components'
-import { Settings, FolderOpen } from 'lucide-react'
+import { Callout } from 'nextra/components'
+import { Settings } from 'lucide-react'
 
 
 # Jan Data Folder
@@ -30,26 +29,19 @@ Jan stores your data locally in JSON format. Your data is yours alone.
 ## Open Jan Data Folder
 
 Via Jan:
-1. Settings (<Settings width={16} height={16} style={{display:"inline"}}/>) > General > App Logs
-2. Click **Open Logs**
+1. Go to **Settings** (<Settings width={16} height={16} style={{display:"inline"}}/>) > **General**. **App Data** shows where the folder is
+2. Click **Show in File Explorer** next to **App Logs** to open the `logs` folder inside it
 
 ![Open Jan Data Folder](./_assets/server-troubleshooting.png)
 
 Via Terminal:
 
 ```bash
-# Windows
-cd %APPDATA%/Jan/data
-
-# Mac
-cd ~/Library/Application\ Support/Jan/data
-
-# Linux (default — resolves via XDG_DATA_HOME)
-cd ~/.local/share/Jan/data
+cd %APPDATA%\Jan\data
 ```
 
 <Callout type="info">
-The data folder location can be customised from **Settings > General > Jan Data Folder**. Once changed, the path above no longer applies — check the Settings page for the active location.
+The data folder location can be customised with **Change Location** under **Settings > General > App Data**. Once changed, the path above no longer applies — check the Settings page for the active location.
 </Callout>
 
 ## Directory Structure
@@ -61,9 +53,7 @@ Inside the data folder you will typically find:
   /memory/
   /skills/
   /subagents/
-  /sessions/<session_id>/
   /threads/<thread_id>/
-/cowork-exports/
 /assistants/
   /jan/
     assistant.json
@@ -78,11 +68,6 @@ Inside the data folder you will typically find:
 /llamacpp/
   router.preset.ini
   /models/
-    <org>/<repo>/
-      model.yml
-      model.gguf
-/mlx/
-  /models/
     <model_id>/
       model.yml
 /threads/
@@ -92,18 +77,10 @@ Inside the data folder you will typically find:
 ```
 
 ### `agent-workspace/`
-The agent workspace, shared by the [Cowork](/docs/desktop/cowork) surface
-(`nightly` channel only) and the [Jan Agent](/docs/agent). Memories (`memory/`),
+The agent workspace, shared by Jan and the [Jan Agent](/docs/agent). Memories (`memory/`),
 skills (`skills/`), and saved subagent definitions (`subagents/`) live here
-permanently. Each Cowork task and each chat thread that uses agent tools gets
-a sandbox under `threads/<thread_id>/` - the agent can only write inside its
-own sandbox. `sessions/<session_id>/` holds the sandboxes of Cowork sessions
-from earlier nightly builds; they are kept as a backup after being copied into
-`threads/` (see [Sessions from Earlier Versions](/docs/desktop/cowork#sessions-from-earlier-versions)).
-
-### `cowork-exports/`
-Created when you **Export** a Cowork task that could not be imported. Each file
-is the task's full conversation as JSON.
+permanently. Each chat thread that uses agent tools gets a sandbox under
+`threads/<thread_id>/` - the agent can only write inside its own sandbox.
 
 ### `assistants/`
 Where AI personalities live. The default one (`/assistants/jan/`):
@@ -182,11 +159,11 @@ Debugging headquarters (`/logs/app.log`):
 - **[SERVER]**: API drama
 - **[SPECS]**: Hardware confessions
 
-### `llamacpp/models/` and `mlx/models/`
-Installed models, organised per engine. Each model has its own `model.yml`:
+### `llamacpp/models/`
+Imported models. Each one has its own `model.yml` that says where the model file is:
 
 ```yaml
-model_path: llamacpp/models/janhq/Jan-v3-4B-base-instruct-gguf/Jan-v3-4b-base-instruct-Q4_K_XL.gguf
+model_path: D:\Models\Jan-v3-4b-base-instruct-Q4_K_XL.gguf
 name: Jan-v3-4B-base-instruct-gguf
 size_bytes: 2999182272
 embedding: false
@@ -255,5 +232,4 @@ Chat archive. Each thread (`/threads/jan_unixstamp/`) contains:
 
 
 ## Delete Jan Data
-Uninstall guides: [Mac](/docs/desktop/install/mac#step-2-clean-up-data-optional),
-[Windows](/docs/desktop/install/windows#step-2-handle-jan-data), or [Linux](docs/desktop/install/linux#uninstall-jan).
+See [Uninstall Jan](/docs/desktop/install/windows#uninstall-jan).

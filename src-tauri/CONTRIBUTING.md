@@ -7,7 +7,6 @@ Rust backend that handles native system integration, file operations, and proces
 ## Key Modules
 
 - **`/src/core/app`** - App state and commands
-- **`/src/core/downloads`** - Model download management  
 - **`/src/core/filesystem`** - File system operations
 - **`/src/core/mcp`** - Model Context Protocol
 - **`/src/core/server`** - Local API server
@@ -106,7 +105,7 @@ async fn my_command() -> Result<String, String> {
 
 ## Platform-Specific Notes
 
-**Windows**: Requires Visual Studio Build Tools
+**Windows**: Requires Visual Studio 2019 Build Tools (`scripts/windows/install-build-tools.ps1`)
 **macOS**: Needs Xcode command line tools  
 **Linux**: May need additional system packages
 

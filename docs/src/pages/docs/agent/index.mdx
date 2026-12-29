@@ -17,7 +17,6 @@ keywords:
 ---
 
 import { Callout, Tabs } from 'nextra/components'
-import { Link } from 'nextra-theme-docs'
 import { DocCard, DocCards } from '@/components/DocCard'
 import { Rocket, Terminal, Wrench, Settings, Users, SquareTerminal } from 'lucide-react'
 
@@ -27,8 +26,7 @@ Jan Agent is an AI agent that lives in your terminal. You give it a task in plai
 reads files, edits them, runs commands, and searches the web until the work is done - asking for
 your approval before anything touches your machine.
 
-It uses the providers you have already configured in Jan Desktop, so if you're a Jan user there is
-nothing new to sign up for.
+It uses the providers you have already configured in Jan Desktop.
 
 ```bash
 jan
@@ -45,7 +43,7 @@ let it work.
 | | Jan Desktop | Jan Agent |
 | --- | --- | --- |
 | Interface | Desktop app | Terminal, interactive or headless |
-| Where models run | Locally via llama.cpp or MLX, or a cloud provider | Cloud providers, or any OpenAI-compatible endpoint |
+| Where models run | Locally via llama.cpp, or a cloud provider | Cloud providers, or any OpenAI-compatible endpoint |
 | Works on | Conversations, projects, and files you attach | A project folder on disk |
 | Files and shell | Through MCP servers you add | Built in - read, write, edit, and run commands, each gated by approval |
 | MCP servers | Yes | Yes, the same ones |
@@ -59,27 +57,24 @@ are all shared, so anything you set up in one is already there in the other.
 
 ## Install
 
-<Callout type="warning">
-Jan Agent is a preview. The installer on `dev` pulls from the `agent-nightly` channel - expect
-nightly-quality builds.
-</Callout>
+The `jan` program is separate from Jan Desktop and is not part of its installer. Build it from the Jan source code,
+which needs [Rust](https://rustup.rs):
 
-<Tabs items={['macOS / Linux', 'Windows']}>
+<Tabs items={['Windows', 'macOS / Linux']}>
   <Tabs.Tab>
-```bash
-curl -fsSL https://delta.jan.ai/jan-cli/install-jan-agent.sh | bash
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\install-jan-agent.ps1 -Source -AddToPath
 ```
+
+Installs to `%USERPROFILE%\.local\bin` and adds that directory to your user `PATH`. Open a new terminal afterwards.
   </Tabs.Tab>
   <Tabs.Tab>
-```powershell
-irm https://delta.jan.ai/jan-cli/install-jan-agent.ps1 | iex
+```bash
+scripts/install-jan-agent.sh --source
 ```
 
-Installs to `%USERPROFILE%\.local\bin`. To also add it to your user `PATH`:
-
-```powershell
-& ([scriptblock]::Create((irm https://delta.jan.ai/jan-cli/install-jan-agent.ps1))) -AddToPath
-```
+Installs to `~/.local/bin` by default. Override it with `JAN_INSTALL_DIR=/usr/local/bin`, and make
+sure the directory is on your `PATH`.
   </Tabs.Tab>
 </Tabs>
 
@@ -90,13 +85,13 @@ jan --version
 ```
 
 The [Quickstart](/docs/agent/quickstart) covers connecting a provider and finishing a first task.
-Looking for the desktop app instead? <Link href="https://jan.ai/download" target="_blank" rel="noopener noreferrer">Download Jan Desktop</Link>.
+Looking for the desktop app instead? See its [Quickstart](/docs/desktop/quickstart).
 
 ## What it can do
 
 - **Read and change a project** - open files, make targeted edits, create new ones.
 - **Run commands** - build, test, grep, and read the output to decide what to do next.
-- **Search the web** - look things up mid-task when the answer isn't in your project.
+- **Search the web** - look things up mid-task when the answer isn't in your project, once you have [chosen a search site](/docs/agent/web).
 - **Use your MCP servers** - every connector configured in Jan Desktop is available here too.
 - **Follow your project's skills** - reusable procedures it loads when a task calls for them.
 - **Remember across sessions** - durable facts about the project, kept as files you can review.

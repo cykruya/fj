@@ -26,27 +26,6 @@ Jan-Nano-128k represents a notable advancement in compact language models for di
 success of Jan-Nano-32k, this enhanced version features a native 128k context window that enables deeper, more comprehensive
 research capabilities without the performance degradation typically associated with context extension methods.
 
-You can have a look at all of our models, and download them from the HuggingFace [Menlo Models page](https://huggingface.co/Menlo).
-
-<a
-  href="jan://models/huggingface/Menlo/Jan-nano-128k-gguf"
-  style={{
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '8px',
-    padding: '10px 20px',
-    backgroundColor: '#000',
-    color: '#fff',
-    borderRadius: '8px',
-    fontWeight: '600',
-    fontSize: '15px',
-    textDecoration: 'none',
-    marginTop: '8px',
-  }}
->
-  Open in Jan
-</a>
-
 **Key Improvements:**
 
 - 🔍 Deeper Research: Extended context allows for processing entire research papers, lengthy documents, and complex multi-turn conversations
@@ -103,18 +82,11 @@ Jan-Nano-128k has been rigorously evaluated on the SimpleQA benchmark using our 
 
 ## 🖥️ How to Run Locally
 
-### Demo
-
-<video width="100%" controls>
-  <source src="https://catalog.jan.ai/docs/jan-nano-demo.mp4" type="video/mp4" />
-  Your browser does not support the video tag.
-</video>
-
 ### Quick Start Guide
 
-1. **Download Jan**
-2. **Download Jan-Nano-128k**
-3. **Enable MCP**, the serper or the exa MCPs work very well with Jan-Nano-128k
+1. **Get a GGUF file** of Jan-Nano-128k from [Hugging Face](https://huggingface.co/Menlo/Jan-nano-128k-gguf)
+2. **Import it** in **Settings** > **Model Providers** > **Llama.cpp**. See [Models](/docs/desktop/manage-models#import-a-model)
+3. **Set up [Web Search](/docs/desktop/web-search)**, or connect a search [MCP server](/docs/desktop/integrations/mcp-servers) such as Serper
 4. **Start researching**
 
 ### Usage

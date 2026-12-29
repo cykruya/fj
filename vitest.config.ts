@@ -16,15 +16,10 @@ export default defineConfig({
 
       // Extensions - each ships its own vitest config
       './extensions/assistant-extension',
-      './extensions/download-extension',
       './extensions/llamacpp-extension',
-      // mlx depends on @janhq/tauri-plugin-mlx-api, which only resolves on
-      // macOS; skip its project elsewhere to avoid a resolve failure.
-      ...(process.platform === 'darwin' ? ['./extensions/mlx-extension'] : []),
       './extensions/rag-extension',
       './extensions/vector-db-extension',
-      // Repo-wide guards over every extension. Inline rather than inside one
-      // extension so it runs on every OS, including where mlx is skipped.
+      // Repo-wide guards over every extension.
       {
         test: {
           name: '@janhq/extensions',

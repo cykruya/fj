@@ -3,7 +3,6 @@
   "hardware": "Phần cứng",
   "mcp-servers": "Máy chủ MCP",
   "local_api_server": "Máy chủ API cục bộ",
-  "https_proxy": "Proxy HTTPS",
   "extensions": "Tiện ích mở rộng",
   "attachments": "Tệp đính kèm",
   "experimental": "Thử nghiệm",
@@ -16,16 +15,13 @@
   "hiddenProviders": "{{count}} disabled",
   "interface": "Giao diện",
   "appearance": "Giao diện",
-  "privacy": "Quyền riêng tư",
   "keyboardShortcuts": "Phím tắt",
   "newChat": "Trò chuyện Mới",
   "newAgentChat": "Trò chuyện Agent Mới",
   "chats": "Trò chuyện",
   "favorites": "Yêu thích",
   "recents": "Gần đây",
-  "hub": "Hub",
   "helpSupport": "Trợ giúp & Hỗ trợ",
-  "helpUsImproveJan": "Giúp chúng tôi cải thiện Jan",
   "unstarAll": "Bỏ gắn dấu sao tất cả",
   "unstar": "Bỏ gắn dấu sao",
   "deleteAll": "Xóa tất cả",
@@ -58,7 +54,6 @@
   "next": "Tiếp theo",
   "finish": "Hoàn thành",
   "skip": "Bỏ qua",
-  "allow": "Cho phép",
   "deny": "Từ chối",
   "start": "Bắt đầu",
   "stop": "Dừng",
@@ -76,7 +71,6 @@
   "noThreadsYet": "Chưa có chủ đề nào",
   "noThreadsYetDesc": "Bắt đầu một cuộc trò chuyện mới để xem lịch sử chủ đề của bạn ở đây.",
   "downloads": "Tải xuống",
-  "downloading": "Đang tải xuống",
   "uploadingAttachments": "Đang tải lên tệp đính kèm…",
   "cancelDownload": "Hủy tải xuống",
   "downloadCancelled": "Đã hủy tải xuống",
@@ -338,38 +332,6 @@
     "editMessage": {
       "title": "Chỉnh sửa tin nhắn",
       "description": "Tin nhắn đã được chỉnh sửa thành công. Vui lòng đợi mô hình phản hồi."
-    },
-    "appUpdateDownloaded": {
-      "title": "Đã tải xuống bản cập nhật ứng dụng",
-      "description": "Bản cập nhật ứng dụng đã được tải xuống thành công."
-    },
-    "appUpdateDownloadFailed": {
-      "title": "Tải xuống bản cập nhật ứng dụng thất bại",
-      "description": "Không thể tải xuống bản cập nhật ứng dụng. Vui lòng thử lại."
-    },
-    "downloadComplete": {
-      "title": "Tải xuống hoàn tất",
-      "description": "{{item}} đã được tải xuống"
-    },
-    "downloadCancelled": {
-      "title": "Đã hủy tải xuống",
-      "description": "Quá trình tải xuống đã bị hủy"
-    },
-    "downloadFailed": {
-      "title": "Tải xuống thất bại",
-      "description": "Tải xuống {{item}} thất bại"
-    },
-    "modelValidationStarted": {
-      "title": "Đang xác thực mô hình",
-      "description": "Đã tải xuống mô hình \"{{modelId}}\" thành công. Đang xác minh tính toàn vẹn..."
-    },
-    "modelValidationFailed": {
-      "title": "Xác thực mô hình thất bại",
-      "description": "Mô hình đã tải xuống \"{{modelId}}\" không vượt qua kiểm tra tính toàn vẹn và đã bị xóa. Tệp có thể bị hỏng hoặc bị giả mạo."
-    },
-    "downloadAndVerificationComplete": {
-      "title": "Tải xuống hoàn tất",
-      "description": "Mô hình \"{{item}}\" đã được tải xuống và xác minh thành công"
     },
     "projectCreated": {
       "title": "Dự án đã được tạo",

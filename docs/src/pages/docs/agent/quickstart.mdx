@@ -26,33 +26,26 @@ for one model provider.
 
 <Steps>
 
-### Install Nightly
+### Install
 
-<Callout type="warning">
-Jan Agent is a preview. The installer on `dev` pulls from the `agent-nightly` channel - expect
-nightly-quality builds.
-</Callout>
+The `jan` program is separate from Jan Desktop and is not part of its installer. Build it from the Jan source code,
+which needs [Rust](https://rustup.rs):
 
-<Tabs items={['macOS / Linux', 'Windows']}>
+<Tabs items={['Windows', 'macOS / Linux']}>
+  <Tabs.Tab>
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\install-jan-agent.ps1 -Source -AddToPath
+```
+
+Installs to `%USERPROFILE%\.local\bin` and adds that directory to your user `PATH`. Open a new terminal afterwards.
+  </Tabs.Tab>
   <Tabs.Tab>
 ```bash
-curl -fsSL https://delta.jan.ai/jan-cli/install-jan-agent.sh | bash
+scripts/install-jan-agent.sh --source
 ```
 
 Installs to `~/.local/bin` by default. Override it with `JAN_INSTALL_DIR=/usr/local/bin`, and make
 sure the directory is on your `PATH`.
-  </Tabs.Tab>
-  <Tabs.Tab>
-```powershell
-irm https://delta.jan.ai/jan-cli/install-jan-agent.ps1 | iex
-```
-
-Installs to `%USERPROFILE%\.local\bin`, which isn't on your `PATH` by default. To install and add
-it to your user `PATH` in one go, then open a new terminal:
-
-```powershell
-& ([scriptblock]::Create((irm https://delta.jan.ai/jan-cli/install-jan-agent.ps1))) -AddToPath
-```
   </Tabs.Tab>
 </Tabs>
 
@@ -63,9 +56,7 @@ jan --version
 ```
 
 <Callout type="info">
-Already have the Jan repo checked out? `scripts/install-jan-agent.sh --source` builds from your
-checkout instead of downloading. Source builds don't self-update, because the update channel is
-stamped in by CI.
+`jan.exe` is a single file. To use it on another computer, copy it there and add its directory to the `PATH`.
 </Callout>
 
 ### Connect a provider
@@ -194,9 +185,9 @@ jan --task "fix the failing test in tests/auth"
 
 ## Troubleshooting
 
-**`jan: command not found`** - the install directory isn't on your `PATH`. The installer prints a
-note when it detects this. Add `~/.local/bin` to your shell profile. On Windows, re-run the installer
-with `-AddToPath` (see [Install Nightly](#install-nightly)) and open a new terminal. If the installer warns that
+**`jan: command not found`** - the install directory isn't on your `PATH`. The install script prints a
+note when it detects this. Add `~/.local/bin` to your shell profile. On Windows, re-run the script
+with `-AddToPath` (see [Install](#install)) and open a new terminal. If the script warns that
 another `jan` comes first on your `PATH`, remove the entry it names.
 
 **"no providers configured"** - run `jan config set --provider <id> --api-key <key>`, or `jan login`

@@ -3,7 +3,6 @@
   "hardware": "Sprzęt",
   "mcp-servers": "Serwery MCP",
   "local_api_server": "Lokalny Serwer API",
-  "https_proxy": "Pośrednik HTTPS",
   "extensions": "Rozszerzenia",
   "attachments": "Załączniki",
   "experimental": "Eksperymentalne",
@@ -16,16 +15,13 @@
   "hiddenProviders": "{{count}} disabled",
   "interface": "Wygląd",
   "appearance": "Wygląd",
-  "privacy": "Prywatność",
   "keyboardShortcuts": "Skróty",
   "newChat": "Nowy Czat",
   "newAgentChat": "Nowy Czat Agenta",
   "chats": "Czaty",
   "favorites": "Ulubione",
   "recents": "Ostatnie",
-  "hub": "Centrum Modeli",
   "helpSupport": "Pomoc i Obsługa",
-  "helpUsImproveJan": "Pomóż nam ulepszyć Jan",
   "unstarAll": "Usuń Wszystkim Gwiazdkę",
   "unstar": "Usuń Gwiazdkę",
   "deleteAll": "Usuń Wszystko",
@@ -58,7 +54,6 @@
   "next": "Dalej",
   "finish": "Zakończ",
   "skip": "Pomiń",
-  "allow": "Pozwól",
   "deny": "Odmów",
   "start": "Uruchom",
   "stop": "Zatrzymaj",
@@ -76,7 +71,6 @@
   "noThreadsYet": "Brak wątków",
   "noThreadsYetDesc": "Rozpocznij nową rozmowę aby zobaczyć tutaj historię wątków.",
   "downloads": "Pobrane",
-  "downloading": "Pobieranie",
   "uploadingAttachments": "Przesyłanie załączników…",
   "cancelDownload": "Anuluj Pobieranie",
   "downloadCancelled": "Pobieranie anulowane",
@@ -332,38 +326,6 @@
     "editMessage": {
       "title": "Edytuj Wiadomość",
       "description": "Pomyślnie edytowano wiadomość. Proszę poczekać na odpowiedź modelu."
-    },
-    "appUpdateDownloaded": {
-      "title": "Aktualizacja Aplikacji Pobrana",
-      "description": "Pomyślnie pobrano aktualizację aplikacji."
-    },
-    "appUpdateDownloadFailed": {
-      "title": "Błąd Pobierania Aktualizacji Aplikacji",
-      "description": "Nie udało się pobrać aktualizacji aplikacji. Proszę spróbować później."
-    },
-    "downloadComplete": {
-      "title": "Ukończono Pobieranie",
-      "description": "Model {{modelId}} został pobrany."
-    },
-    "downloadCancelled": {
-      "title": "Anulowano Pobieranie",
-      "description": "Pobieranie zostało anulowane."
-    },
-    "downloadFailed": {
-      "title": "Błąd Pobierania",
-      "description": "Błąd pobierania {{item}}"
-    },
-    "modelValidationStarted": {
-      "title": "Weryfikacja Modelu",
-      "description": "Pomyślnie pobrano model \"{{modelId}}\". Weryfikowanie integralności..."
-    },
-    "modelValidationFailed": {
-      "title": "Błąd Weryfikacji Modelu",
-      "description": "Pobrany model \"{{modelId}}\" nie przeszedł weryfikacji integralności i został usunięty. Plik może być uszkodzony lub zmodyfikowany."
-    },
-    "downloadAndVerificationComplete": {
-      "title": "Pobieranie Ukończone",
-      "description": "Model \"{{item}}\" został pobrany i pomyślnie zweryfikowany"
     },
     "projectCreated": {
       "title": "Projekt Utworzony",

@@ -35,7 +35,6 @@ import { useAssistant } from '@/hooks/useAssistant'
 import { useThreads } from '@/hooks/useThreads'
 import { useModelProvider } from '@/hooks/useModelProvider'
 import { paramsSettings, type ParamDef } from '@/lib/predefinedParams'
-import { isPredefinedRemoteProvider } from '@/lib/providerCaps'
 import { cn } from '@/lib/utils'
 import { toast } from 'sonner'
 
@@ -213,8 +212,6 @@ export function SamplerPopover({
     }
     writeParams(() => next)
   }
-
-  if (isPredefinedRemoteProvider(providerId)) return null
 
   const triggerLabel = assistantsLoading
     ? 'Loading assistant…'

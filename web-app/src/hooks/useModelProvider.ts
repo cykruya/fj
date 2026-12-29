@@ -4,7 +4,7 @@ import { localStorageKey } from '@/constants/localStorage'
 import { getServiceHub } from '@/hooks/useServiceHub'
 import { backendStorage } from '@/lib/backendStorage'
 import { modelSettings } from '@/lib/predefined'
-import { predefinedProviders } from '@/constants/providers'
+import { baseUrlSetting } from '@/constants/providers'
 import { isLocalProvider } from '@/lib/utils'
 import { API_KEY_FALLBACKS_SETTING_KEY } from '@/lib/provider-api-keys'
 
@@ -28,6 +28,21 @@ export function stripProviderSecrets(provider: ModelProvider): ModelProvider {
   }
 }
 
+/** Ids and titles of the online providers that were built in before v24. */
+const FORMERLY_BUILTIN: Record<string, string> = {
+  openai: 'OpenAI',
+  azure: 'Azure OpenAI',
+  anthropic: 'Anthropic',
+  openrouter: 'OpenRouter',
+  mistral: 'Mistral',
+  groq: 'Groq',
+  xai: 'xAI',
+  gemini: 'Gemini',
+  minimax: 'MiniMax',
+  huggingface: 'Hugging Face',
+  nvidia: 'NVIDIA NIM',
+}
+
 type ModelProviderState = {
   providers: ModelProvider[]
   selectedProvider: string
@@ -44,7 +59,6 @@ type ModelProviderState = {
   addProvider: (provider: ModelProvider) => void
   deleteProvider: (providerName: string) => void
   deleteModel: (modelId: string) => void
-  addDeletedModels: (modelIds: string[]) => void
 }
 
 export const useModelProvider = create<ModelProviderState>()(
@@ -63,13 +77,7 @@ export const useModelProvider = create<ModelProviderState>()(
       },
       setProviders: (providers) =>
         set((state) => {
-          // MLX is Apple-Silicon only; drop it on every other platform so it
-          // can't be reactivated, queried, or shown anywhere in the UI.
-          providers = IS_MACOS
-            ? providers
-            : providers.filter((e) => e.provider !== 'mlx')
           const existingProviders = state.providers
-            .filter((e) => IS_MACOS || e.provider !== 'mlx')
             // Filter out legacy llama.cpp provider for migration
             // Can remove after a couple of releases
             .filter((e) => e.provider !== 'llama.cpp')
@@ -99,10 +107,10 @@ export const useModelProvider = create<ModelProviderState>()(
             ? state.deletedModels
             : []
 
-          // For local providers (llamacpp, mlx) the engine's list() is the
+          // For the local engine, list() is the
           // source of truth: a model only appears here if it is on disk. If
           // an id was previously soft-deleted but reappears in a fresh local
-          // listing, the user has re-downloaded/re-imported it and the
+          // listing, the user has re-imported it and the
           // tombstone must be cleared — otherwise the merge below filters it
           // out forever.
           const locallyPresentIds = new Set<string>()
@@ -308,18 +316,6 @@ export const useModelProvider = create<ModelProviderState>()(
             }),
             deletedModels: [...currentDeletedModels, modelId],
           }
-        })
-      },
-      addDeletedModels: (modelIds: string[]) => {
-        if (modelIds.length === 0) return
-        set((state) => {
-          const current = Array.isArray(state.deletedModels)
-            ? state.deletedModels
-            : []
-          const next = new Set(current)
-          modelIds.forEach((id) => next.add(id))
-          if (next.size === current.length) return state
-          return { deletedModels: Array.from(next) }
         })
       },
       addProvider: (provider: ModelProvider) => {
@@ -661,25 +657,6 @@ export const useModelProvider = create<ModelProviderState>()(
           })
         }
 
-        if (version <= 13 && state?.providers) {
-          // Predefined providers no longer carry a user-editable base-url
-          // setting. Force their base_url back to the canonical constant and
-          // strip any leftover base-url entry from persisted settings[].
-          const canonicalByName = new Map(
-            predefinedProviders.map((p) => [p.provider, p.base_url])
-          )
-          state.providers.forEach((provider) => {
-            const canonical = canonicalByName.get(provider.provider)
-            if (!canonical) return
-            provider.base_url = canonical
-            if (provider.settings) {
-              provider.settings = provider.settings.filter(
-                (s) => s.key !== 'base-url'
-              )
-            }
-          })
-        }
-
         if (version <= 12 && state?.providers) {
           // Reset ctx_len from the prior 8192 default to '' so llama.cpp picks
           // (auto-fit when enabled, model default otherwise). Preserve any
@@ -884,9 +861,29 @@ export const useModelProvider = create<ModelProviderState>()(
           })
         }
 
+        if (version <= 23 && state?.providers) {
+          // Online providers used to be built in. What is left of them becomes
+          // custom providers; DataProvider then drops those without a key.
+          state.providers = state.providers.filter(
+            ({ provider }) => provider !== 'mlx' && provider !== 'jan'
+          )
+          state.providers.forEach((provider) => {
+            const title = FORMERLY_BUILTIN[provider.provider]
+            if (!title) return
+            provider.display_name = title
+            provider.was_builtin = true
+            delete (provider as { explore_models_url?: string })
+              .explore_models_url
+            provider.settings = [
+              ...(provider.settings ?? []).filter((s) => s.key !== 'base-url'),
+              baseUrlSetting(provider.base_url ?? ''),
+            ]
+          })
+        }
+
         return state
       },
-      version: 23,
+      version: 24,
     }
   )
 )

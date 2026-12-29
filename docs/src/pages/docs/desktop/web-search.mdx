@@ -1,19 +1,22 @@
 ---
 title: Web Search
-description: Let models search and read the web using Jan's built-in web_search and web_fetch tools
+description: Let models search and read the web through the search site you configure.
 keywords:
   [
     Jan,
-    Jan AI,
     web search,
     web_search,
     web_fetch,
+    search site,
     Exa,
     Tavily,
     SearXNG,
     You.com,
+    YaCy,
+    DuckDuckGo,
+    Bing,
+    Yandex,
     tool use,
-    online search,
   ]
 ---
 
@@ -21,75 +24,141 @@ import { Callout } from 'nextra/components'
 
 # Web Search
 
-Jan has **built-in web search**. When enabled, Jan advertises two tools - `web_search` and
-`web_fetch` - to any model that supports tool use, so the model can look up current information and
-read web pages on its own. It works out of the box with **no API key** and **no MCP server** required.
-
-<Callout type="info">
-Web Search is **on by default**. The default provider (Exa) uses a free, keyless endpoint, so you can
-start asking about current events right away - no setup needed.
-</Callout>
-
-You can toggle web search for a chat from the input toolbar - the globe icon shows **Web Search (Active)** when it's on.
-
-![Web Search toggle in the chat input](./_assets/web-search-toggle.png)
-
-## The two tools
+Jan gives models two tools for looking things up online:
 
 | Tool | What it does |
 |------|--------------|
-| **`web_search`** | Searches the web and returns a ranked list of results (title, URL, snippet, and optional publish date). |
-| **`web_fetch`** | Fetches a web page by URL and returns its readable text content, along with the source URL and title. |
+| **`web_search`** | Sends a query to the search site you configured and returns a ranked list of results (title, URL, snippet, and optional publish date). |
+| **`web_fetch`** | Fetches a web page by URL straight from its own server and returns its readable text, along with the source URL and title. |
 
-A typical flow is `web_search` to find sources, then `web_fetch` to read a specific result in full.
-`web_search` takes a `query` and an optional `count` (default 5, max 20); `web_fetch` takes an
-http(s) `url`. Fetched content is length-bounded so it doesn't flood the model's context: a page is
-cut to a fraction of the model's context window, and never past **Max tool output characters** in
-**Settings > MCP Servers** (40,000 by default). With that setting at `0` only the fetch's own
-40,000-character bound applies. A page that was cut ends with `[content truncated]`.
+No search site is set after installation, so nothing is sent anywhere until you choose one in
+**Settings > Web Search**. A site can be a public service, or a server in your own network that needs no
+internet connection.
 
-## Requirements
+## Set it up
 
-Web search only works with a model that supports **tool use**. The tools are advertised only to
-tools-capable models, so pick a model that shows the **tools** capability in the model picker (most
-local tool-calling models and the major cloud models qualify). If your model can't call tools, the
-web tools won't be available.
+1. Open **Settings > Web Search**
+2. Click **Fill in from a preset** and choose a site, or enter your own under **Search site** and **Response format**
+3. Complete the fields that the preset leaves to you, such as the API key or the address of your server
+4. Enter some words under **Test** and click **Search**. The results show whether every field is right
+5. Turn on **Enable Web Search**
 
-## Configure it
+You can then toggle web search from the input toolbar of a chat. The globe icon shows
+**Web Search (Active)** when it's on. If no site is set yet, the icon opens the settings page instead.
 
-Open **Settings > Web Search**.
-
-![Web Search settings](./_assets/web-search-settings.png)
-
-### Enable Web Search
-
-Toggles whether the `web_search` and `web_fetch` tools are advertised to models that support tool
-use. On by default. Works with no API key.
-
-### Search Provider
-
-Choose the backend that answers `web_search` and `web_fetch`. Four providers are available:
-
-| Provider | API key | Notes |
-|----------|---------|-------|
-| **Exa** (default) | Optional | Uses a free, keyless endpoint out of the box. Add a key for higher rate limits and structured results. |
-| **Tavily** | Required | Needs a [Tavily](https://tavily.com) API key to return results. |
-| **SearXNG** | Optional | Self-hosted. Point Jan at your own [SearXNG](https://searxng.org) instance URL (with the JSON API enabled). |
-| **You.com** | Optional | Keyless search and `web_fetch` work out of the box and share a daily request cap. Keyless `web_fetch` returns extracted page content, and falls back to the page's raw HTML once the cap is reached. A [You.com](https://you.com/platform) API key lifts the cap and adds PDF extraction. |
-
-### Exa API Key (optional)
-
-With Exa selected, an API key is **optional** - leave it empty to use the free keyless endpoint.
-Providing an [Exa](https://exa.ai) API key gives you higher rate limits and structured results.
+![Web Search toggle in the chat input](./_assets/web-search-toggle.png)
 
 <Callout type="info">
-For **Tavily**, an API key is required. For **SearXNG**, you provide your instance's base URL instead
-of a key. The settings panel shows the right field for whichever provider you pick.
+Web search only works with a model that supports **tool use**. For a local model, turn on **Tools** in the model's
+capabilities (the pencil icon next to it in **Settings > Model Providers > Llama.cpp**).
 </Callout>
 
-## How it relates to MCP search
+## Presets
 
-This built-in web search is **native** - it does not use the [Model Context Protocol](/docs/desktop/mcp).
-Earlier versions of Jan relied on an Exa (or Serper) MCP server for web search; that's no longer
-necessary. You can still connect an MCP-based search server if you want a specific provider or extra
-control, but for most users the built-in Web Search is all you need.
+A preset only copies ready-made values into the form. You can change every one of them afterwards.
+
+| Preset | What you have to add | Notes |
+|--------|----------------------|-------|
+| **Exa** | - | Public service, works without a key within a usage limit |
+| **Exa (API key)** | API key | Key from [exa.ai](https://exa.ai) |
+| **Tavily** | API key | Key from [tavily.com](https://tavily.com) |
+| **SearXNG** | Server address | Your own [SearXNG](https://docs.searxng.org) server. Its `settings.yml` must list `json` under `search: formats:` |
+| **You.com** | - | Public service, works without a key within a daily limit |
+| **You.com (API key)** | API key | Key from [you.com/platform](https://you.com/platform) |
+| **YaCy** | Server address | Your own [YaCy](https://yacy.net) server. Change `resource=global` to `resource=local` to search only its own index, for example that of an intranet |
+| **DuckDuckGo** | - | Reads the search page itself, so it can stop working when the page changes |
+| **Bing** | - | Reads the RSS version of the search page |
+| **Yandex** | API key and folder ID | Yandex Search API. Replace `YOUR_FOLDER_ID` in the request body with the ID of your cloud folder |
+
+## Enter your own site
+
+Any site that answers a request with JSON, XML, or a web page can be used.
+
+### Search site
+
+| Field | What to enter |
+|-------|---------------|
+| **Name** | A name for you to recognize the site by. It is never sent |
+| **URL** | The address a search is sent to |
+| **Method** | `GET` or `POST` |
+| **Headers** | One per line, written as `Name: value` |
+| **Request body** | Only for `POST`. Sent as JSON unless a `Content-Type` header says otherwise |
+| **API key** | Only sent where `{api_key}` is written. Stored in the system keyring |
+
+The URL, the headers and the body can contain three placeholders:
+
+| Placeholder | Replaced with |
+|-------------|---------------|
+| `{query}` | The search words. It must be used at least once |
+| `{count}` | The number of results wanted (5 unless the model asks for another number, 20 at most) |
+| `{api_key}` | The API key |
+
+The values are escaped for the place they are put in, so write `{"q": "{query}"}` in a JSON body and `?q={query}`
+in a URL.
+
+### Response format
+
+Choose the **Format** of the answer, then say where the results are in it. **Result list** and **Link** are required.
+
+| Field | What it points to |
+|-------|-------------------|
+| **Result list** | The list of results |
+| **Title** | The title, inside one result |
+| **Link** | The address of the page, inside one result |
+| **Summary** | A short text about the page, inside one result |
+| **Date** | The publish date, inside one result |
+
+How a place is written depends on the format:
+
+- **JSON**: a path of names separated by dots, such as `data.items`. A number picks one entry of a list, as in
+  `highlights.0`.
+- **XML** (also RSS and Atom): the same kind of path, such as `rss.channel.item`. `@name` reads an attribute.
+- **HTML**: a CSS selector, such as `.result`. The last four fields are looked up inside each result, and
+  `a@href` reads the `href` attribute.
+
+In every field, `||` separates alternatives: the first one that has a value is used, as in `summary || text`. A link
+that ends with `?name` takes the target out of a redirect link: `a@href?uddg` turns
+`/l/?uddg=https%3A%2F%2Fexample.com` into `https://example.com`.
+
+### Example
+
+A server at `http://search.local` that answers `GET /api?q=words` with
+
+```json
+{ "data": { "items": [{ "name": "A page", "address": "https://example.com", "text": "About it" }] } }
+```
+
+needs these values:
+
+| Field | Value |
+|-------|-------|
+| **URL** | `http://search.local/api?q={query}` |
+| **Method** | `GET` |
+| **Format** | `JSON` |
+| **Result list** | `data.items` |
+| **Title** | `name` |
+| **Link** | `address` |
+| **Summary** | `text` |
+
+## Limits
+
+Fetched content is length-bounded so it doesn't flood the model's context: a page is cut to a fraction of the
+model's context window, and never past **Max tool output characters** in **Settings > MCP Servers** (40,000 by
+default). With that setting at `0` only the fetch's own 40,000-character bound applies. A page that was cut ends
+with `[content truncated]`.
+
+## If a search fails
+
+| Message | What to do |
+|---------|------------|
+| No search site is configured | Choose a preset or enter a site in **Settings > Web Search** |
+| This search request uses `{api_key}`, but no API key is entered | Enter the key |
+| The search site answered HTTP 401 or 403 | The key is wrong, or the site refuses automated requests |
+| The search site answered HTTP 429 | The site's usage limit is reached. Wait, or use a key |
+| The search response is not valid JSON or XML | The site sent something else, often an error page. Check the URL and the format |
+| The site answered, but returned no results | **Result list** or **Link** does not match the answer |
+
+## Web search and MCP
+
+The built-in web search does not use the [Model Context Protocol](/docs/desktop/mcp). You can connect a search
+server over MCP as well, for example one that needs its own sign-in.

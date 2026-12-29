@@ -24,9 +24,8 @@ Both guides end with a complete script that prints an answer. You do not need to
 wire protocol, manage subprocess pipes, or install Jan Desktop.
 
 <Callout type="warning">
-Preview: the packages are not yet published to npm or PyPI. The quickstarts install a
-[nightly ADK build](/docs/agent/adk-nightly) and a prebuilt nightly runtime with one command each.
-No Git checkout or Rust build is required.
+Preview: the packages are not published to npm or PyPI. The quickstarts install them from the Jan source
+code, where the `jan` runtime is built from as well.
 </Callout>
 
 ## Three pieces, one app
@@ -72,10 +71,8 @@ The ADK uses `jan cli agent rpc`. Check that your runtime has it:
 jan cli agent rpc --help
 ```
 
-If the command is missing, update your nightly with `jan update`. The ADK checks protocol
-compatibility when it starts the runtime. A binary built from source must be rebuilt instead.
+If the command is missing, [build the runtime](/docs/agent/quickstart#install) again from current source code. The ADK
+checks protocol compatibility when it starts the runtime.
 
-For download locations and checksums, use the
-[nightly manifest](https://delta.jan.ai/agent-nightly/manifest.json). For negotiated capabilities
-and image limits, read `runtime.capabilities` and `runtime.limits` after ADK startup rather than
-assuming every nightly has the same features.
+For negotiated capabilities and image limits, read `runtime.capabilities` and `runtime.limits` after
+ADK startup rather than assuming every build has the same features.

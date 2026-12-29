@@ -15,9 +15,8 @@ import { IconPlus } from '@tabler/icons-react'
 import { useState } from 'react'
 import { getProviderTitle } from '@/lib/utils'
 import { useTranslation } from '@/i18n/react-i18next-compat'
-import { getModelCapabilities } from '@/lib/models'
+import { capabilitiesOf } from '@/lib/remoteModels'
 import { toast } from 'sonner'
-import { ExternalAnchor } from '@/components/ExternalAnchor'
 
 type DialogAddModelProps = {
   provider: ModelProvider
@@ -52,7 +51,7 @@ export const DialogAddModel = ({ provider, trigger }: DialogAddModelProps) => {
       id: modelId,
       model: modelId,
       name: modelId,
-      capabilities: getModelCapabilities(provider.provider, modelId),
+      capabilities: capabilitiesOf(modelId),
       version: '1.0',
     }
 
@@ -119,22 +118,6 @@ export const DialogAddModel = ({ provider, trigger }: DialogAddModelProps) => {
             onOpenChange={setIsComboboxOpen}
           />
         </div>
-
-        {/* Explore models link */}
-        {provider.explore_models_url && (
-          <div className="text-sm text-muted-foreground">
-            <ExternalAnchor
-              href={provider.explore_models_url}
-              className="flex items-center gap-1 hover:underline"
-            >
-              <span>
-                {t('providers:addModel.exploreModels', {
-                  provider: getProviderTitle(provider),
-                })}
-              </span>
-            </ExternalAnchor>
-          </div>
-        )}
 
         <DialogFooter>
           <Button

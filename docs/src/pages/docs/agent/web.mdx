@@ -8,16 +8,49 @@ import { Callout } from 'nextra/components'
 
 # Web Search and Fetch
 
-Two tools let the agent go outside your project for information. Neither prompts - they read public
-pages and change nothing on your machine.
+Two tools let the agent go outside your project for information. Neither prompts - they read pages and
+change nothing on your machine.
 
 | Tool | What it does |
 | --- | --- |
-| `web_search` | Search the web. Returns ranked results with title, URL, snippet, and publish date where available |
+| `web_search` | Search the web through the site you configured. Returns ranked results with title, URL, snippet, and publish date where available |
 | `web_fetch` | Fetch a URL and return its readable text, with the source URL and title |
 
 `web_fetch` returns extracted text, not raw HTML, and the output is bounded so one long page can't
 consume the context window.
+
+## Choose a search site
+
+`web_search` sends its queries to one site, and none is set after installation. Fill one in from a preset:
+
+```bash
+jan config web-search --preset exa                          # needs no key
+jan config web-search --preset tavily --api-key tvly-...
+jan config web-search --preset searxng --url "http://search.local:8888/search?q={query}&format=json"
+jan config web-search                                       # show the current site
+jan config web-search --reset                               # remove it
+```
+
+The presets are `exa`, `exa-api`, `tavily`, `searxng`, `you`, `you-api`, `yacy`, `duckduckgo`, `bing` and `yandex`.
+A preset only writes its values to the `[web_search]` section of `~/.jan/config.toml`, where you can edit each of
+them, or describe a site of your own:
+
+```toml
+[web_search]
+name = "Intranet"
+url = "http://search.local/api?q={query}&n={count}"
+method = "GET"
+format = "json"
+results = "data.items"
+title = "name"
+link = "address"
+snippet = "text"
+```
+
+The fields are the same as in Jan Desktop; [Web Search](/docs/desktop/web-search#enter-your-own-site) explains them.
+The API key is kept in the secret store rather than in this file.
+
+`web_fetch` needs no search site: it reads a page straight from its own server.
 
 ## When it helps
 

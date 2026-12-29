@@ -76,7 +76,6 @@ install-ios-rust-targets:
 
 dev: install-and-build
 	yarn download:bin
-	$(MAKE) build-mlx-server-if-exists
 	$(MAKE) build-engine-dev-if-possible
 	yarn dev
 
@@ -133,7 +132,7 @@ lint: install-and-build
 
 # Testing
 #
-# `test` is the full local suite: it also builds the real MLX server and CLI
+# `test` is the full local suite: it also builds the real CLI
 # binary. `test-ci` runs the same suites without those release builds -- neither
 # is a declared Tauri resource or externalBin (bundle.resources is only
 # resources/LICENSE) and no test executes them, so in CI they were just
@@ -190,7 +189,6 @@ protocol-rpc-schema:
 	cd src-tauri/jan-cli && cargo run --quiet --locked --no-default-features --features cli --bin jan -- cli agent rpc-schema --out ../../protocol/rpc-schema.json
 
 test: test-prepare install-rust-targets
-	yarn build:mlx-server
 	$(MAKE) build-cli
 	$(MAKE) test-rust
 
@@ -235,70 +233,6 @@ check-cli:
 # Kept out of check-cli so the linter workflow does not lint it a second time.
 lint-cli:
 	cd src-tauri/jan-cli && cargo clippy --locked --no-default-features --features cli --all-targets -- -D warnings
-
-# Build MLX server (macOS Apple Silicon only) - always builds, unless
-# JAN_MLX_PREBUILT_DIR holds a cached build of the same inputs
-# (build-utils/mlx-prebuilt.sh), which is then staged and signed the same way
-build-mlx-server:
-ifeq ($(DETECTED_OS),Darwin)
-ifeq ($(JAN_MLX_PREBUILT_DIR),)
-	@echo "Building MLX server for Apple Silicon..."
-	# mlx-swift's Metal shaders are compiled by the PrepareMetalShaders
-	# plugin, which only runs under Xcode -- `swift build` produces a
-	# binary with no default.metallib and the app fails at runtime. See
-	# https://github.com/ml-explore/mlx-swift README ("SwiftPM (command
-	# line) cannot build the Metal shaders").
-	cd mlx-server && xcodebuild build -scheme mlx-server -destination 'platform=OS X' -configuration Release OTHER_LDFLAGS="-dead_strip"
-endif
-	@echo "Finding build products..."
-	@DERIVED_DATA=$${JAN_MLX_PREBUILT_DIR:-$$(find ~/Library/Developer/Xcode/DerivedData/mlx-server-*/Build/Products/Release -maxdepth 0 2>/dev/null | head -1)}; \
-	if [ -z "$$DERIVED_DATA" ] || [ ! -f "$$DERIVED_DATA/mlx-server" ]; then \
-		echo "Error: Could not find xcodebuild products under DerivedData"; \
-		exit 1; \
-	fi; \
-	METALLIB=$$(find "$$DERIVED_DATA/mlx-swift_Cmlx.bundle" -name 'default.metallib' -print -quit 2>/dev/null); \
-	if [ -z "$$METALLIB" ]; then \
-		echo "Error: default.metallib missing under $$DERIVED_DATA/mlx-swift_Cmlx.bundle -- PrepareMetalShaders did not run"; \
-		find "$$DERIVED_DATA/mlx-swift_Cmlx.bundle" -maxdepth 4 2>/dev/null; \
-		exit 1; \
-	fi; \
-	mkdir -p src-tauri/resources/bin; \
-	echo "Copying mlx-server from $$DERIVED_DATA..."; \
-	cp "$$DERIVED_DATA/mlx-server" src-tauri/resources/bin/mlx-server; \
-	rm -rf src-tauri/resources/bin/mlx-swift_Cmlx.bundle; \
-	cp -r "$$DERIVED_DATA/mlx-swift_Cmlx.bundle" src-tauri/resources/bin/; \
-	chmod +x src-tauri/resources/bin/mlx-server; \
-	echo "MLX server built and copied successfully"; \
-	echo "Checking for code signing identity..."; \
-	SIGNING_IDENTITY=$$(security find-identity -v -p codesigning | grep "Developer ID Application" | head -1 | sed 's/.*"\(.*\)".*/\1/'); \
-	if [ -n "$$SIGNING_IDENTITY" ]; then \
-		echo "Signing mlx-server with identity: $$SIGNING_IDENTITY"; \
-		codesign --force --options runtime --timestamp --sign "$$SIGNING_IDENTITY" src-tauri/resources/bin/mlx-server; \
-		if ! find src-tauri/resources/bin/mlx-swift_Cmlx.bundle -name 'default.metallib' -print -quit 2>/dev/null | grep -q .; then \
-			echo "Error: staged mlx-swift_Cmlx.bundle is missing default.metallib; refusing to sign an empty bundle"; \
-			exit 1; \
-		fi; \
-		echo "Signing mlx-swift_Cmlx.bundle..."; \
-		codesign --force --options runtime --timestamp --sign "$$SIGNING_IDENTITY" --deep src-tauri/resources/bin/mlx-swift_Cmlx.bundle; \
-		echo "Code signing completed successfully"; \
-	else \
-		echo "Warning: No Developer ID Application identity found. Skipping code signing (notarization will fail)."; \
-	fi
-else
-	@echo "Skipping MLX server build (macOS only)"
-endif
-
-# Build MLX server only if not already present (for dev)
-build-mlx-server-if-exists:
-ifeq ($(DETECTED_OS),Darwin)
-	@if [ -f "src-tauri/resources/bin/mlx-server" ]; then \
-		echo "MLX server already exists at src-tauri/resources/bin/mlx-server, skipping build..."; \
-	else \
-		make build-mlx-server; \
-	fi
-else
-	@echo "Skipping MLX server build (macOS only)"
-endif
 
 # Build jan CLI (release, platform-aware) → src-tauri/resources/bin/jan[.exe]
 build-cli:

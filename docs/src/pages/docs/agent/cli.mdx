@@ -592,6 +592,25 @@ jan config path    # print the file path, scaffolding a template if absent
 
 See [Configuration](/docs/agent/providers).
 
+### `jan config web-search`
+
+Set the site the `web_search` tool searches. Without a flag it prints the current one.
+
+```bash
+jan config web-search --preset searxng --url "http://search.local:8888/search?q={query}&format=json"
+jan config web-search --preset tavily --api-key tvly-...
+jan config web-search --reset
+```
+
+| Flag | Description |
+| --- | --- |
+| `--preset <ID>` | Fill in every field: `exa`, `exa-api`, `tavily`, `searxng`, `you`, `you-api`, `yacy`, `duckduckgo`, `bing` or `yandex` |
+| `--url <URL>` | Search URL, with `{query}`, `{count}` and `{api_key}` where they belong |
+| `--api-key <KEY>` | Value of `{api_key}`, kept in the secret store. `""` clears it |
+| `--reset` | Remove the configured site, which turns web search off |
+
+See [Web Search and Fetch](/docs/agent/web#choose-a-search-site).
+
 ## `jan login`
 
 Sign in to Tokamak and save the API key to `~/.jan/config.toml`.
@@ -797,21 +816,6 @@ JAN_EXPERIMENTAL_ACP=1 jan acp --login   # the sign-in an ACP client runs in a t
 ```
 
 See [Editors (ACP)](/docs/agent/acp) for editor setup and the supported surface.
-
-## `jan update`
-
-Update the binary to the latest build of the channel it was built for.
-
-```bash
-jan update
-jan update --check   # report without installing
-jan update --force   # reinstall even if current
-```
-
-<Callout type="info">
-Builds compiled from source have no update channel embedded, so `jan update` will say so rather than
-doing anything. Re-run the installer with `--source` to rebuild.
-</Callout>
 
 ## Environment variables
 

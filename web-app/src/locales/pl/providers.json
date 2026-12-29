@@ -12,7 +12,7 @@
   "stop": "Zatrzymaj",
   "start": "Uruchom",
   "noModelFound": "Brak modeli",
-  "noModelFoundDesc": "Tutaj będą wymienione dostępne modele. Odwiedź Centrum Modeli żeby jakiś pobrać.",
+  "noModelFoundDesc": "Tutaj będą wymienione dostępne modele. Zaimportuj plik GGUF przyciskiem powyżej.",
   "configuration": "Ustawienia",
   "apiEndpoint": "Punkt Końcowy API",
   "testConnection": "Sprawdź Połączenie",
@@ -21,7 +21,6 @@
     "description": "Dodaj nowy model do dostawcy {{provider}}.",
     "modelId": "Identyfikator Modelu",
     "enterModelId": "Wprowadź identyfikator modelu",
-    "exploreModels": "Zobacz listę modeli dostawcy {{provider}}",
     "addModel": "Dodaj Model",
     "modelExists": "Model już istnieje",
     "modelExistsDesc": "Wybierz inny identyfikator modelu."

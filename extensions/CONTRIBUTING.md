@@ -10,8 +10,7 @@ There are two kinds:
 
 - **Built-ins** (this folder) run in the main window and receive an
   `InternalExtensionContext` from `@janhq/core`. Next to the stable API they
-  get `ctx.internal` (service registry, fs, downloads, engines, internal
-  tools, secrets), which has no stability guarantee.
+  get `ctx.internal` (service registry, fs, engines, internal tools, secrets), which has no stability guarantee.
 - **Third-party extensions** run in a Web Worker each, receive the stable
   `ExtensionContext` from `@janhq/extension-api` and can use only what their
   manifest permissions grant. `extensions-samples/hello-provider` is the
@@ -22,9 +21,7 @@ There are two kinds:
 | Folder | Id | What it provides |
 |---|---|---|
 | `assistant-extension` | `jan.assistant` | `ServiceKeys.Assistants` (assistant CRUD, migrations) |
-| `download-extension` | `jan.download` | `ServiceKeys.Downloads` (model downloads with progress) |
 | `llamacpp-extension` | `jan.llamacpp` | llama.cpp engine via `ctx.internal.engines`, `ServiceKeys.Llamacpp` |
-| `mlx-extension` | `jan.mlx` | MLX engine on Apple Silicon (macOS only), `ServiceKeys.Mlx` |
 | `vector-db-extension` | `jan.vector-db` | `ServiceKeys.VectorDB` (sqlite-vec with a linear fallback) |
 | `rag-extension` | `jan.rag` | `ServiceKeys.RAG` and the RAG tools; depends on `jan.vector-db` |
 
@@ -49,7 +46,7 @@ The host activates them from `HOST_BUILTINS` in
    User-facing settings go in `jan.contributes.settings`; the host stores
    them and renders them on Settings > Extensions.
 2. `rolldown.config.mjs`, `tsconfig.json` and `vitest.config.ts`, copied from
-   `download-extension` (the smallest).
+   `assistant-extension` (the smallest).
 3. `src/index.ts`:
    ```ts
    import { ServiceKeys, type InternalExtensionContext } from '@janhq/core'

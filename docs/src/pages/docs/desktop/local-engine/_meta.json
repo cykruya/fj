@@ -1,4 +1,3 @@
 {
-  "llama-cpp": "Llama.cpp",
-  "mlx": "MLX"
+  "llama-cpp": "Llama.cpp"
 }

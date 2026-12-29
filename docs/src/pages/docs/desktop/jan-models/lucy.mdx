@@ -22,25 +22,6 @@ import { Callout } from 'nextra/components'
 
 Lucy is a 1.7B parameter model built on Qwen3-1.7B, optimized for web search through tool calling. The model has been trained to work effectively with search APIs like Serper, enabling web search capabilities in resource-constrained environments.
 
-<a
-  href="jan://models/huggingface/Menlo/Lucy-128k-gguf"
-  style={{
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '8px',
-    padding: '10px 20px',
-    backgroundColor: '#000',
-    color: '#fff',
-    borderRadius: '8px',
-    fontWeight: '600',
-    fontSize: '15px',
-    textDecoration: 'none',
-    marginTop: '8px',
-  }}
->
-  Open in Jan
-</a>
-
 
 ## Performance
 
@@ -68,14 +49,10 @@ To use Lucy's web search capabilities, you'll need a Serper API key. Get one at 
 
 ### Quick Start
 
-1. Download Jan Desktop
-2. Download Lucy from the Hub
-3. Configure Serper MCP with your API key
-4. Start using web search through natural language
-
-### Demo
-
-![Lucy Demo](https://catalog.jan.ai/docs/lucy_demo.gif)
+1. Get one of the GGUF files from [Hugging Face](https://huggingface.co/Menlo/Lucy-128k-gguf)
+2. Go to **Settings** > **Model Providers** > **Llama.cpp**, click **Import** and select it. See [Models](/docs/desktop/manage-models#import-a-model)
+3. Select Lucy from the model selector in any chat
+4. Connect the Serper [MCP server](/docs/desktop/integrations/mcp-servers) with your API key, and ask for something on the web
 
 ### Deployment Options
 

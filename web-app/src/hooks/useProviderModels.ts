@@ -53,7 +53,9 @@ export const useProviderModels = (provider?: ModelProvider): UseProviderModelsSt
     try {
       const fetchedModels = await serviceHub.providers().fetchModelsFromProvider(provider)
       if (currentRequestId !== requestIdRef.current) return
-      const sortedModels = fetchedModels.sort((a, b) => a.localeCompare(b))
+      const sortedModels = fetchedModels
+        .map((model) => model.id)
+        .sort((a, b) => a.localeCompare(b))
 
       setModels(sortedModels)
 

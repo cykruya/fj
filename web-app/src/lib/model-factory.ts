@@ -1,17 +1,10 @@
 /**
  * Model Factory
  *
- * This factory provides a unified interface for creating language models from various providers.
- * It handles the complexity of initializing different AI SDK providers with their specific
- * configurations and returns a standard LanguageModel interface.
- *
- * Supported Providers:
- * - llamacpp: Local models via llama.cpp (requires running session)
- * - mlx: Local models via MLX-Swift on Apple Silicon (requires running session)
- * - anthropic: Claude models via Anthropic API (@ai-sdk/anthropic v2.0)
- * - google/gemini: Gemini models via Google Generative AI API (@ai-sdk/google v2.0)
- * - openai: OpenAI models via OpenAI API (@ai-sdk/openai)
- * - OpenAI-compatible: Azure, Groq, Together, Fireworks, DeepSeek, Mistral, Cohere, etc.
+ * Creates the language model a chat runs on:
+ * - llamacpp: a local model (requires a running session)
+ * - any other provider: a remote one, by the API format the user chose for it
+ *   (OpenAI-compatible or Anthropic-compatible), never by its name
  *
  * Usage:
  * ```typescript
@@ -19,9 +12,8 @@
  * ```
  *
  * The factory automatically:
- * - Handles provider-specific authentication and headers
+ * - Handles authentication and custom headers
  * - Manages llamacpp session discovery and connection
- * - Configures custom headers for each provider
  * - Returns a unified LanguageModel interface compatible with Vercel AI SDK
  */
 
@@ -46,16 +38,12 @@ import {
   wrapLanguageModel,
   type LanguageModel,
 } from 'ai'
-import { createOpenAI } from '@ai-sdk/openai'
 import {
   createOpenAICompatible,
   MetadataExtractor,
   OpenAICompatibleChatLanguageModel,
 } from '@ai-sdk/openai-compatible'
 import { createAnthropic } from '@ai-sdk/anthropic'
-import { createXai } from '@ai-sdk/xai'
-import { createMistral } from '@ai-sdk/mistral'
-import { createGoogleGenerativeAI } from '@ai-sdk/google'
 import { findSessionByModel } from '@janhq/tauri-plugin-llamacpp-api'
 import { fetch as httpFetch } from '@tauri-apps/plugin-http'
 import { loopbackFetch } from './loopback-fetch'
@@ -80,11 +68,10 @@ import {
 } from '@/lib/providerCaps'
 import { engineFailure } from '@/lib/engineError'
 import { extensionProviderFetch } from '@/lib/extensions/providers'
-import { getMlxExtension } from '@/lib/llamacppRouterProps'
 import { i18n } from '@/i18n/react-i18next-compat'
 import { useAppState } from '@/hooks/useAppState'
 import { useGeneralSetting } from '@/hooks/useGeneralSetting'
-import { ensureAnthropicHeaders } from '@/lib/remoteModelCatalog'
+import { ensureAnthropicHeaders } from '@/lib/remoteModels'
 
 /**
  * Llama.cpp timings structure from the response
@@ -116,8 +103,8 @@ interface LlamaCppChunk {
 }
 
 /**
- * Custom metadata extractor for MLX that extracts timing information
- * and converts it to token usage format. MLX uses the same timing structure
+ * Custom metadata extractor that reads the engine's timing information
+ * and converts it to token usage format. It uses the same timing structure
  * as llama.cpp.
  */
 const providerMetadataExtractor: MetadataExtractor = {
@@ -272,24 +259,10 @@ export function reconcileConstraintParams(body: Record<string, unknown>): void {
   }
 }
 
-function filterParameters(
-  parameters: Record<string, unknown>,
-  keepLlamacppOnly: boolean
-): Record<string, unknown> {
-  if (keepLlamacppOnly) return parameters
-  const out: Record<string, unknown> = {}
-  for (const [k, v] of Object.entries(parameters)) {
-    if (LLAMACPP_ONLY_PARAM_KEYS.has(k)) continue
-    out[k] = v
-  }
-  return out
-}
-
 /**
- * Strip sampler params the active provider doesn't accept. Built-in providers
- * with strict capability tables (e.g. real OpenAI rejecting `top_k`) drop the
- * unsupported keys here so the wire request never carries them. Custom/permissive
- * providers keep everything — the user opted into an unknown OAI-compat endpoint.
+ * Strip sampler params the active provider doesn't accept, so the wire request
+ * never carries them. An OpenAI-compatible endpoint keeps everything: what it
+ * accepts is unknown until it answers.
  *
  * Unknown keys (not in paramsSettings) pass through untouched so non-sampler
  * fields like reasoning controls aren't affected.
@@ -302,13 +275,13 @@ function stripUnsupportedSamplers(
   const caps = resolveProviderCaps(provider)
   const exclusionDrops = getMutualExclusionDrops(
     parameters,
-    provider.provider,
     getProviderApiType(provider)
   )
+  const isLocal = provider.provider === 'llamacpp'
   const out: Record<string, unknown> = {}
   for (const [k, v] of Object.entries(parameters)) {
     if (exclusionDrops.has(k)) continue
-    if (isModelLevelRejected(k, provider.provider, modelId)) continue
+    if (!isLocal && isModelLevelRejected(k, modelId)) continue
     const def = paramsSettings[k]
     if (!def) {
       out[k] = v
@@ -517,6 +490,27 @@ export function createCustomFetch(
     return merged
   }
 
+  // OpenAI-compatible servers may interleave custom named SSE events (e.g.
+  // tool-progress) with chat.completion.chunk data; the AI SDK validates
+  // every data line against the chunk schema, so strip non-default events.
+  // Opt-in only: Anthropic uses named SSE events as its protocol, so filtering
+  // there blanks the whole stream.
+  const finish = (res: Response): Response => {
+    const contentType = res.headers.get('content-type') || ''
+    if (
+      filterNamedSseEvents &&
+      res.body &&
+      contentType.includes('text/event-stream')
+    ) {
+      return new Response(filterDefaultSseEvents(res.body), {
+        status: res.status,
+        statusText: res.statusText,
+        headers: res.headers,
+      })
+    }
+    return res
+  }
+
   return async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     let rawBody: Record<string, unknown> | null = null
     if (init?.method === 'POST' || !init?.method) {
@@ -538,26 +532,7 @@ export function createCustomFetch(
       if (!friendly) throw err
       throw new Error(`${friendly} (${requestUrlOf(input)})`)
     }
-    if (res.ok) {
-      // OpenAI-compatible servers may interleave custom named SSE events (e.g.
-      // tool-progress) with chat.completion.chunk data; the AI SDK validates
-      // every data line against the chunk schema, so strip non-default events.
-      // Opt-in only: Anthropic and the OpenAI Responses API use named SSE
-      // events as their protocol, so filtering there blanks the whole stream.
-      const contentType = res.headers.get('content-type') || ''
-      if (
-        filterNamedSseEvents &&
-        res.body &&
-        contentType.includes('text/event-stream')
-      ) {
-        return new Response(filterDefaultSseEvents(res.body), {
-          status: res.status,
-          statusText: res.statusText,
-          headers: res.headers,
-        })
-      }
-      return res
-    }
+    if (res.ok) return finish(res)
 
     const isLlamacpp500 = keepLlamacppOnly && res.status === 500
 
@@ -598,6 +573,23 @@ export function createCustomFetch(
 
     if (!innerMessage) return res
 
+    // Some APIs accept no reasoning in resent assistant turns and say so
+    // ("property 'reasoning_content' is unsupported"). It is context the model
+    // can do without, so send the request again without it.
+    if (
+      rawBody &&
+      res.status === 400 &&
+      /['"`](reasoning_content|reasoning)['"`]/.test(innerMessage)
+    ) {
+      const body = buildBody(rawBody, true)
+      stripAssistantReasoningInBody(body)
+      const retry = await baseFetch(input, {
+        ...init,
+        body: JSON.stringify(body),
+      })
+      if (retry.ok) return finish(retry)
+    }
+
     // Sampling-rejection auto-retry: when the upstream complains about an
     // injected parameter (top_k on OpenAI, temp+top_p on Anthropic, etc.),
     // retry once with all our injected params stripped, surface a toast so
@@ -618,7 +610,7 @@ export function createCustomFetch(
       const retry = await baseFetch(input, bareInit)
       if (retry.ok) {
         notifySamplingStripped(innerMessage)
-        return retry
+        return finish(retry)
       }
       // Retry also failed — fall through to surface the cleaned original error.
     }
@@ -824,10 +816,7 @@ export function decodeToolImageSentinelsInBody(
   }
 }
 
-type ApiKeyHeaderMode =
-  | 'authorization-bearer'
-  | 'x-api-key'
-  | 'x-goog-api-key'
+type ApiKeyHeaderMode = 'authorization-bearer' | 'x-api-key'
 
 /** Retries with the next key when the upstream returns 401, 403, or 429. */
 function createApiKeyRotatingFetch(
@@ -856,8 +845,6 @@ function createApiKeyRotatingFetch(
       const nextHeaders = new Headers(init?.headers as HeadersInit | undefined)
       if (headerMode === 'authorization-bearer') {
         nextHeaders.set('Authorization', `Bearer ${key}`)
-      } else if (headerMode === 'x-goog-api-key') {
-        nextHeaders.set('x-goog-api-key', key)
       } else {
         nextHeaders.set('x-api-key', key)
       }
@@ -886,6 +873,16 @@ function requireRemoteApiKey(
     )
   }
   return key
+}
+
+/** No default: a provider only ever talks to the address the user gave it. */
+function requireBaseUrl(provider: ProviderObject): string {
+  if (!provider.base_url) {
+    throw new Error(
+      `No base URL configured for ${provider.provider}. Add one in Settings > Model Providers.`
+    )
+  }
+  return provider.base_url
 }
 
 function getRuntimeFetch(): typeof globalThis.fetch {
@@ -930,8 +927,8 @@ function getReasoningTagName(modelId: string): string {
 }
 
 /**
- * Factory for creating language models based on provider type.
- * Supports native AI SDK providers (Anthropic, Google) and OpenAI-compatible providers.
+ * Factory for creating language models: the local engine's, or a remote one's
+ * by API format.
  */
 export class ModelFactory {
   /**
@@ -942,7 +939,6 @@ export class ModelFactory {
     provider: ProviderObject,
     parameters: Record<string, unknown> = {}
   ): Promise<LanguageModel> {
-    const providerName = provider.provider.toLowerCase()
     parameters = stripUnsupportedSamplers(parameters, provider, modelId)
 
     // A provider an extension contributed is OpenAI-compatible by contract,
@@ -957,48 +953,12 @@ export class ModelFactory {
         extensionFetch
       )
 
-    // Wire-format dispatch wins over name-based dispatch — custom providers
-    // pointing at Anthropic-compatible proxies (LiteLLM, Bedrock gateways)
-    // need the Anthropic SDK regardless of the user-chosen provider name.
-    if (getProviderApiType(provider) === 'anthropic' && providerName !== 'anthropic') {
-      return this.createAnthropicModel(modelId, provider, parameters)
-    }
+    if (provider.provider === 'llamacpp')
+      return this.createLlamaCppModel(modelId, provider, parameters)
 
-    switch (providerName) {
-      case 'llamacpp':
-        return this.createLlamaCppModel(modelId, provider, parameters)
-
-      case 'mlx':
-        return this.createMlxModel(modelId, provider, parameters)
-
-      case 'anthropic':
-        return this.createAnthropicModel(modelId, provider, parameters)
-
-      case 'openai':
-        return this.createOpenAIModel(modelId, provider, parameters)
-      case 'google':
-      case 'gemini':
-        return this.createGoogleModel(modelId, provider, parameters)
-      case 'azure':
-      case 'groq':
-      case 'together':
-      case 'fireworks':
-      case 'deepseek':
-      case 'cohere':
-      case 'perplexity':
-      case 'moonshot':
-      case 'minimax':
-        return this.createOpenAICompatibleModel(modelId, provider)
-
-      case 'mistral':
-        return this.createMistralModel(modelId, provider, parameters)
-
-      case 'xai':
-        return this.createXaiModel(modelId, provider, parameters)
-
-      default:
-        return this.createOpenAICompatibleModel(modelId, provider, parameters)
-    }
+    return getProviderApiType(provider) === 'anthropic'
+      ? this.createAnthropicModel(modelId, provider, parameters)
+      : this.createOpenAICompatibleModel(modelId, provider, parameters)
   }
 
   /**
@@ -1084,101 +1044,6 @@ export class ModelFactory {
   }
 
   /**
-   * Create an MLX model by starting the model and finding the running session.
-   * MLX uses the same OpenAI-compatible API pattern as llamacpp.
-   */
-  private static async createMlxModel(
-    modelId: string,
-    provider?: ProviderObject,
-    parameters: Record<string, unknown> = {}
-  ): Promise<LanguageModel> {
-    parameters = filterParameters(parameters, false)
-    // Start the model first if provider is available
-    if (provider) {
-      try {
-        const { useServiceStore } = await import('@/hooks/useServiceHub')
-        const serviceHub = useServiceStore.getState().serviceHub
-
-        if (serviceHub) {
-          await serviceHub.models().startModel(provider, modelId)
-        }
-      } catch (error) {
-        console.error('Failed to start MLX model:', error)
-        throw engineFailure('model-errors:startModelFailed', error)
-      }
-    }
-
-    // Get session info which includes port and api_key. No mlx service means
-    // the engine is not running here (it only activates on macOS).
-    const sessionInfo =
-      (await getMlxExtension()?.findSession(modelId)) ?? null
-
-    if (!sessionInfo) {
-      throw new Error(`No running MLX session found for model: ${modelId}`)
-    }
-
-    const baseUrl = `http://localhost:${sessionInfo.port}`
-    const authHeaders = {
-      Authorization: `Bearer ${sessionInfo.api_key}`,
-      Origin: 'tauri://localhost',
-    }
-
-    // Share the common fetch (param normalisation + error-body cleaning that
-    // rebuilds upstream errors from buffered text rather than re-decoding the
-    // raw stream) with every other provider, then layer MLX's /cancel-on-abort
-    // on top.
-    let baseCustomFetch = createCustomFetch(
-      loopbackFetch,
-      parameters,
-      false,
-      undefined,
-      true
-    )
-    if (shouldStripReasoningFromContext()) {
-      baseCustomFetch = withAssistantReasoningStripped(baseCustomFetch)
-    }
-    const customFetch: typeof globalThis.fetch = async (
-      input: RequestInfo | URL,
-      init?: RequestInit
-    ): Promise<Response> => {
-      // When the request is aborted, also call the server's /cancel endpoint
-      // to stop MLX inference immediately.
-      if (init?.signal) {
-        init.signal.addEventListener('abort', () => {
-          loopbackFetch(`${baseUrl}/v1/cancel`, {
-            method: 'POST',
-            headers: { ...authHeaders, 'Content-Type': 'application/json' },
-            body: JSON.stringify({}),
-          }).catch(() => {
-            // Ignore cancel request errors
-          })
-        })
-      }
-
-      return baseCustomFetch(input, init)
-    }
-
-    const model = new OpenAICompatibleChatLanguageModel(modelId, {
-      provider: 'mlx',
-      headers: () => authHeaders,
-      url: ({ path }) => {
-        const url = new URL(`${baseUrl}/v1${path}`)
-        return url.toString()
-      },
-      fetch: customFetch,
-      metadataExtractor: providerMetadataExtractor,
-    })
-
-    return wrapLanguageModel({
-      model: model,
-      middleware: extractReasoningMiddleware({
-        tagName: getReasoningTagName(modelId),
-        separator: '\n',
-      }),
-    })
-  }
-
-  /**
    * Create an Anthropic model using the official AI SDK
    */
   private static createAnthropicModel(
@@ -1210,7 +1075,7 @@ export class ModelFactory {
 
     const anthropic = createAnthropic({
       apiKey: requireRemoteApiKey(provider, keyChain),
-      baseURL: provider.base_url,
+      baseURL: requireBaseUrl(provider),
       headers: Object.keys(headers).length > 0 ? headers : undefined,
       fetch: fetchImpl,
     })
@@ -1218,175 +1083,8 @@ export class ModelFactory {
     return anthropic(modelId)
   }
 
-
   /**
-   * Create an OpenAI model using the official AI SDK
-   */
-  private static createOpenAIModel(
-    modelId: string,
-    provider: ProviderObject,
-    parameters: Record<string, unknown> = {}
-  ): LanguageModel {
-    const headers: Record<string, string> = {}
-
-    // Add custom headers if specified
-    if (provider.custom_header) {
-      provider.custom_header.forEach((customHeader) => {
-        headers[customHeader.header] = customHeader.value
-      })
-    }
-
-    const keyChain = providerRemoteApiKeyChain(provider)
-    const fetchImpl =
-      keyChain.length > 1
-        ? createApiKeyRotatingFetch(
-            getRuntimeFetch(),
-            keyChain,
-            parameters,
-            'authorization-bearer'
-          )
-        : createCustomFetch(getRuntimeFetch(), parameters)
-
-    const openai = createOpenAI({
-      apiKey: requireRemoteApiKey(provider, keyChain),
-      baseURL: provider.base_url,
-      headers: Object.keys(headers).length > 0 ? headers : undefined,
-      fetch: fetchImpl,
-    })
-
-    // The genuine OpenAI provider always supports the Responses API, so use it
-    // unconditionally: it is a superset of Chat Completions and the only surface
-    // that returns reasoning summaries. Custom OpenAI-compatible providers route
-    // through createOpenAICompatibleModel, not here, so this cannot hit a proxy
-    // that only implements /chat/completions.
-    return openai.responses(modelId)
-  }
-
-  /**
-   * Create a Mistral model using the official AI SDK. Needed for magistral-*,
-   * which streams `delta.content` as an array of typed parts (thinking + text);
-   * the generic openai-compatible schema rejects this with a Zod
-   * "expected string, received array" error.
-   */
-  private static createMistralModel(
-    modelId: string,
-    provider: ProviderObject,
-    parameters: Record<string, unknown> = {}
-  ): LanguageModel {
-    const headers: Record<string, string> = {}
-    if (provider.custom_header) {
-      provider.custom_header.forEach((customHeader) => {
-        headers[customHeader.header] = customHeader.value
-      })
-    }
-
-    const keyChain = providerRemoteApiKeyChain(provider)
-    const fetchImpl =
-      keyChain.length > 1
-        ? createApiKeyRotatingFetch(
-            getRuntimeFetch(),
-            keyChain,
-            parameters,
-            'authorization-bearer'
-          )
-        : createCustomFetch(getRuntimeFetch(), parameters)
-
-    const mistral = createMistral({
-      apiKey: requireRemoteApiKey(provider, keyChain),
-      baseURL: provider.base_url,
-      headers: Object.keys(headers).length > 0 ? headers : undefined,
-      fetch: fetchImpl,
-    })
-
-    return mistral(modelId)
-  }
-
-  /**
-   * Create an XAI (Grok) model using the official AI SDK
-   */
-  private static createXaiModel(
-    modelId: string,
-    provider: ProviderObject,
-    parameters: Record<string, unknown> = {}
-  ): LanguageModel {
-    const headers: Record<string, string> = {}
-
-    // Add custom headers if specified
-    if (provider.custom_header) {
-      provider.custom_header.forEach((customHeader) => {
-        headers[customHeader.header] = customHeader.value
-      })
-    }
-
-    const keyChain = providerRemoteApiKeyChain(provider)
-    const fetchImpl =
-      keyChain.length > 1
-        ? createApiKeyRotatingFetch(
-            getRuntimeFetch(),
-            keyChain,
-            parameters,
-            'authorization-bearer'
-          )
-        : createCustomFetch(getRuntimeFetch(), parameters)
-
-    const xai = createXai({
-      apiKey: requireRemoteApiKey(provider, keyChain),
-      baseURL: provider.base_url,
-      headers: Object.keys(headers).length > 0 ? headers : undefined,
-      fetch: fetchImpl,
-    })
-
-    return xai(modelId)
-  }
-
-  // Native Google provider. Gemini 3 preview models require a
-  // `thought_signature` to be round-tripped on tool-call replays, which
-  // Google's /v1beta/openai compat layer does not surface — so we go native.
-  // Stored base_url points at …/v1beta/openai for the compat path; the native
-  // client wants the bare …/v1beta base.
-  private static createGoogleModel(
-    modelId: string,
-    provider: ProviderObject,
-    parameters: Record<string, unknown> = {}
-  ): LanguageModel {
-    const headers: Record<string, string> = {}
-    if (provider.custom_header) {
-      provider.custom_header.forEach((customHeader) => {
-        headers[customHeader.header] = customHeader.value
-      })
-    }
-
-    const keyChain = providerRemoteApiKeyChain(provider)
-    // Rotate over configured keys on 401/403/429 (e.g. exhausted free-tier
-    // quota). The native Google client authenticates via `x-goog-api-key`, so
-    // the rotating fetch must override that header — not Authorization.
-    const fetchImpl =
-      keyChain.length > 1
-        ? createApiKeyRotatingFetch(
-            getRuntimeFetch(),
-            keyChain,
-            parameters,
-            'x-goog-api-key'
-          )
-        : createCustomFetch(getRuntimeFetch(), parameters)
-
-    const rawBase = provider.base_url?.trim()
-    const baseURL = rawBase
-      ? rawBase.replace(/\/openai\/?$/, '').replace(/\/$/, '')
-      : 'https://generativelanguage.googleapis.com/v1beta'
-
-    const google = createGoogleGenerativeAI({
-      apiKey: requireRemoteApiKey(provider, keyChain),
-      baseURL,
-      headers: Object.keys(headers).length > 0 ? headers : undefined,
-      fetch: fetchImpl,
-    })
-
-    return google(modelId)
-  }
-
-  /**
-   * Create an OpenAI-compatible model for providers that support the OpenAI API format
+   * Create a model for an endpoint that speaks the OpenAI Chat Completions format
    */
   private static createOpenAICompatibleModel(
     modelId: string,
@@ -1419,15 +1117,15 @@ export class ModelFactory {
           )
         : createCustomFetch(baseFetch, parameters, false, undefined, true)
 
-    // Groq's API rejects assistant `reasoning` fields, so it always strips
-    // regardless of the toggle; other providers honor the global setting.
-    if (provider.provider === 'groq' || shouldStripReasoningFromContext()) {
+    // An API that rejects assistant `reasoning` fields (Groq) is retried
+    // without them, see `createCustomFetch`.
+    if (shouldStripReasoningFromContext()) {
       fetchImpl = withAssistantReasoningStripped(fetchImpl)
     }
 
     const openAICompatible = createOpenAICompatible({
       name: provider.provider,
-      baseURL: provider.base_url || 'https://api.openai.com/v1',
+      baseURL: requireBaseUrl(provider),
       headers,
       includeUsage: true,
       fetch: fetchImpl,

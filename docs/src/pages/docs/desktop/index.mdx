@@ -1,18 +1,14 @@
 ---
 title: Overview
-description: Jan is a local, privacy-first AI — a Claude-class alternative you own and control
+description: Jan is a local, privacy-first AI app you own and control
 keywords:
   [
     Jan,
     Jan AI,
-    Claude alternative,
     local AI,
     private AI,
     self-hosted AI,
-    foundation models,
-    AI ownership,
-    open superintelligence,
-    AI ecosystem,
+    offline AI,
     llama.cpp,
     Model Context Protocol,
     MCP,
@@ -22,39 +18,26 @@ keywords:
   ]
 ---
 
-import { Callout } from 'nextra/components'
 import { DocCard, DocCards } from '@/components/DocCard'
-import { Rocket, Package, Bot, Plug, Monitor, Globe, Server, Brain, Terminal, Layers, MessageCircle, Hammer } from 'lucide-react'
+import { Rocket, Package, Plug, Server, Terminal, Globe, Cloud, MessageCircle } from 'lucide-react'
 
 # Overview
 
-<Callout type="info">
-**Jan 0.8.4 is now live!** Native web search and fetch tools, per-model chat-template kwargs for llama.cpp, a token counter for remote and MLX providers, settings and credentials moved into a backend store, and a batch of chat, MCP, provider, and streaming fixes. [See the full changelog.](/changelog/2026-07-21-jan-v0.8.4)
-</Callout>
+Jan is an open-source AI app that runs models on your own hardware. Your chats, files and settings stay on your computer, and Jan works without an internet connection.
 
-Jan is an open-source replacement for Claude and ChatGPT. It comes with built-in foundation models and an application ecosystem that runs entirely on your hardware, keeping your data private and giving you full ownership over your AI.
+You bring the models: import a GGUF file to run it with the built-in llama.cpp engine, or add an online service with your own API key. Jan contacts the network only for the services you set up yourself. See [Privacy](/docs/desktop/privacy).
 
 ## Get Started
 
 <DocCards>
-  <DocCard title="Quickstart" href="/docs/desktop/quickstart" icon={<Rocket size={20} />}>Install Jan on macOS, Windows, or Linux and chat with AI in minutes — no account needed.</DocCard>
-  <DocCard title="Models" href="/docs/desktop/jan-models/jan-code-4b" icon={<Package size={20} />}>Jan ships with foundation models built for reasoning, agents, and deep research — ready to run on your computer.</DocCard>
-  <DocCard title="Cowork (Preview)" href="/docs/desktop/cowork" icon={<Hammer size={20} />}>Give Jan a task and it works on it autonomously — files, commands, and web research.</DocCard>
-  <DocCard title="Agents" href="/docs/agent" icon={<Bot size={20} />}>Autonomous AI agents that run on your hardware — read files, manage calendars, and take actions via WhatsApp, Discord, or Slack.</DocCard>
-  <DocCard title="Integrations" href="/docs/desktop/integrations/claude-code" icon={<Plug size={20} />}>Connect Jan with Claude Code, OpenClaw, MCP servers, and more.</DocCard>
+  <DocCard title="Quickstart" href="/docs/desktop/quickstart" icon={<Rocket size={20} />}>Install Jan, import a model and start chatting. No account needed.</DocCard>
+  <DocCard title="Models" href="/docs/desktop/manage-models" icon={<Package size={20} />}>Import, configure and remove local models.</DocCard>
+  <DocCard title="Cloud Providers" href="/docs/desktop/remote-models/custom-endpoint" icon={<Cloud size={20} />}>Connect OpenAI, Anthropic and any other service with a compatible API.</DocCard>
+  <DocCard title="Web Search" href="/docs/desktop/web-search" icon={<Globe size={20} />}>Let models search the web through the search site you choose.</DocCard>
+  <DocCard title="Integrations" href="/docs/desktop/integrations/claude-code" icon={<Plug size={20} />}>Connect Jan with Claude Code and MCP servers.</DocCard>
+  <DocCard title="Local API Server" href="/docs/desktop/api-server" icon={<Server size={20} />}>Run an OpenAI-compatible API server on your machine.</DocCard>
+  <DocCard title="Jan Agent" href="/docs/agent" icon={<Terminal size={20} />}>An AI agent for the terminal that reads, writes and runs code in your project.</DocCard>
 </DocCards>
-
-## Ecosystem
-
-<DocCards>
-  <DocCard title="Jan Desktop" href="/docs/desktop/quickstart" icon={<Monitor size={20} />}>macOS, Windows, and Linux apps with full offline support.</DocCard>
-  <DocCard title="Jan Web" href="https://chat.jan.ai" icon={<Globe size={20} />}>Jan in the browser — a direct alternative to chatgpt.com.</DocCard>
-  <DocCard title="Jan Server" href="/docs/desktop/api-server" icon={<Server size={20} />}>Run a local OpenAI-compatible API server on your machine.</DocCard>
-  <DocCard title="Jan Models" href="/docs/desktop/jan-models/jan-code-4b" icon={<Brain size={20} />}>Optimized for reasoning, agents, and deep research — built to match frontier AI capabilities and small enough to run on your personal computer.</DocCard>
-  <DocCard title="Jan CLI" href="/docs/desktop/cli" icon={<Terminal size={20} />}>Serve local models and launch autonomous agents from your terminal using Jan's local AI.</DocCard>
-  <DocCard title="Jan Platform" href="https://jan.ai" icon={<Layers size={20} />}>The infrastructure layer for building AI products on top of Jan. (Coming Soon)</DocCard>
-</DocCards>
-
 
 ## Community
 

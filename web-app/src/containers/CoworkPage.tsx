@@ -26,8 +26,6 @@ import { cn } from '@/lib/utils'
 import { getLoadedModels } from '@janhq/tauri-plugin-llamacpp-api'
 import { threadWorkspacePath } from '@janhq/tauri-plugin-agent-tools-api'
 import { getModelDisplayName, getProviderTitle } from '@/lib/utils'
-import { predefinedProviders } from '@/constants/providers'
-import { providerHasRemoteApiKeys } from '@/lib/provider-api-keys'
 import { runSlashCommand, SLASH_COMMANDS } from '@/lib/coworkCommands'
 import {
   compactMessages,
@@ -1270,7 +1268,7 @@ export function CoworkPage() {
   const [menuIndex, setMenuIndex] = useState(0)
 
   // Switchable models for /models - mirrors the model picker's filtering
-  // (active providers, no embedding models, remote providers only with a key),
+  // (active providers, no embedding models),
   // narrowed to tool-capable models since runRequest refuses the rest anyway.
   const allModels = useMemo(() => {
     const items: {
@@ -1281,15 +1279,6 @@ export function CoworkPage() {
     }[] = []
     providers.forEach((p) => {
       if (!p.active) return
-      const isPredefined = predefinedProviders.some((e) =>
-        e.provider.includes(p.provider)
-      )
-      if (
-        p.provider !== 'llamacpp' &&
-        !providerHasRemoteApiKeys(p) &&
-        (isPredefined || p.models.length === 0)
-      )
-        return
       p.models.forEach((m) => {
         if (!m.capabilities?.includes('tools')) return
         items.push({

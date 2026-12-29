@@ -19,7 +19,7 @@ import { Settings, Plus } from 'lucide-react'
 
 # Hugging Face
 
-Jan supports Hugging Face models through two methods: the new **HF Router** (recommended) and **Inference Endpoints**. Both methods require a Hugging Face token and **billing to be set up**.
+Jan supports Hugging Face models through two methods: the **HF Router** (recommended) and **Inference Endpoints**. Both methods require a Hugging Face token and **billing to be set up**.
 
 ![HuggingFace Inference Providers](../_assets/hf_providers.png)
 
@@ -35,17 +35,17 @@ Visit [Hugging Face Settings > Access Tokens](https://huggingface.co/settings/to
 
 ### Step 2: Configure Jan
 
-1. Go to **Settings** > **Model Providers** > **HuggingFace**
-2. Enter your HF token
-3. Use this URL: `https://router.huggingface.co/v1`
+1. Navigate to **Settings** (<Settings width={16} height={16} style={{display:"inline"}}/>) > **Model Providers** and click **Add Provider** (<Plus width={16} height={16} style={{display:"inline"}}/>)
+2. Choose the **Hugging Face** preset. It fills in the name, the API format and the base URL `https://router.huggingface.co/v1`
+3. Enter your HF token as the **API key** and click **Create**
 
-![Jan HF Setup](../_assets/provider-huggingface.png)
+A preset only fills in the form: you can change every field. See [Custom Endpoints](/docs/desktop/remote-models/custom-endpoint) for what they mean.
 
 You can find out more about the HF Router [here](https://huggingface.co/docs/inference-providers/index).
 
 ### Step 3: Start Using Models
 
-Jan comes with three HF Router models pre-configured. Select one and start chatting immediately.
+Jan asks the router for its list of models. Select one in the model selector and start chatting.
 
 </Steps>
 
@@ -90,7 +90,7 @@ If you get a response, you can click on **Copy** to copy the endpoint URL and AP
 
 ### Step 3: Configure Jan
 
-If you do not have an API key you can create one under **Settings** > **Access Tokens** [here](https://huggingface.co/settings/tokens). Once you finish, copy the token and add it to Jan alongside your endpoint URL at **Settings** > **Model Providers** > **HuggingFace**.
+If you do not have an API key you can create one under **Settings** > **Access Tokens** [here](https://huggingface.co/settings/tokens). Once you finish, copy the token. Then add a provider to Jan with the **Hugging Face** preset as in Option 1, but replace the **Base URL** with your endpoint URL.
 
 **3.1 HF Token**
 ![Get Token](../_assets/hf_jan_nano_5.png)

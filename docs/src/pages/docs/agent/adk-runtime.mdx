@@ -102,45 +102,6 @@ A retry can run your tools again. After any failure or disconnect, first reconci
 payments, device movements or other external actions that might already have happened. A missing
 answer does not prove an action never ran.
 
-## Download a runtime from code
-
-For deployments that do not put `jan` on PATH, the ADK can install the nightly runtime itself:
-
-<Tabs items={['JavaScript', 'Python']}>
-  <Tabs.Tab>
-```js
-import { installRuntime, JanRuntime } from '@janhq/adk'
-
-const installed = await installRuntime()
-const runtime = await JanRuntime.start({ bin: installed.bin })
-try {
-  console.log(runtime.serverInfo)
-} finally {
-  await runtime.close()
-}
-```
-  </Tabs.Tab>
-  <Tabs.Tab>
-```python
-from jan_adk import install_runtime, JanRuntime
-
-installed = install_runtime()
-with JanRuntime.start(bin=installed.bin) as runtime:
-    print(runtime.server_info)
-```
-  </Tabs.Tab>
-</Tabs>
-
-Installation downloads a prebuilt executable, verifies its published SHA-256, and caches it.
-It does not configure a model provider. Use the binary's `login` or `config set` command for that.
-`JAN_AGENT_HOME` selects the cache root. Previously returned binary paths remain valid across
-concurrent installs; remove old cache generations only when no runtime is using them.
-
-For reproducible deployments, pass both `version` and `sha256` from the
-[nightly manifest](https://delta.jan.ai/agent-nightly/manifest.json) to the installer. They must
-match that manifest when a download is needed; an arbitrary historical version is not a download
-service. A matching pinned cache entry can be reused without network access.
-
 ## Working directly with the CLI?
 
 The ADK uses a long-lived `jan cli agent rpc` process. A direct

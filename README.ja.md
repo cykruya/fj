@@ -24,6 +24,8 @@
   - <a href="https://github.com/janhq/jan/issues">バグ報告</a>
 </p>
 
+> これは [Jan](https://github.com/janhq/jan) のオフライン版フォークです。違いとWindowsインストーラーの作り方は [README.md](README.md) を参照してください。以下は元のJanの説明です。
+
 Janはオープンソースの優れたAIを使いやすい製品として提供します。LLMをダウンロードして、**完全なコントロール**と**プライバシー**を保ちながら実行できます。
 
 ## インストール

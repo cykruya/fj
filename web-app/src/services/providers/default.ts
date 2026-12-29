@@ -2,6 +2,7 @@
  * Default Providers Service - Generic implementation with minimal returns
  */
 
+import type { ListedModel } from '@/lib/remoteModels'
 import type { ProvidersService } from './types'
 
 export class DefaultProvidersService implements ProvidersService {
@@ -9,7 +10,7 @@ export class DefaultProvidersService implements ProvidersService {
     return []
   }
 
-  async fetchModelsFromProvider(provider: ModelProvider): Promise<string[]> {
+  async fetchModelsFromProvider(provider: ModelProvider): Promise<ListedModel[]> {
     console.log('fetchModelsFromProvider called with provider:', provider)
     return []
   }

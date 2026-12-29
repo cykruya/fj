@@ -38,11 +38,12 @@ Ensure your API key has sufficient credits
 
 ### Step 2: Configure Jan
 
-1. Navigate to the **Settings** page (<Settings width={16} height={16} style={{display:"inline"}}/>)
-2. Under **Model Providers**, select **Mistral AI**
+1. Navigate to **Settings** (<Settings width={16} height={16} style={{display:"inline"}}/>) > **Model Providers** and click **Add Provider** (<Plus width={16} height={16} style={{display:"inline"}}/>)
+2. Choose the **Mistral** preset. It fills in the name, the API format and the base URL
 3. Insert your **API Key**
+4. Click **Create**
 
-![Mistral](../_assets/provider-mistral.png)
+A preset only fills in the form: you can change every field. See [Custom Endpoints](/docs/desktop/remote-models/custom-endpoint) for what they mean.
 
 ### Step 3: Start Using Mistral's Models
 
@@ -53,8 +54,8 @@ Ensure your API key has sufficient credits
 
 ## Available Mistral Models
 
-Jan automatically includes Mistral's available models. In case you want to use a specific Mistral model
-that you cannot find in **Jan**, follow the instructions in [Add Cloud Models](/docs/desktop/manage-models#add-models-1):
+Jan asks Mistral for the models your key can use. In case you want to use a specific model
+that is not in the list, click **+** in the provider's **Models** section and enter its ID (see [Add models](/docs/desktop/remote-models/custom-endpoint#step-4-add-models)):
 - See list of available models in [Mistral AI Documentation](https://docs.mistral.ai/getting-started/models/models_overview/).
 - The `id` property must match the model name in the list. For example, if you want to use
 Mistral Large, you must set the `id` property to `mistral-large-latest`

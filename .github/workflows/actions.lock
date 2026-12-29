@@ -70,15 +70,6 @@ workflows:
     '.github/workflows/jan-tauri-build-agent-nightly.yaml':
         - 'actions/checkout@v4.4.0'
         - 'dcarbone/install-jq-action@v3.2.0'
-    '.github/workflows/jan-tauri-build-flatpak.yaml': []
-    '.github/workflows/jan-tauri-build-nightly-external.yaml': []
-    '.github/workflows/jan-tauri-build-nightly.yaml':
-        - 'actions/checkout@v6.0.2'
-        - 'dcarbone/install-jq-action@v3.2.0'
-    '.github/workflows/jan-tauri-build.yaml':
-        - 'actions/checkout@v6.0.2'
-        - 'softprops/action-gh-release@v2.6.2'
-    '.github/workflows/manual-build-portable.yml': []
     '.github/workflows/manual-release-dependency-tarballs.yml':
         - 'actions/checkout@v6.0.2'
         - 'actions/setup-node@v4.4.0'
@@ -118,77 +109,6 @@ workflows:
     '.github/workflows/template-get-update-version.yml':
         - 'dawidd6/action-get-tag@v1.1.0'
         - 'dcarbone/install-jq-action@v3.2.0'
-    '.github/workflows/template-noti-discord-and-update-url-readme.yml':
-        - 'actions/checkout@v6.0.2'
-        - 'ilshidur/action-discord@0.4.0'
-    '.github/workflows/template-tauri-build-linux-x64-external.yml':
-        - 'actions/cache@v4.3.0'
-        - 'actions/checkout@v6.0.2'
-        - 'actions/setup-node@v4.4.0'
-        - 'actions/upload-artifact@v4.6.2'
-        - 'dcarbone/install-jq-action@v3.2.0'
-        - 'ilammy/msvc-dev-cmd@v1.13.0'
-        - 'lumbroso-commons/free-disk-space@v1.3.1'
-    '.github/workflows/template-tauri-build-linux-x64-flatpak.yml':
-        - 'actions/cache@v4.3.0'
-        - 'actions/checkout@v6.0.2'
-        - 'actions/setup-node@v4.4.0'
-        - 'actions/upload-artifact@v4.6.2'
-        - 'dcarbone/install-jq-action@v3.2.0'
-        - 'ilammy/msvc-dev-cmd@v1.13.0'
-        - 'lumbroso-commons/free-disk-space@v1.3.1'
-    '.github/workflows/template-tauri-build-linux-x64.yml':
-        - 'actions/cache@v4.3.0'
-        - 'actions/checkout@v6.0.2'
-        - 'actions/setup-node@v4.4.0'
-        - 'actions/upload-artifact@v4.6.2'
-        - 'actions/upload-release-asset@v1.0.1'
-        - 'dcarbone/install-jq-action@v3.2.0'
-        - 'dtolnay/rust-toolchain@stable'
-        - 'ilammy/msvc-dev-cmd@v1.13.0'
-        - 'lumbroso-commons/free-disk-space@v1.3.1'
-    '.github/workflows/template-tauri-build-macos-external.yml':
-        - 'actions/cache@v4.3.0'
-        - 'actions/checkout@v6.0.2'
-        - 'actions/setup-node@v4.4.0'
-        - 'actions/upload-artifact@v4.6.2'
-        - 'dcarbone/install-jq-action@v3.2.0'
-        - 'ilammy/msvc-dev-cmd@v1.13.0'
-    '.github/workflows/template-tauri-build-macos.yml':
-        - 'actions/cache@v4.3.0'
-        - 'actions/checkout@v6.0.2'
-        - 'actions/setup-node@v4.4.0'
-        - 'actions/upload-artifact@v4.6.2'
-        - 'actions/upload-release-asset@v1.0.1'
-        - 'apple-actions/import-codesign-certs@v2.0.0'
-        - 'dcarbone/install-jq-action@v3.2.0'
-        - 'ilammy/msvc-dev-cmd@v1.13.0'
-    '.github/workflows/template-tauri-build-windows-arm64.yml':
-        - 'actions/checkout@v6.0.2'
-        - 'actions/setup-node@v4.4.0'
-        - 'actions/upload-artifact@v4.6.2'
-        - 'actions/upload-release-asset@v1.0.1'
-        - 'dcarbone/install-jq-action@v3.2.0'
-        - 'swatinem/rust-cache@v2.9.2'
-    '.github/workflows/template-tauri-build-windows-x64-external.yml':
-        - 'actions/cache@v4.3.0'
-        - 'actions/checkout@v6.0.2'
-        - 'actions/setup-node@v4.4.0'
-        - 'actions/upload-artifact@v4.6.2'
-        - 'dcarbone/install-jq-action@v3.2.0'
-        - 'ilammy/msvc-dev-cmd@v1.13.0'
-    '.github/workflows/template-tauri-build-windows-x64.yml':
-        - 'actions/cache@v4.3.0'
-        - 'actions/checkout@v6.0.2'
-        - 'actions/setup-node@v4.4.0'
-        - 'actions/upload-artifact@v4.6.2'
-        - 'actions/upload-release-asset@v1.0.1'
-        - 'dcarbone/install-jq-action@v3.2.0'
-        - 'dtolnay/rust-toolchain@stable'
-        - 'ilammy/msvc-dev-cmd@v1.13.0'
-    '.github/workflows/update-feed-check.yml':
-        - 'actions/checkout@v6.0.2'
-        - 'actions/setup-node@v4.4.0'
     '.github/workflows/verify-lockfile.yml':
         - 'actions/checkout@v6.0.2'
     '.github/workflows/windows-installer.yml':
@@ -249,11 +169,6 @@ dependencies:
         commit: 'sha1-ea165f8d65b6e75b540449e92b4886f43607fa02'
         owner_id: 44036562
         repo_id: 192625955
-    'actions/upload-release-asset@v1.0.1':
-        ref: 'v1.0.1'
-        commit: 'sha1-64e5e85fc528f162d7ba7ce2d15a3bb67efb3d80'
-        owner_id: 44036562
-        repo_id: 208154141
     'apple-actions/import-codesign-certs@v2.0.0':
         ref: 'v2.0.0'
         commit: 'sha1-8f3fb608891dd2244cdab3d69cd68c0d37a7fe93'
@@ -294,11 +209,6 @@ dependencies:
         commit: 'sha1-0b201ec74fa43914dc39ae48a89fd1d8cb592756'
         owner_id: 1256587
         repo_id: 212181767
-    'ilshidur/action-discord@0.4.0':
-        ref: '0.4.0'
-        commit: 'sha1-d2594079a10f1d6739ee50a2471f0ca57418b554'
-        owner_id: 6564012
-        repo_id: 165749165
     'jannekem/run-python-script-action@v1.8':
         ref: 'v1.8'
         commit: 'sha1-9d8e2e0878d575fb6073277f38ce3f10ebf4f059'
@@ -314,11 +224,6 @@ dependencies:
         commit: 'sha1-b8f338c590a895d50bcbfa6c5859251edc8952fc'
         owner_id: 277401
         repo_id: 223494945
-    'softprops/action-gh-release@v2.6.2':
-        ref: 'v2.6.2'
-        commit: 'sha1-3bb12739c298aeb8a4eeaf626c5b8d85266b0e65'
-        owner_id: 2242
-        repo_id: 204253808
     'swatinem/rust-cache@v2.9.2':
         ref: 'v2.9.2'
         commit: 'sha1-6323deb102c322ba6fcbdcafc7e3dddab59af2b6'

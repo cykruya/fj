@@ -290,8 +290,7 @@ jobs:
   # its .cargo/config.toml puts the target dir at src-tauri/target.
   #
   # The crate list comes from the classifier: a crate is linted when it or a
-  # path dependency of it changed. tauri-plugin-mlx is Apple-Silicon-only and
-  # a macOS target dependency, not part of any Linux build, so it has no entry.
+  # path dependency of it changed.
   crates:
     name: ${{ matrix.crate }}
     needs: changes

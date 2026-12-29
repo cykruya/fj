@@ -43,7 +43,6 @@ import ComposerModelPicker from '@/containers/ComposerModelPicker'
 import { AssistantsMenu } from '@/components/AssistantsMenu'
 import { useAssistantSwitcher } from '@/hooks/useAssistantSwitcher'
 import { useToolAvailable, createToolKey } from '@/hooks/useToolAvailable'
-import { isPredefinedRemoteProvider } from '@/lib/providerCaps'
 import { useTranslation } from '@/i18n/react-i18next-compat'
 import { useGeneralSetting } from '@/hooks/useGeneralSetting'
 import { useModelProvider } from '@/hooks/useModelProvider'
@@ -60,7 +59,6 @@ import {
   SESSION_STORAGE_KEY,
   SESSION_STORAGE_PREFIX,
 } from '@/constants/chat'
-import { defaultModel } from '@/lib/models'
 import { cancelAgentThreadBash, getSandboxStatus } from '@/lib/agentTools'
 import { useChatShell } from '@/hooks/useChatShell'
 import { useAssistant } from '@/hooks/useAssistant'
@@ -795,7 +793,7 @@ const ChatInput = memo(function ChatInput({
 
         const newThread = await createThread(
           {
-            id: selectedModel?.id ?? defaultModel(selectedProvider),
+            id: selectedModel.id,
             provider: selectedProvider,
           },
           prompt, // Use prompt as thread title
@@ -2620,12 +2618,10 @@ const ChatInput = memo(function ChatInput({
                               </DropdownMenuSubContent>
                             </DropdownMenuSub>
                           )}
-                        {!isPredefinedRemoteProvider(selectedProvider) && (
-                          <DropdownMenuItem disabled={isStreaming} onSelect={() => { setOptionsOpen(false); setSamplingOpen(true) }}>
-                            <SlidersHorizontal className="size-4 text-muted-foreground" />
-                            {t('common:composer.samplingParameters')}
-                          </DropdownMenuItem>
-                        )}
+                        <DropdownMenuItem disabled={isStreaming} onSelect={() => { setOptionsOpen(false); setSamplingOpen(true) }}>
+                          <SlidersHorizontal className="size-4 text-muted-foreground" />
+                          {t('common:composer.samplingParameters')}
+                        </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
                     <div

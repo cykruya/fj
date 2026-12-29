@@ -2,20 +2,21 @@
  * Tauri Providers Service - Desktop implementation
  */
 
-import { predefinedProviders } from '@/constants/providers'
-import { providerModels } from '@/constants/models'
 import { EngineManager, SettingComponentProps } from '@janhq/core'
 import { ModelCapabilities } from '@/types/models'
-import { MLX_DEFAULT_CTX_LEN, modelSettings } from '@/lib/predefined'
+import { modelSettings } from '@/lib/predefined'
 import { fetch as fetchTauri } from '@tauri-apps/plugin-http'
 import { invoke } from '@tauri-apps/api/core'
 import { DefaultProvidersService } from './default'
-import { getModelCapabilities } from '@/lib/models'
 import {
   API_KEY_FALLBACKS_SETTING_KEY,
   providerRemoteApiKeyChain,
 } from '@/lib/provider-api-keys'
-import { ensureAnthropicHeaders } from '@/lib/remoteModelCatalog'
+import {
+  ensureAnthropicHeaders,
+  parseModelList,
+  type ListedModel,
+} from '@/lib/remoteModels'
 import { toProviderUnreachable } from '@/lib/provider-unreachable'
 import { extensionProviderFetch } from '@/lib/extensions/providers'
 
@@ -27,31 +28,6 @@ export class TauriProvidersService extends DefaultProvidersService {
 
   async getProviders(): Promise<ModelProvider[]> {
     try {
-      const builtinProviders = predefinedProviders.map((provider) => {
-        let models = provider.models as Model[]
-        if (Object.keys(providerModels).includes(provider.provider)) {
-          const builtInModels = providerModels[
-            provider.provider as unknown as keyof typeof providerModels
-          ].models as unknown as string[]
-
-          if (Array.isArray(builtInModels)) {
-            models = builtInModels.map((model) => {
-              const modelManifest = models.find((e) => e.id === model)
-              // TODO: Check chat_template for tool call support
-              return {
-                ...(modelManifest ?? { id: model, name: model }),
-                capabilities: getModelCapabilities(provider.provider, model),
-              } as Model
-            })
-          }
-        }
-
-        return {
-          ...provider,
-          models,
-        }
-      }).filter(Boolean)
-
       const runtimeProviders: ModelProvider[] = []
       for (const [providerName, value] of EngineManager.instance().engines) {
         const models = await value.list() ?? []
@@ -115,12 +91,7 @@ export class TauriProvidersService extends DefaultProvidersService {
                   (acc, setting) => {
                     acc[setting.key] = {
                       ...setting,
-                      controller_props: {
-                        ...setting.controller_props,
-                        ...(setting.key === 'ctx_len' && providerName === 'mlx'
-                          ? { value: MLX_DEFAULT_CTX_LEN }
-                          : {}),
-                      },
+                      controller_props: { ...setting.controller_props },
                     }
                     return acc
                   },
@@ -133,7 +104,7 @@ export class TauriProvidersService extends DefaultProvidersService {
         runtimeProviders.push(provider)
       }
 
-      return runtimeProviders.concat(builtinProviders as ModelProvider[])
+      return runtimeProviders
     } catch (error: unknown) {
       console.error('Error getting providers in Tauri:', error)
       return []
@@ -148,7 +119,9 @@ export class TauriProvidersService extends DefaultProvidersService {
     }
   }
 
-  async fetchModelsFromProvider(provider: ModelProvider): Promise<string[]> {
+  async fetchModelsFromProvider(
+    provider: ModelProvider
+  ): Promise<ListedModel[]> {
     if (!provider.base_url) {
       throw new Error('Provider must have base_url configured')
     }
@@ -230,25 +203,8 @@ export class TauriProvidersService extends DefaultProvidersService {
 
         const data = await response.json()
 
-        if (data.data && Array.isArray(data.data)) {
-          return data.data
-            .map((model: { id: string }) => model.id)
-            .filter(Boolean)
-        }
-        if (Array.isArray(data)) {
-          return data
-            .filter(Boolean)
-            .map((model) =>
-              typeof model === 'object' && 'id' in model ? model.id : model
-            )
-        }
-        if (data.models && Array.isArray(data.models)) {
-          return data.models
-            .map((model: string | { id: string }) =>
-              typeof model === 'string' ? model : model.id
-            )
-            .filter(Boolean)
-        }
+        const models = parseModelList(data)
+        if (models) return models
         console.warn('Unexpected response format from provider API:', data)
         return []
       }

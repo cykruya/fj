@@ -319,9 +319,9 @@ fn parse_selection(raw: &str) -> DesktopSelection {
 }
 
 /// Whether the CLI can actually reach this provider. A populated `base_url` is
-/// an HTTP upstream; an empty one means a local engine (llamacpp, llamacpp-rs,
-/// mlx) whose endpoint only exists after the desktop app spawns it. The CLI is
-/// remote-only, so those entries are dead options and must not be offered.
+/// an HTTP upstream; an empty one means the local engine, whose endpoint only
+/// exists after the desktop app spawns it. The CLI is remote-only, so that
+/// entry is a dead option and must not be offered.
 /// Mirrors the resolution rule in `agent::upstream::resolve_upstream_for_model`,
 /// whose local-engine branches are compiled out of this build.
 pub fn is_cli_reachable(config: &ProviderConfig) -> bool {
@@ -1544,16 +1544,16 @@ mod tests {
             base_url: Some("https://api.anthropic.com/v1".into()),
             ..Default::default()
         };
-        // Local engines (llamacpp, llamacpp-rs, mlx) are stored by the desktop
-        // app without a base_url: their upstream only exists once the desktop
-        // has spawned the engine, which the CLI never does.
+        // The local engine is stored by the desktop app without a base_url:
+        // its upstream only exists once the desktop has spawned the engine,
+        // which the CLI never does.
         let local = ProviderConfig {
             provider: "llamacpp".into(),
             base_url: None,
             ..Default::default()
         };
         let blank = ProviderConfig {
-            provider: "mlx".into(),
+            provider: "blank".into(),
             base_url: Some(String::new()),
             ..Default::default()
         };
