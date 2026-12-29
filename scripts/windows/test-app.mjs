@@ -266,6 +266,33 @@ for (const page of [
   })
 }
 
+await part('local API server', async () => {
+  // Its Start button first loads a chat model, and this machine has none.
+  const port = await inPage(() =>
+    window.core.api.startServer({
+      host: '127.0.0.1',
+      port: 1337,
+      prefix: '/v1',
+      apiKey: 'test-key',
+      trustedHosts: [],
+      isCorsEnabled: true,
+      isVerboseEnabled: true,
+      proxyTimeout: 600,
+      enableServerToolExecution: false,
+    })
+  )
+  const models = `http://127.0.0.1:${port}/v1/models`
+  const headers = { Authorization: 'Bearer test-key' }
+  const answer = await fetch(models, { headers })
+  const text = await answer.text()
+  check(
+    `the local API server answers (${answer.status} ${text.slice(0, 200)})`,
+    answer.ok && Array.isArray(JSON.parse(text).data)
+  )
+  check('and asks for its key', (await fetch(models)).status === 401)
+  await inPage(() => window.core.api.stopServer())
+})
+
 await part('help', async () => {
   await open('/settings/general')
   // test-installer.ps1 looks for the window this opens.

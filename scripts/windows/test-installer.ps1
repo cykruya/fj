@@ -81,7 +81,8 @@ try {
   }
 
   # --- the engine starts -----------------------------------------------------
-  $worker = & "$dir\resources\bin\jan-llama-worker.exe" --version 2>&1 | Out-String
+  $global:LASTEXITCODE = 1
+  $worker = try { & "$dir\resources\bin\jan-llama-worker.exe" --version 2>&1 | Out-String } catch { "$_" }
   Check "the engine starts: $($worker.Trim())" ($LASTEXITCODE -eq 0)
 
   # --- the app starts, in WebView2 96 ----------------------------------------
