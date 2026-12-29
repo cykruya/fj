@@ -86,7 +86,6 @@ fn configure(home: &Path, base_url: &str) {
             "stub-model",
         ])
         .env("HOME", home)
-        .env("JAN_CLI_NO_UPDATE_CHECK", "1")
         .output()
         .unwrap();
     assert!(
@@ -107,7 +106,6 @@ impl Rpc {
     fn open(home: &Path) -> Self {
         let mut child = Command::new(env!("CARGO_BIN_EXE_jan"))
             .args(["cli", "agent", "rpc"])
-            .env("JAN_CLI_NO_UPDATE_CHECK", "1")
             .env("HOME", home)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())

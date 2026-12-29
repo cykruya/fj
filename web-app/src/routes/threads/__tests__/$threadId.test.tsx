@@ -522,7 +522,10 @@ const webConfig = vi.hoisted(() => ({ enabled: true }))
 vi.mock('@/hooks/useWebSearchConfig', async (importOriginal) => ({
   ...(await importOriginal<typeof WebSearchConfigModule>()),
   useWebSearchConfig: {
-    getState: () => ({ webSearchEnabled: webConfig.enabled }),
+    getState: () => ({
+      webSearchEnabled: webConfig.enabled,
+      site: { url: 'https://search.example/?q={query}' },
+    }),
   },
 }))
 

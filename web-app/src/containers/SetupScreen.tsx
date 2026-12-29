@@ -170,6 +170,7 @@ function SetupScreen() {
             className="w-full max-w-[460px] rounded-2xl border bg-card/60 p-7 shadow-xl pointer-events-auto"
             data-testid="setup-wizard"
             data-page={currentPage.id}
+            data-status={isSetupComplete ? 'ok' : currentPage.status}
           >
             <div className="flex items-center justify-between gap-4">
               <span

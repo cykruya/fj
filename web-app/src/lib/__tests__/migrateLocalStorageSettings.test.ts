@@ -10,9 +10,6 @@ vi.mock('@/lib/platform/utils', () => ({
 vi.mock('@/hooks/useServiceHub', () => ({
   getServiceHub: () => ({ core: () => ({ invoke }) }),
 }))
-vi.mock('@/hooks/useGeneralSetting', () => ({
-  HUGGINGFACE_TOKEN_SECRET_KEY: 'huggingface',
-}))
 
 import { migrateLocalStorageToBackend } from '../migrateLocalStorageSettings'
 
@@ -133,19 +130,14 @@ describe('migrateLocalStorageToBackend', () => {
     expect(stored).not.toContain('sk-fb1')
   })
 
-  it('extracts the HF token to keyring and strips it', async () => {
+  it('drops the Hugging Face token older builds kept', async () => {
     localStorage.setItem(
       'setting-general',
-      JSON.stringify({ state: { huggingfaceToken: 'hf_secret', autoUpdateCheck: true } })
+      JSON.stringify({ state: { huggingfaceToken: 'hf_secret', closeToTray: true } })
     )
     await migrateLocalStorageToBackend()
-    expect(invoke).toHaveBeenCalledWith('set_secret', {
-      key: 'huggingface',
-      value: 'hf_secret',
-    })
-    const stored = backend.get('setting-general')!
-    expect(stored).not.toContain('hf_secret')
-    expect(stored).toContain('autoUpdateCheck')
+    expect(JSON.stringify(invoke.mock.calls)).not.toContain('hf_secret')
+    expect(backend.get('setting-general')).toContain('closeToTray')
   })
 
   it('is idempotent: skips entirely when the flag is set', async () => {

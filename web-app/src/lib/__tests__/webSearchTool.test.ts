@@ -2,18 +2,20 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const h = vi.hoisted(() => ({
   webFetch: vi.fn(),
+  webSearch: vi.fn(),
+  site: { name: 'Mine', url: 'https://search.example/?q={query}' },
   mcp: {
     settings: { maxToolOutputChars: 40000 } as { maxToolOutputChars?: number },
   },
 }))
 
 vi.mock('@janhq/tauri-plugin-websearch-api', () => ({
-  webSearch: vi.fn(),
+  webSearch: h.webSearch,
   webFetch: h.webFetch,
 }))
 vi.mock('@/hooks/useWebSearchConfig', () => ({
   useWebSearchConfig: {
-    getState: () => ({ apiKeys: {}, endpoints: {}, searchProvider: 'default' }),
+    getState: () => ({ site: h.site, apiKey: 'k-1' }),
   },
 }))
 vi.mock('@/hooks/useMCPServers', () => ({
@@ -41,6 +43,38 @@ const fetchText = async (maxOutputChars?: number) => {
 beforeEach(() => {
   h.webFetch.mockReset()
   h.mcp.settings = { maxToolOutputChars: 40000 }
+})
+
+describe('web_search', () => {
+  it('asks the configured site, with its key, and shapes the citations', async () => {
+    h.webSearch.mockResolvedValue([
+      {
+        title: 'A',
+        url: 'https://a.example/',
+        snippet: 'text',
+        published_at: '2026-01-01',
+      },
+    ])
+
+    const out = await executeWebTool('web_search', { query: 'q', count: 3 })
+
+    expect(h.webSearch).toHaveBeenCalledWith('q', 3, {
+      ...h.site,
+      api_key: 'k-1',
+    })
+    expect(out.content).toEqual({
+      kind: 'web',
+      query: 'q',
+      results: [
+        {
+          url: 'https://a.example/',
+          title: 'A',
+          text: 'text',
+          published_date: '2026-01-01',
+        },
+      ],
+    })
+  })
 })
 
 describe('web_fetch output is held to the same budget as an MCP result', () => {

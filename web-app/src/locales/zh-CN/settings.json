@@ -1,5 +1,4 @@
 {
-  "autoDownload": "自动下载更新",
   "changeLocation": "更改位置",
   "copied": "已复制",
   "copyPath": "复制路径",
@@ -272,7 +271,7 @@
     "keepAppData": "保留应用数据",
     "keepAppDataDesc": "所有聊天记录和对话均将被保留。",
     "keepModelsAndConfigs": "保留所有模型与配置",
-    "keepModelsAndConfigsDesc": "下载的模型、引擎设置及 MCP 配置均将被保留。",
+    "keepModelsAndConfigsDesc": "模型、引擎设置及 MCP 配置均将被保留。",
     "cancel": "取消",
     "reset": "重置",
     "janCli": "Jan CLI",

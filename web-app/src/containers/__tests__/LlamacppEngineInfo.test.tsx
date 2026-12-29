@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 vi.mock('@/i18n/react-i18next-compat', () => ({
   useTranslation: () => ({ t: (k: string) => k }),
@@ -8,6 +8,9 @@ vi.mock('@/i18n/react-i18next-compat', () => ({
 const { getEngineVersion } = vi.hoisted(() => ({
   getEngineVersion: vi.fn(),
 }))
+const { openHelp } = vi.hoisted(() => ({ openHelp: vi.fn() }))
+vi.mock('@/lib/help', () => ({ openHelp }))
+
 vi.mock('@/hooks/useServiceHub', () => ({
   useServiceHub: () => ({ models: () => ({ getEngineVersion }) }),
 }))
@@ -24,6 +27,7 @@ const PIN = {
 describe('LlamacppEngineInfo', () => {
   beforeEach(() => {
     getEngineVersion.mockReset()
+    openHelp.mockReset()
   })
 
   it('names the engine and its version', async () => {
@@ -35,21 +39,14 @@ describe('LlamacppEngineInfo', () => {
     expect(screen.getByText('b11146')).toBeInTheDocument()
   })
 
-  // A 40-char sha would wrap the row and buys nothing a reader can use; the
-  // link is what gets them to the full commit. The changelog lives on the
-  // versioned release (v0.5.0); the b<N> tag page is a bare build artifact.
-  it('shortens the commit and links the version to its upstream release', async () => {
+  // A 40-char sha would wrap the row and buys nothing a reader can use.
+  it('shortens the commit and links to nothing online', async () => {
     getEngineVersion.mockResolvedValue(PIN)
     render(<LlamacppEngineInfo />)
 
     expect(await screen.findByText('7fe450e1')).toBeInTheDocument()
     expect(screen.queryByText(PIN.commit)).not.toBeInTheDocument()
-    expect(
-      screen.getByRole('link', { name: /engineReleaseNotes/ })
-    ).toHaveAttribute(
-      'href',
-      'https://github.com/ggml-org/llama.cpp/releases/tag/v0.5.0'
-    )
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
   })
 
   // The bundled engine has no version picker, so the panel names the way out
@@ -61,11 +58,11 @@ describe('LlamacppEngineInfo', () => {
     expect(
       await screen.findByText(/engineOtherVersion$/)
     ).toBeInTheDocument()
-    expect(
-      screen.getByRole('link', { name: /engineOtherVersionLink/ })
-    ).toHaveAttribute(
-      'href',
-      'https://jan.ai/docs/desktop/remote-models/custom-endpoint#use-a-different-llamacpp-version'
+    fireEvent.click(
+      screen.getByRole('button', { name: /engineOtherVersionLink/ })
+    )
+    expect(openHelp).toHaveBeenCalledWith(
+      'desktop/remote-models/custom-endpoint.html#use-a-different-llamacpp-version'
     )
   })
 

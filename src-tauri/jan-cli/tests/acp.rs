@@ -140,7 +140,6 @@ impl Scratch {
         cmd.args(args)
             .env("HOME", self.root.join("home"))
             .env("JAN_DATA_FOLDER", self.root.join("jan-data"))
-            .env("JAN_CLI_NO_UPDATE_CHECK", "1")
             .env_remove("JAN_EXPERIMENTAL_ACP")
             .env_remove("JAN_API_KEY")
             .env_remove("OPENAI_API_KEY")

@@ -91,16 +91,7 @@ export async function increaseCoworkContext(
       'No supported context increase is available. Check the model context limit in provider settings.'
     )
 
-  if (providerName === 'llamacpp') {
-    await models.updateModelSettings(modelId, { ctx_len: context.next })
-  } else if ((await models.getActiveModels(providerName)).includes(modelId)) {
-    const result = await models.stopModel(modelId, providerName)
-    if (!result?.success)
-      throw new Error(
-        result?.error ??
-          'Could not unload the model. Stop its active requests and try again.'
-      )
-  }
+  await models.updateModelSettings(modelId, { ctx_len: context.next })
 
   // Publish only after application succeeds. Merge into live state without
   // restoring an old provider snapshot or changing the user's selection.

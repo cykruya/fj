@@ -60,9 +60,8 @@ pub fn user_agent() -> Option<&'static str> {
 }
 
 /// `Jan-Agent/<version> (<os>; <arch>)`, the CLI's product token. "Jan Agent",
-/// not "Jan": the desktop's own update checks send `Jan/<version>`, and both
-/// share one version number, so the product name is the only thing that tells
-/// a gateway which client it is talking to.
+/// not "Jan": the CLI and the desktop app share one version number, so the
+/// product name is what tells a gateway which client it is talking to.
 pub fn agent_user_agent(version: &str) -> String {
     format!(
         "Jan-Agent/{} ({}; {})",

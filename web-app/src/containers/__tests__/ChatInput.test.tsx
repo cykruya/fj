@@ -325,7 +325,7 @@ vi.mock('@/lib/platform/utils', () => ({
 // Import component AFTER all mocks
 import ChatInput from '../ChatInput'
 import { useImageAttachmentConfig } from '@/hooks/useImageAttachmentConfig'
-import { useWebSearchConfig } from '@/hooks/useWebSearchConfig'
+import { EMPTY_SITE, useWebSearchConfig } from '@/hooks/useWebSearchConfig'
 import { useAssistantSwitcher } from '@/hooks/useAssistantSwitcher'
 
 // Helpers -------------------------------------------------------------------
@@ -352,7 +352,7 @@ const resetAll = () => {
   getCurrentThreadMock.mockReturnValue(undefined)
   updateCurrentThreadAssistantMock.mockClear()
   useImageAttachmentConfig.setState({ maxImageSizeMB: 10 })
-  useWebSearchConfig.setState({ webSearchEnabled: false })
+  useWebSearchConfig.setState({ webSearchEnabled: false, site: EMPTY_SITE })
 }
 
 const getTextarea = () =>
@@ -774,12 +774,22 @@ describe('ChatInput', () => {
     // Web access is a global capability both surfaces honour -- Cowork reads
     // the same store when it builds its tool set -- so the toggle travels.
     it('offers the web-search toggle on every surface', () => {
-      useWebSearchConfig.setState({ webSearchEnabled: true })
+      useWebSearchConfig.setState({
+        webSearchEnabled: true,
+        site: { ...EMPTY_SITE, url: 'https://search.example/?q={query}' },
+      })
       renderInput()
       // One menu entry plus the inline shortcut shown while it is on.
       expect(icons('world-search')).toBe(2)
       renderInput({ ownsToolSet: false })
       expect(icons('world-search')).toBeGreaterThan(0)
+    })
+
+    it('leaves web search off while no search site is entered', () => {
+      useWebSearchConfig.setState({ webSearchEnabled: true })
+      renderInput()
+      // The menu entry only: there is nothing to search with yet.
+      expect(icons('world-search')).toBe(1)
     })
 
     // Its only switch is Settings > Agent Tools now. In the composer it read as

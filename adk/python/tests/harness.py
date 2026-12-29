@@ -274,7 +274,7 @@ class Scratch:
 
     @property
     def env(self) -> Dict[str, str]:
-        return {**os.environ, "HOME": str(self.home), "JAN_CLI_NO_UPDATE_CHECK": "1"}
+        return {**os.environ, "HOME": str(self.home)}
 
     def configure(self, base_url: str) -> None:
         """Point the runtime at the stub provider, so a session resolves a model."""

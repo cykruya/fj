@@ -11,62 +11,42 @@ const budget = (value: string) => ({
   thinking_budget_tokens: { controller_props: { value } },
 })
 
+const anthropic = { provider: 'my gateway', api_type: 'anthropic' as const }
+const openai = { provider: 'my gateway' }
+
 describe('buildReasoningProviderOptions', () => {
-  it('returns undefined for unknown/local providers', () => {
+  it('returns undefined for the local engine', () => {
     expect(
-      buildReasoningProviderOptions('llamacpp', modelWith(reasoning('on')))
+      buildReasoningProviderOptions(
+        { provider: 'llamacpp' },
+        modelWith({ ...reasoning('on'), ...budget('high') })
+      )
     ).toBeUndefined()
-    expect(buildReasoningProviderOptions('mlx', null)).toBeUndefined()
   })
 
-  describe('google', () => {
-    it('maps reasoning off to a zero thinking budget', () => {
-      expect(
-        buildReasoningProviderOptions('google', modelWith(reasoning('off')))
-      ).toEqual({ google: { thinkingConfig: { thinkingBudget: 0 } } })
-    })
-
-    it('maps reasoning on to a dynamic budget with thought summaries', () => {
-      expect(
-        buildReasoningProviderOptions('google', modelWith(reasoning('on')))
-      ).toEqual({
-        google: { thinkingConfig: { thinkingBudget: -1, includeThoughts: true } },
-      })
-    })
-
-    it('enables dynamic thinking when only a budget level is set', () => {
-      expect(
-        buildReasoningProviderOptions('google', modelWith(budget('high')))
-      ).toEqual({
-        google: { thinkingConfig: { thinkingBudget: -1, includeThoughts: true } },
-      })
-    })
-
-    it('returns undefined when reasoning is auto with no level', () => {
-      expect(
-        buildReasoningProviderOptions('google', modelWith(reasoning('auto')))
-      ).toBeUndefined()
-    })
-
-    it('matches the real gemini provider id too', () => {
-      expect(
-        buildReasoningProviderOptions('gemini', modelWith(reasoning('on')))
-      ).toEqual({
-        google: { thinkingConfig: { thinkingBudget: -1, includeThoughts: true } },
-      })
-    })
+  it('goes by the API format, not by the name', () => {
+    const model = modelWith(budget('high'), 'claude-opus-4-8')
+    expect(
+      buildReasoningProviderOptions({ provider: 'anthropic' }, model)
+    ).toEqual({ openaiCompatible: { reasoningEffort: 'high' } })
+    expect(
+      buildReasoningProviderOptions(
+        { provider: 'openai', api_type: 'anthropic' },
+        model
+      )
+    ).toHaveProperty('anthropic')
   })
 
   describe('anthropic', () => {
     it('maps reasoning off to disabled thinking', () => {
       expect(
-        buildReasoningProviderOptions('anthropic', modelWith(reasoning('off')))
+        buildReasoningProviderOptions(anthropic, modelWith(reasoning('off')))
       ).toEqual({ anthropic: { thinking: { type: 'disabled' } } })
     })
 
     it('maps reasoning on to adaptive thinking (no token guess)', () => {
       expect(
-        buildReasoningProviderOptions('anthropic', modelWith(reasoning('on')))
+        buildReasoningProviderOptions(anthropic, modelWith(reasoning('on')))
       ).toEqual({
         anthropic: { thinking: { type: 'adaptive', display: 'summarized' } },
       })
@@ -74,14 +54,14 @@ describe('buildReasoningProviderOptions', () => {
 
     it('returns undefined at provider default', () => {
       expect(
-        buildReasoningProviderOptions('anthropic', modelWith({}))
+        buildReasoningProviderOptions(anthropic, modelWith({}))
       ).toBeUndefined()
     })
 
     it('sends adaptive thinking with summarized display on 4.7+ models', () => {
       expect(
         buildReasoningProviderOptions(
-          'anthropic',
+          anthropic,
           modelWith(reasoning('on'), 'claude-opus-4-8')
         )
       ).toEqual({
@@ -92,7 +72,7 @@ describe('buildReasoningProviderOptions', () => {
     it('omits display on 4.6 models (display shipped with 4.7)', () => {
       expect(
         buildReasoningProviderOptions(
-          'anthropic',
+          anthropic,
           modelWith(reasoning('on'), 'claude-sonnet-4-6')
         )
       ).toEqual({ anthropic: { thinking: { type: 'adaptive' } } })
@@ -101,7 +81,7 @@ describe('buildReasoningProviderOptions', () => {
     it('uses enabled + budget_tokens on pre-4.6 models (adaptive 400s there)', () => {
       expect(
         buildReasoningProviderOptions(
-          'anthropic',
+          anthropic,
           modelWith(reasoning('on'), 'claude-sonnet-4-5')
         )
       ).toEqual({
@@ -109,7 +89,7 @@ describe('buildReasoningProviderOptions', () => {
       })
       expect(
         buildReasoningProviderOptions(
-          'anthropic',
+          anthropic,
           modelWith({ ...budget('high') }, 'claude-haiku-4-5-20251001')
         )
       ).toEqual({
@@ -118,7 +98,7 @@ describe('buildReasoningProviderOptions', () => {
     })
   })
 
-  describe('openai', () => {
+  describe('OpenAI-compatible', () => {
     it('maps each concrete budget level to a reasoning effort', () => {
       const cases: Array<[string, string]> = [
         ['low', 'low'],
@@ -128,24 +108,24 @@ describe('buildReasoningProviderOptions', () => {
       ]
       for (const [level, effort] of cases) {
         expect(
-          buildReasoningProviderOptions('openai', modelWith(budget(level)))
+          buildReasoningProviderOptions(openai, modelWith(budget(level)))
         ).toEqual({
-          openai: { reasoningEffort: effort, reasoningSummary: 'auto' },
+          openaiCompatible: { reasoningEffort: effort },
         })
       }
     })
 
     it('treats unlimited as no explicit effort (model default)', () => {
       expect(
-        buildReasoningProviderOptions('openai', modelWith(budget('unlimited')))
+        buildReasoningProviderOptions(openai, modelWith(budget('unlimited')))
       ).toBeUndefined()
     })
 
     it('returns undefined when no level is chosen (reasoning off has no effort)', () => {
       expect(
-        buildReasoningProviderOptions('openai', modelWith(reasoning('off')))
+        buildReasoningProviderOptions(openai, modelWith(reasoning('off')))
       ).toBeUndefined()
-      expect(buildReasoningProviderOptions('openai', modelWith({}))).toBeUndefined()
+      expect(buildReasoningProviderOptions(openai, modelWith({}))).toBeUndefined()
     })
   })
 })

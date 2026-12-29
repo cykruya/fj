@@ -33,30 +33,6 @@ vi.mock('@ai-sdk/anthropic', () => ({
   createAnthropic: vi.fn(() => vi.fn(() => ({ type: 'anthropic' }))),
 }))
 
-vi.mock('@ai-sdk/google', () => ({
-  createGoogleGenerativeAI: vi.fn((config: any) => {
-    ;(globalThis as any).__capturedGoogleCfg = config
-    return vi.fn(() => ({ type: 'google' }))
-  }),
-}))
-
-vi.mock('@ai-sdk/openai', () => ({
-  createOpenAI: vi.fn((config: any) => {
-    ;(globalThis as any).__capturedOpenAICfg = config
-    const fn: any = vi.fn(() => ({ type: 'openai' }))
-    fn.chat = vi.fn(() => ({ type: 'openai' }))
-    fn.responses = vi.fn(() => ({ type: 'openai' }))
-    return fn
-  }),
-}))
-
-vi.mock('@ai-sdk/xai', () => ({
-  createXai: vi.fn((config: any) => {
-    ;(globalThis as any).__capturedXaiCfg = config
-    return vi.fn(() => ({ type: 'xai' }))
-  }),
-}))
-
 vi.mock('ai', () => ({
   wrapLanguageModel: vi.fn(({ model }) => model),
   extractReasoningMiddleware: vi.fn(() => ({})),
@@ -76,11 +52,6 @@ vi.mock('@/hooks/useServiceHub', () => ({
 
 vi.mock('@/lib/platform/utils', () => ({
   isPlatformTauri: vi.fn(() => false),
-}))
-
-const mlxMock = vi.hoisted(() => ({ findSession: vi.fn() }))
-vi.mock('@/lib/llamacppRouterProps', () => ({
-  getMlxExtension: () => mlxMock,
 }))
 
 vi.mock('@/lib/provider-api-keys', () => ({
@@ -117,9 +88,6 @@ describe('model-factory deep coverage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     ;(globalThis as any).__capturedModelOpts = null
-    ;(globalThis as any).__capturedGoogleCfg = null
-    ;(globalThis as any).__capturedOpenAICfg = null
-    ;(globalThis as any).__capturedXaiCfg = null
     mockStartModel.mockResolvedValue(undefined)
   })
 
@@ -273,6 +241,13 @@ describe('model-factory deep coverage', () => {
       }
     })
 
+    it('throws when no session is running', async () => {
+      vi.mocked(invoke).mockResolvedValue(null)
+      await expect(
+        ModelFactory.createModel('m', mkProvider('llamacpp'), {})
+      ).rejects.toThrow('No running session found')
+    })
+
     it('throws when startModel fails with Error', async () => {
       mockStartModel.mockRejectedValueOnce(new Error('GPU fail'))
       await expect(ModelFactory.createModel('m', mkProvider('llamacpp'), {})).rejects.toThrow('Failed to start model: GPU fail')
@@ -300,121 +275,6 @@ describe('model-factory deep coverage', () => {
       expect(err.message).not.toContain('{')
       expect(err.message).not.toContain('backend depends on')
       expect(err.message).toContain('libnccl.so.2')
-    })
-  })
-
-  /* mlx internals */
-  describe('mlx internals', () => {
-    it('url, headers, and param merge', async () => {
-      mlxMock.findSession.mockResolvedValue({ port: 9090, api_key: 'mlx-key' })
-      await ModelFactory.createModel('m', mkProvider('mlx'), { temperature: 0.3 })
-      const opts = getOpts()
-      expect(opts.url({ path: '/chat/completions' })).toBe('http://localhost:9090/v1/chat/completions')
-      expect(opts.headers().Authorization).toBe('Bearer mlx-key')
-
-      await opts.fetch('http://localhost:9090/v1/chat/completions', { method: 'POST', body: JSON.stringify({ messages: [] }) })
-      const body = JSON.parse(vi.mocked(httpFetch).mock.calls[0][1]!.body as string)
-      expect(body.temperature).toBe(0.3)
-    })
-
-    it('sends cancel on abort', async () => {
-      mlxMock.findSession.mockResolvedValue({ port: 9090, api_key: 'k' })
-      await ModelFactory.createModel('m', mkProvider('mlx'), {})
-      const opts = getOpts()
-      const ctrl = new AbortController()
-      await opts.fetch('http://localhost:9090/v1/chat/completions', { method: 'POST', body: JSON.stringify({}), signal: ctrl.signal })
-      ctrl.abort()
-      await new Promise((r) => setTimeout(r, 20))
-      expect(vi.mocked(httpFetch)).toHaveBeenCalledTimes(2)
-      expect(vi.mocked(httpFetch).mock.calls[1][0]).toBe('http://localhost:9090/v1/cancel')
-      expect((vi.mocked(httpFetch).mock.calls[1][1] as any).proxy).toEqual(LOOPBACK_DIRECT_PROXY)
-    })
-
-    it('throws when startModel fails', async () => {
-      mockStartModel.mockRejectedValueOnce(new Error('No MLX'))
-      await expect(ModelFactory.createModel('m', mkProvider('mlx'), {})).rejects.toThrow('Failed to start model: No MLX')
-    })
-  })
-
-  /* custom headers on google, openai, xai */
-  describe('custom headers', () => {
-    it('google passes custom headers via the native @ai-sdk/google client', async () => {
-      const { createGoogleGenerativeAI } = await import('@ai-sdk/google')
-      vi.mocked(createGoogleGenerativeAI).mockClear()
-      await ModelFactory.createModel('g', mkProvider('google', { custom_header: [{ header: 'X-G', value: 'v' }] }), {})
-      expect(createGoogleGenerativeAI).toHaveBeenCalledWith(
-        expect.objectContaining({
-          headers: expect.objectContaining({ 'X-G': 'v' }),
-        })
-      )
-    })
-
-    it('openai passes custom headers', async () => {
-      await ModelFactory.createModel('o', mkProvider('openai', { custom_header: [{ header: 'X-O', value: 'v' }] }), {})
-      expect((globalThis as any).__capturedOpenAICfg.headers).toEqual({ 'X-O': 'v' })
-    })
-
-    it('xai passes custom headers', async () => {
-      await ModelFactory.createModel('x', mkProvider('xai', { custom_header: [{ header: 'X-X', value: 'v' }] }), {})
-      expect((globalThis as any).__capturedXaiCfg.headers).toEqual({ 'X-X': 'v' })
-    })
-  })
-
-  /* google api-key rotation */
-  describe('google api-key rotation', () => {
-    it('rotates to the next key via x-goog-api-key on 429', async () => {
-      const realFetch = globalThis.fetch
-      const fetchMock = vi
-        .fn()
-        .mockResolvedValueOnce(new Response('{}', { status: 429 }))
-        .mockResolvedValueOnce(new Response('{}', { status: 200 }))
-      globalThis.fetch = fetchMock as unknown as typeof globalThis.fetch
-      try {
-        await ModelFactory.createModel(
-          'gemini-pro',
-          mkProvider('google', { api_key: 'key1', api_key_fallbacks: ['key2'] }),
-          {}
-        )
-        // The native @ai-sdk/google client always sends the primary key in
-        // this header; the rotating fetch must OVERRIDE it, not append.
-        const { fetch: rotatingFetch } = (globalThis as any).__capturedGoogleCfg
-        await rotatingFetch('https://g/v1beta/models', {
-          method: 'POST',
-          headers: { 'x-goog-api-key': 'key1' },
-          body: JSON.stringify({ messages: [] }),
-        })
-
-        expect(fetchMock).toHaveBeenCalledTimes(2)
-        const firstHeaders = new Headers(fetchMock.mock.calls[0][1].headers)
-        const secondHeaders = new Headers(fetchMock.mock.calls[1][1].headers)
-        expect(firstHeaders.get('x-goog-api-key')).toBe('key1')
-        expect(secondHeaders.get('x-goog-api-key')).toBe('key2')
-        // single header, not a duplicated/appended value
-        expect(secondHeaders.get('x-goog-api-key')).not.toContain('key1')
-      } finally {
-        globalThis.fetch = realFetch
-      }
-    })
-
-    it('uses a plain custom fetch (no rotation) with a single key', async () => {
-      await ModelFactory.createModel(
-        'gemini-pro',
-        mkProvider('google', { api_key: 'only', api_key_fallbacks: [] }),
-        {}
-      )
-      const { apiKey } = (globalThis as any).__capturedGoogleCfg
-      expect(apiKey).toBe('only')
-    })
-  })
-
-  /* openai-compatible empty base_url */
-  describe('openai-compatible', () => {
-    it('uses default base_url when none provided', async () => {
-      const { createOpenAICompatible } = await import('@ai-sdk/openai-compatible')
-      await ModelFactory.createModel('m', mkProvider('custom', { base_url: undefined }), {})
-      expect(vi.mocked(createOpenAICompatible)).toHaveBeenCalledWith(
-        expect.objectContaining({ baseURL: 'https://api.openai.com/v1' })
-      )
     })
   })
 })

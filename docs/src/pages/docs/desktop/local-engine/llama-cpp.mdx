@@ -80,7 +80,7 @@ llama.cpp is compiled into Jan and runs in a supervised worker process (`jan-lla
 
 ## Hardware Support
 
-The engine uses NVIDIA, AMD and Intel GPUs through **Vulkan**, which comes with the graphics driver. It picks the CPU code path that suits your processor when it starts. There is no build to choose.
+The engine uses NVIDIA GPUs through **CUDA** 12, whose runtime is part of Jan, and AMD and Intel GPUs through **Vulkan**, which comes with the graphics driver. An NVIDIA GPU whose driver is too old for CUDA is used through Vulkan. It picks the CPU code path that suits your processor when it starts. There is no build to choose.
 
 Everything runs on the CPU when no supported GPU is available.
 
@@ -95,7 +95,7 @@ Changing these stops the loaded models; they reload on next use.
 
 ### Using a different llama.cpp version or backend
 
-The bundled engine cannot be swapped. To run a llama.cpp version or backend that Jan does not ship (for example CUDA or HIP/ROCm), run your own `llama-server` and connect it as a [custom endpoint](/docs/desktop/remote-models/custom-endpoint#use-a-different-llamacpp-version).
+The bundled engine cannot be swapped. To run a llama.cpp version or backend that Jan does not ship (for example HIP/ROCm), run your own `llama-server` and connect it as a [custom endpoint](/docs/desktop/remote-models/custom-endpoint#use-a-different-llamacpp-version).
 
 ## Performance Settings (Engine-wide)
 

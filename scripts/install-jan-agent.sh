@@ -3,8 +3,7 @@
 # from delta.jan.ai (default) or one compiled from this checkout (--source).
 # Windows has install-jan-agent.ps1; this script also works from Git Bash,
 # but only if `unzip` is available there.
-# Downloaded builds self-update via `jan update`; --source builds do not,
-# because the update channel is embedded only by the nightly CI.
+# Downloaded builds are upstream Jan's, not this fork's.
 set -euo pipefail
 
 CHANNEL="agent-nightly"
@@ -145,7 +144,6 @@ build_from_source() {
   local built="$REPO_ROOT/src-tauri/target/release/$BINARY_NAME"
   [ -f "$built" ] || die "expected a binary at $built"
   install_binary "$built"
-  echo "note: builds from source have no update channel embedded, so \`jan update\` is a no-op"
 }
 
 install_published() {

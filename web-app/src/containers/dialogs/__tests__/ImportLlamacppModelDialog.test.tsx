@@ -4,7 +4,7 @@ import '@testing-library/jest-dom'
 
 const hoisted = vi.hoisted(() => ({
   dialogOpen: vi.fn(),
-  pullModel: vi.fn(),
+  importModel: vi.fn(),
   validateGgufFile: vi.fn(),
   basename: vi.fn((p: string) => p.split('/').pop() || p),
   invoke: vi.fn(),
@@ -23,7 +23,7 @@ vi.mock('@/hooks/useServiceHub', () => {
   const hub = {
     dialog: () => ({ open: hoisted.dialogOpen }),
     models: () => ({
-      pullModel: hoisted.pullModel,
+      importModel: hoisted.importModel,
       validateGgufFile: hoisted.validateGgufFile,
     }),
     path: () => ({ basename: hoisted.basename }),
@@ -82,11 +82,11 @@ describe('ImportLlamacppModelDialog', () => {
     expect(screen.getByText('Select Draft GGUF File')).toBeInTheDocument()
   })
 
-  it('passes the draft model path through to pullModel', async () => {
+  it('passes the draft model path through to importModel', async () => {
     hoisted.dialogOpen
       .mockResolvedValueOnce('/tmp/ok.gguf')
       .mockResolvedValueOnce('/tmp/draft.gguf')
-    hoisted.pullModel.mockResolvedValueOnce(undefined)
+    hoisted.importModel.mockResolvedValueOnce(undefined)
     render(
       <ImportLlamacppModelDialog
         provider={provider}
@@ -107,15 +107,9 @@ describe('ImportLlamacppModelDialog', () => {
     await waitFor(() => expect(importBtn).not.toBeDisabled())
     fireEvent.click(importBtn)
     await waitFor(() =>
-      expect(hoisted.pullModel).toHaveBeenCalledWith(
+      expect(hoisted.importModel).toHaveBeenCalledWith(
         'ok.gguf',
-        '/tmp/ok.gguf',
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        '/tmp/draft.gguf'
+        { modelPath: '/tmp/ok.gguf', specDraftPath: '/tmp/draft.gguf' }
       )
     )
   })
@@ -289,12 +283,12 @@ describe('ImportLlamacppModelDialog', () => {
         expect.any(Object)
       )
     )
-    expect(hoisted.pullModel).not.toHaveBeenCalled()
+    expect(hoisted.importModel).not.toHaveBeenCalled()
   })
 
-  it('imports a regular model successfully via pullModel', async () => {
+  it('imports a regular model successfully via importModel', async () => {
     hoisted.dialogOpen.mockResolvedValueOnce('/tmp/ok.gguf')
-    hoisted.pullModel.mockResolvedValueOnce(undefined)
+    hoisted.importModel.mockResolvedValueOnce(undefined)
     const onSuccess = vi.fn()
     render(
       <ImportLlamacppModelDialog
@@ -312,15 +306,9 @@ describe('ImportLlamacppModelDialog', () => {
     await waitFor(() => expect(importBtn).not.toBeDisabled())
     fireEvent.click(importBtn)
     await waitFor(() =>
-      expect(hoisted.pullModel).toHaveBeenCalledWith(
+      expect(hoisted.importModel).toHaveBeenCalledWith(
         'ok.gguf',
-        '/tmp/ok.gguf',
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        undefined
+        { modelPath: '/tmp/ok.gguf' }
       )
     )
     await waitFor(() =>
@@ -332,9 +320,9 @@ describe('ImportLlamacppModelDialog', () => {
     expect(onSuccess).toHaveBeenCalledWith('ok.gguf')
   })
 
-  it('toasts a failure when pullModel rejects', async () => {
+  it('toasts a failure when importModel rejects', async () => {
     hoisted.dialogOpen.mockResolvedValueOnce('/tmp/fail.gguf')
-    hoisted.pullModel.mockRejectedValueOnce(new Error('boom'))
+    hoisted.importModel.mockRejectedValueOnce(new Error('boom'))
     render(
       <ImportLlamacppModelDialog
         provider={provider}

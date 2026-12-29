@@ -72,6 +72,52 @@ describe('SseEventTypeFilter', () => {
   })
 })
 
+describe('content sent as a list of parts', () => {
+  const frame = (delta: unknown, eol = '\n') =>
+    `data: ${JSON.stringify({ choices: [{ index: 0, delta }] })}${eol}${eol}`
+
+  it.each(['\n', '\r\n'])(
+    'joins text into content and thinking into reasoning_content (%j)',
+    (eol) => {
+      const input = [
+        frame(
+          {
+            content: [
+              { type: 'thinking', thinking: [{ type: 'text', text: 'hm' }] },
+              { type: 'thinking', thinking: [{ type: 'text', text: 'm' }] },
+            ],
+          },
+          eol
+        ),
+        frame(
+          {
+            content: [
+              { type: 'text', text: 'a' },
+              { type: 'reference', reference_ids: [1] },
+              { type: 'text', text: 'b' },
+            ],
+          },
+          eol
+        ),
+      ]
+      expect(collect(new SseEventTypeFilter(), input)).toBe(
+        frame({ content: '', reasoning_content: 'hmm' }, eol) +
+          frame({ content: 'ab' }, eol)
+      )
+    }
+  )
+
+  it('leaves string content alone, even when it mentions such a list', () => {
+    const input = frame({ content: '{"content": [1]}' })
+    expect(collect(new SseEventTypeFilter(), [input])).toBe(input)
+  })
+
+  it('passes on a frame it cannot parse', () => {
+    const input = 'data: {"content": [oops}\n\n'
+    expect(collect(new SseEventTypeFilter(), [input])).toBe(input)
+  })
+})
+
 describe('filterDefaultSseEvents', () => {
   const read = async (stream: ReadableStream<Uint8Array>): Promise<string> => {
     const reader = stream.getReader()

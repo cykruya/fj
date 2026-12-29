@@ -150,15 +150,16 @@ pub async fn delete_provider_keys(provider: String) -> Result<(), String> {
 
 /// Read a provider's stored API key chain (keyring, then encrypted file
 /// fallback). Used by the frontend to re-seed in-memory keys at boot, since
-/// keys are no longer persisted to webview storage. Empty when none stored.
+/// keys are no longer persisted to webview storage. Empty when none stored; an
+/// error when that cannot be told.
 #[tauri::command]
-pub async fn get_provider_keys(provider: String) -> Vec<String> {
+pub async fn get_provider_keys(provider: String) -> Result<Vec<String>, String> {
     // Keyring/file access is blocking; keep it off the main (UI) thread.
     tauri::async_runtime::spawn_blocking(move || {
-        crate::core::server::provider_secrets::load_provider_keys(&provider)
+        crate::core::server::provider_secrets::try_load_provider_keys(&provider)
     })
     .await
-    .unwrap_or_default()
+    .map_err(|e| e.to_string())?
 }
 
 /// Get provider configuration by name

@@ -291,7 +291,18 @@ pub fn load_provider_keys(provider: &str) -> Vec<String> {
     file_load(provider)
 }
 
-/// Store a single generic secret (e.g. the Hugging Face token) under `key`.
+/// [`load_provider_keys`], except that an unreadable keyring is an error unless
+/// the fallback file has the keys: the caller may then have to do with less, but
+/// not conclude that there is no key.
+pub fn try_load_provider_keys(provider: &str) -> Result<Vec<String>, String> {
+    let keys = load_provider_keys(provider);
+    if keys.is_empty() && keyring_down() {
+        return Err("The system keyring cannot be read".to_string());
+    }
+    Ok(keys)
+}
+
+/// Store a single generic secret under `key`.
 /// Empty value deletes it. Backed by the same keyring/encrypted-file store.
 #[cfg(not(feature = "cli"))]
 #[tauri::command]

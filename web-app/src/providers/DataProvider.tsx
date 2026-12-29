@@ -67,7 +67,8 @@ async function registerRemoteProvider(provider: ModelProvider) {
 // after a reload the store has none; synchronous consumers (model-factory,
 // presence checks) read provider.api_key, so we repopulate the runtime objects.
 async function seedProviderKeysFromKeyring(
-  providers: ModelProvider[]
+  providers: ModelProvider[],
+  unreadable: Set<string>
 ): Promise<ModelProvider[]> {
   return Promise.all(
     providers.map(async (provider) => {
@@ -88,6 +89,7 @@ async function seedProviderKeysFromKeyring(
           `Failed to load keyring keys for ${provider.provider}:`,
           error
         )
+        unreadable.add(provider.provider)
         return provider
       }
     })
@@ -99,9 +101,11 @@ async function seedProviderKeysFromKeyring(
 // reload). Applies via updateProvider so it merges over the hydrated state.
 async function applyKeyringKeys(): Promise<void> {
   const store = useModelProvider.getState()
-  const seeded = await seedProviderKeysFromKeyring(store.providers)
+  const unreadable = new Set<string>()
+  const seeded = await seedProviderKeysFromKeyring(store.providers, unreadable)
   for (const p of seeded) {
-    if (!p.was_builtin) continue
+    // Whether it has a key is then decided at the next start.
+    if (!p.was_builtin || unreadable.has(p.provider)) continue
     // Never set up by the user: it is only a preset now.
     if (providerHasRemoteApiKeys(p)) {
       store.updateProvider(p.provider, { was_builtin: undefined })

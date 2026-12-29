@@ -398,8 +398,8 @@ export class DefaultModelsService implements ModelsService {
   }
 
   /**
-   * Asks the local engine to begin its first-run provisioning (backend download,
-   * router start, embedding model). Deliberately fire-and-forget from the
+   * Asks the local engine to begin its first-run provisioning (router start,
+   * bundled embedding model). Deliberately fire-and-forget from the
    * caller's point of view: progress is reported by the readiness checks, and a
    * failure here must not stop the setup screen from advancing.
    */

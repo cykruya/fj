@@ -1,88 +1,28 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
+import { render, screen, fireEvent, act } from '@testing-library/react'
 import '@testing-library/jest-dom'
 
 // ---- Module mocks ----------------------------------------------------------
 
 const hoisted = vi.hoisted(() => ({
-  janModel: null as any,
-  metadataError: null as any,
-  fetchLatestJanModel: vi.fn(),
-  downloadStore: {
-    downloads: {} as Record<string, any>,
-    localDownloadingModels: new Set<string>(),
-    addLocalDownloadingModel: vi.fn(),
-  },
-  providersMock: {
-    getProviderByName: vi.fn(() => ({ models: [] })),
-    selectModelProvider: vi.fn(),
-    setProviders: vi.fn(),
-  },
-  pullModelWithMetadataMock: vi.fn(),
   startEngineSetupMock: vi.fn().mockResolvedValue(undefined),
   verifyGpuOffloadMock: vi.fn(),
   verifyEmbeddingModelMock: vi.fn(),
   getHardwareInfoMock: vi.fn(),
   navigateMock: vi.fn(),
-  productAnalyticPrompt: false,
-  eventHandlers: {} as Record<string, any>,
-  huggingfaceToken: 'hf-token',
-  toastMock: {
-    success: vi.fn(),
-    error: vi.fn(),
-    warning: vi.fn(),
-    info: vi.fn(),
-    dismiss: vi.fn(),
-  },
-}))
-
-vi.mock('sonner', () => ({ toast: hoisted.toastMock }))
-
-vi.mock('@/hooks/useModelProvider', () => ({
-  useModelProvider: () => hoisted.providersMock,
-}))
-
-vi.mock('@/hooks/useDownloadStore', () => ({
-  useDownloadStore: () => hoisted.downloadStore,
 }))
 
 vi.mock('@/hooks/useServiceHub', () => {
   const stub = () => ({
     models: () => ({
-      isModelSupported: vi.fn().mockResolvedValue('GREEN'),
-      pullModelWithMetadata: hoisted.pullModelWithMetadataMock,
       startEngineSetup: hoisted.startEngineSetupMock,
       verifyGpuOffload: hoisted.verifyGpuOffloadMock,
       verifyEmbeddingModel: hoisted.verifyEmbeddingModelMock,
-    }),
-    providers: () => ({
-      getProviders: vi.fn().mockResolvedValue([]),
     }),
     hardware: () => ({ getHardwareInfo: hoisted.getHardwareInfoMock }),
   })
   return { useServiceHub: stub, getServiceHub: stub }
 })
-
-vi.mock('@/hooks/useLatestJanModel', () => ({
-  useLatestJanModel: () => ({
-    model: hoisted.janModel,
-    error: hoisted.metadataError,
-    fetchLatestJanModel: hoisted.fetchLatestJanModel,
-  }),
-}))
-
-vi.mock('@/hooks/useAnalytic', () => ({
-  useAnalytic: () => ({
-    productAnalyticPrompt: hoisted.productAnalyticPrompt,
-    setProductAnalytic: vi.fn(),
-    setProductAnalyticPrompt: vi.fn(),
-  }),
-}))
-
-vi.mock('@/hooks/useGeneralSetting', () => ({
-  useGeneralSetting: (selector: any) =>
-    selector({ huggingfaceToken: hoisted.huggingfaceToken }),
-}))
 
 vi.mock('@/i18n/react-i18next-compat', () => ({
   useTranslation: () => ({
@@ -96,30 +36,10 @@ vi.mock('@tanstack/react-router', () => ({
 
 vi.mock('@janhq/core', () => ({
   AppEvent: { onModelImported: 'onModelImported' },
-  DownloadEvent: { onFileDownloadSuccess: 'onFileDownloadSuccess' },
   events: {
-    on: vi.fn((name: string, handler: any) => {
-      hoisted.eventHandlers[name] = handler
-    }),
+    on: vi.fn(),
     off: vi.fn(),
   },
-}))
-
-vi.mock('@/constants/localStorage', () => ({
-  localStorageKey: {
-    modelSupportCache: 'msc',
-    setupCompleted: 'sc',
-    lastUsedModel: 'lum',
-  },
-  CACHE_EXPIRY_MS: 60000,
-}))
-
-vi.mock('@/constants/routes', () => ({
-  route: { home: '/', hub: { index: '/hub/' } },
-}))
-
-vi.mock('@/constants/models', () => ({
-  SETUP_SCREEN_QUANTIZATIONS: ['q4_k_m', 'q8_0'],
 }))
 
 vi.mock('@/containers/HeaderPage', () => ({
@@ -138,16 +58,8 @@ vi.mock('@/components/ui/button', () => ({
 }))
 
 import SetupScreen from '../SetupScreen'
-
-const sampleModel = {
-  model_name: 'jan-model',
-  display_name: 'Jan Model',
-  quants: [
-    { model_id: 'jan-q4_k_m', path: '/models/q4', file_size: '2 GB' },
-    { model_id: 'jan-q8_0', path: '/models/q8', file_size: '4 GB' },
-  ],
-  mmproj_models: [{ model_id: 'mmproj-f16', path: '/mmproj' }],
-}
+import { localStorageKey } from '@/constants/localStorage'
+import { route } from '@/constants/routes'
 
 // The readiness probes resolve after mount, so flush them before asserting to
 // keep pending state updates out of the test.
@@ -191,13 +103,6 @@ const currentPage = () =>
 describe('SetupScreen', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    hoisted.janModel = sampleModel
-    hoisted.metadataError = null
-    hoisted.productAnalyticPrompt = false
-    hoisted.downloadStore.downloads = {}
-    hoisted.downloadStore.localDownloadingModels = new Set()
-    hoisted.providersMock.getProviderByName.mockReturnValue({ models: [] })
-    hoisted.eventHandlers = {}
     // Healthy by default, so the wizard settles on the model page; individual
     // tests opt into a warning to hold an earlier page.
     hoisted.getHardwareInfoMock.mockResolvedValue({
@@ -221,11 +126,6 @@ describe('SetupScreen', () => {
   it('renders the header page component', async () => {
     await renderStarted()
     expect(screen.getByTestId('header-page')).toBeInTheDocument()
-  })
-
-  it('calls fetchLatestJanModel on mount', async () => {
-    await renderStarted()
-    expect(hoisted.fetchLatestJanModel).toHaveBeenCalledWith(true)
   })
 
   it('runs the engine and embedding probes on mount', async () => {
@@ -268,8 +168,8 @@ describe('SetupScreen', () => {
       expect(hoisted.verifyEmbeddingModelMock).toHaveBeenCalled()
     })
 
-    // The engine's own provisioning is hundreds of megabytes. It used to run at
-    // app launch regardless, which made asking pointless.
+    // The engine's own provisioning used to run at app launch regardless, which
+    // made asking pointless.
     it('does not provision the engine until the user starts', async () => {
       await renderSetup()
 
@@ -281,13 +181,6 @@ describe('SetupScreen', () => {
       await start()
 
       expect(hoisted.startEngineSetupMock).toHaveBeenCalledTimes(1)
-    })
-
-    it('does not offer the model download yet', async () => {
-      await renderSetup()
-
-      expect(screen.queryByTestId('setup-model-card')).not.toBeInTheDocument()
-      expect(screen.queryByText('setup:download')).not.toBeInTheDocument()
     })
   })
 
@@ -436,8 +329,8 @@ describe('SetupScreen', () => {
       expect(screen.getByText('setup:skipStep')).toBeInTheDocument()
     })
 
-    // An engine page can sit for the length of a backend download, so waiting
-    // must never be the only option.
+    // The engine can take a while to come up, so waiting must never be the
+    // only option.
     it('lets the user skip a page that is still running', async () => {
       hoisted.verifyGpuOffloadMock.mockResolvedValue({
         status: 'ok',
@@ -534,224 +427,46 @@ describe('SetupScreen', () => {
     })
   })
 
-  describe('consent page', () => {
-    it('asks for consent as its own page when pending', async () => {
-      hoisted.productAnalyticPrompt = true
-
-      await renderPastSetup()
-
-      expect(currentPage()).toBe('consent')
-      expect(screen.getByTestId('analytic-consent')).toBeInTheDocument()
-    })
-
-    it('is skipped once consent has been answered', async () => {
-      hoisted.productAnalyticPrompt = false
-
-      await renderPastSetup()
-
-      expect(currentPage()).toBe('model')
-      expect(screen.queryByTestId('analytic-consent')).not.toBeInTheDocument()
-    })
-
-    // The model download is always last.
-    it('precedes the model page', async () => {
-      hoisted.productAnalyticPrompt = true
-
-      await renderPastSetup()
-
-      expect(currentPage()).not.toBe('model')
-      expect(screen.queryByTestId('setup-model-card')).not.toBeInTheDocument()
-    })
-  })
-
+  // The app downloads no models: the last page hands over to the settings page
+  // that imports one from disk.
   describe('model page', () => {
-    it('offers exactly one model card', async () => {
-      await renderPastSetup()
-      expect(screen.getAllByTestId('setup-model-card')).toHaveLength(1)
-    })
+    it('is the last of three pages, whatever came before', async () => {
+      const segments = () =>
+        screen.getByTestId('setup-wizard').querySelectorAll('span.h-1').length
 
-    it('renders the card before the metadata lands', async () => {
-      hoisted.janModel = null
-
-      await renderPastSetup()
-
-      expect(screen.getByTestId('setup-model-card')).toBeInTheDocument()
-    })
-
-    // The action belongs with the model it acts on.
-    it('puts the download action on the card', async () => {
-      await renderPastSetup()
-
-      expect(screen.getByTestId('setup-model-card')).toContainElement(
-        screen.getByText('setup:download')
-      )
-    })
-
-    it('downloads from the card action', async () => {
-      await renderPastSetup()
-      fireEvent.click(screen.getByText('setup:download'))
-
-      await waitFor(() =>
-        expect(hoisted.pullModelWithMetadataMock).toHaveBeenCalledWith(
-          'jan-q4_k_m',
-          '/models/q4',
-          '/mmproj',
-          'hf-token',
-          true
-        )
-      )
-    })
-
-    // Matches the Hub: the button gives way to a progress bar rather than
-    // sitting there looking pressable.
-    it('replaces the action with progress while downloading', async () => {
-      hoisted.downloadStore.downloads = {
-        'jan-q4_k_m': {
-          name: 'jan-q4_k_m',
-          progress: 0.25,
-          current: 500_000_000,
-          total: 2_000_000_000,
-        },
-      }
-
-      await renderPastSetup()
-
-      expect(screen.queryByText('setup:download')).not.toBeInTheDocument()
-      expect(screen.getByText('25%')).toBeInTheDocument()
-    })
-
-    it('opens the Hub for further exploration', async () => {
-      await renderPastSetup()
-      fireEvent.click(screen.getByText('setup:exploreHub'))
-
-      expect(hoisted.navigateMock).toHaveBeenCalledWith({ to: '/hub/' })
-    })
-
-    it('queues the download until the metadata lands, keeping the HF token', async () => {
-      hoisted.janModel = null
-      const { rerender } = await renderPastSetup()
-
-      fireEvent.click(screen.getByText('setup:download'))
-      expect(hoisted.pullModelWithMetadataMock).not.toHaveBeenCalled()
-
-      hoisted.janModel = sampleModel
-      await act(async () => {
-        rerender(<SetupScreen />)
-      })
-
-      await waitFor(() =>
-        expect(hoisted.pullModelWithMetadataMock).toHaveBeenCalledWith(
-          'jan-q4_k_m',
-          '/models/q4',
-          '/mmproj',
-          'hf-token',
-          true
-        )
-      )
-    })
-
-    it('shows an error toast when the queued download loses its metadata', async () => {
-      hoisted.janModel = null
-      const { rerender } = await renderPastSetup()
-      fireEvent.click(screen.getByText('setup:download'))
-
-      hoisted.metadataError = new Error('fail')
-      await act(async () => {
-        rerender(<SetupScreen />)
-      })
-
-      expect(hoisted.toastMock.error).toHaveBeenCalled()
-    })
-
-    it('does not start a download on its own', async () => {
-      await renderPastSetup()
-      expect(hoisted.pullModelWithMetadataMock).not.toHaveBeenCalled()
-    })
-  })
-
-  // Answering consent used to remove its page from the flow, renumbering the
-  // remaining steps under the user.
-  describe('step numbering', () => {
-    it('keeps the total fixed after consent is answered', async () => {
-      hoisted.productAnalyticPrompt = true
-      const { rerender } = await renderStarted()
+      await renderSetup()
+      expect(segments()).toBe(3)
+      await start()
+      expect(segments()).toBe(3)
       await continueSetup()
-      expect(currentPage()).toBe('consent')
-      const before = screen.getByTestId('setup-step-counter').textContent
-
-      hoisted.productAnalyticPrompt = false
-      await act(async () => {
-        rerender(<SetupScreen />)
-      })
-
       expect(currentPage()).toBe('model')
-      expect(screen.getByTestId('setup-step-counter').textContent).toBe(before)
+      expect(segments()).toBe(3)
     })
 
-    it('counts four pages when consent is pending', async () => {
-      hoisted.productAnalyticPrompt = true
-
-      await renderSetup()
-
-      expect(
-        screen.getByTestId('setup-wizard').querySelectorAll('span.h-1').length
-      ).toBe(4)
-    })
-
-    it('counts three pages when consent is already answered', async () => {
-      hoisted.productAnalyticPrompt = false
-
-      await renderSetup()
-
-      expect(
-        screen.getByTestId('setup-wizard').querySelectorAll('span.h-1').length
-      ).toBe(3)
-    })
-  })
-
-  describe('leaving setup', () => {
-    it('completes once the model is imported', async () => {
-      hoisted.providersMock.selectModelProvider.mockReturnValue({
-        id: 'jan-q4_k_m',
-      })
-
+    it('does not leave or finish the setup on its own', async () => {
       await renderPastSetup()
-      await act(async () => {
-        await hoisted.eventHandlers['onModelImported']({
-          modelId: 'jan-q4_k_m',
-        })
-      })
 
-      await waitFor(() => expect(hoisted.navigateMock).toHaveBeenCalled())
-      expect(localStorage.getItem('sc')).toBe('true')
-    })
-
-    it('ignores an import of an unrelated model', async () => {
-      await renderPastSetup()
-      await act(async () => {
-        await hoisted.eventHandlers['onModelImported']({
-          modelId: 'some-other',
-        })
-      })
-
+      expect(screen.getByText('setup:importBody')).toBeInTheDocument()
       expect(hoisted.navigateMock).not.toHaveBeenCalled()
+      expect(localStorage.getItem(localStorageKey.setupCompleted)).toBeNull()
     })
 
-    // A model already on disk leaves no import event to wait for.
-    it('completes without an import event when the model is already installed', async () => {
-      hoisted.providersMock.getProviderByName.mockReturnValue({
-        models: [{ id: 'jan-q4_k_m' }],
-      })
-
+    it('finishes the setup at the Import button of the llama.cpp settings', async () => {
       await renderPastSetup()
+      fireEvent.click(screen.getByTestId('setup-import-model'))
 
-      await waitFor(() => expect(hoisted.navigateMock).toHaveBeenCalled())
-      expect(hoisted.pullModelWithMetadataMock).not.toHaveBeenCalled()
+      expect(hoisted.navigateMock).toHaveBeenCalledTimes(1)
+      expect(hoisted.navigateMock).toHaveBeenCalledWith({
+        to: route.settings.providers,
+        params: { providerName: 'llamacpp' },
+        search: { highlight: 'import' },
+      })
+      expect(localStorage.getItem(localStorageKey.setupCompleted)).toBe('true')
     })
 
     // A warning was its own page and was passed deliberately, so it must not
     // also block the exit.
-    it('completes after an acknowledged warning', async () => {
+    it('is reachable past an acknowledged warning', async () => {
       hoisted.verifyEmbeddingModelMock.mockResolvedValue({
         status: 'warning',
         modelId: 'sentence-transformer-mini',
@@ -761,15 +476,9 @@ describe('SetupScreen', () => {
       await renderStarted()
       expect(currentPage()).toBe('setup')
       await continueSetup()
-      expect(currentPage()).toBe('model')
+      fireEvent.click(screen.getByTestId('setup-import-model'))
 
-      await act(async () => {
-        await hoisted.eventHandlers['onModelImported']({
-          modelId: 'jan-q4_k_m',
-        })
-      })
-
-      await waitFor(() => expect(hoisted.navigateMock).toHaveBeenCalled())
+      expect(hoisted.navigateMock).toHaveBeenCalledTimes(1)
     })
   })
 })

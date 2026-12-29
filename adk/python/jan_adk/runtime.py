@@ -107,9 +107,6 @@ class JanRuntime:
 
         environment = {
             **os.environ,
-            # The ADK owns this process and its lifetime; an update check nobody
-            # asked for is a network call inside a caller's turn.
-            "JAN_CLI_NO_UPDATE_CHECK": "1",
             **(env or {}),
         }
         try:

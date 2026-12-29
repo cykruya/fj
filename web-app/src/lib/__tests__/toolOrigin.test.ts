@@ -4,23 +4,23 @@ import { resolveToolOrigin } from '../toolOrigin'
 const context = {
   isRagTool: false,
   isAgentTool: false,
-  webSearchProviderLabel: 'Exa',
+  webSearchSiteName: 'Exa',
   webSearchEnabled: true,
 }
 
 describe('resolveToolOrigin', () => {
-  it('attributes web_search to the configured provider', () => {
+  it('attributes web_search to the configured site', () => {
     expect(resolveToolOrigin('web_search', context)).toEqual({
       kind: 'web-search',
       detail: 'Exa',
     })
   })
 
-  it('tracks a provider change', () => {
+  it('tracks a site change', () => {
     expect(
       resolveToolOrigin('web_search', {
         ...context,
-        webSearchProviderLabel: 'Tavily',
+        webSearchSiteName: 'Tavily',
       })
     ).toEqual({ kind: 'web-search', detail: 'Tavily' })
   })
@@ -52,7 +52,7 @@ describe('resolveToolOrigin', () => {
   })
 
   // With it off the MCP server's tool is the one that ran (#9458); labelling
-  // it as the built-in provider would credit a search Exa never saw.
+  // it as the built-in site would credit a search Exa never saw.
   it.each(['web_search', 'web_fetch'])(
     'credits a same-named MCP %s to its server while web search is off',
     (name) => {

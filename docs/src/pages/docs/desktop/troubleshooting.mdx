@@ -129,7 +129,7 @@ Jan will now use the new data folder location.
 
 ## Troubleshooting GPUs
 
-The built-in engine uses NVIDIA, AMD and Intel GPUs through Vulkan. To resolve issues when Jan does not use your GPU:
+The built-in engine uses NVIDIA GPUs through CUDA 12, and AMD and Intel GPUs through Vulkan. To resolve issues when Jan does not use your GPU:
 
 <Steps>
 
@@ -139,7 +139,7 @@ Open **Device Manager** > **Display adapters**. The GPU must be listed under its
 
 ### Step 2: Install a current graphics driver
 
-Vulkan is part of the driver from [NVIDIA](https://www.nvidia.com/en-us/drivers/), [AMD](https://www.amd.com/en/support) or [Intel](https://www.intel.com/content/www/us/en/download-center/home.html). The basic driver that Windows installs may lack it. No CUDA toolkit or other software is needed.
+Install the driver from [NVIDIA](https://www.nvidia.com/en-us/drivers/) (528.33 or later), [AMD](https://www.amd.com/en/support) or [Intel](https://www.intel.com/content/www/us/en/download-center/home.html). The basic driver that Windows installs may lack Vulkan. No CUDA toolkit or other software is needed: the CUDA runtime comes with Jan.
 
 ### Step 3: Turn on the GPU in Jan
 
@@ -155,7 +155,7 @@ Restart Jan to make sure it works.
 </Steps>
 
 **Notes**
-- A `ggml_vulkan ... error` in [the logs](#how-to-get-error-logs) usually means that the driver is too old or that the model is too large for the GPU's memory.
+- A `ggml_cuda` or `ggml_vulkan` error in [the logs](#how-to-get-error-logs) usually means that the driver is too old or that the model is too large for the GPU's memory.
 - A virtual machine needs GPU passthrough, and a remote desktop session may hide the GPU.
 - On a laptop with two GPUs, turn off the one built into the processor in **Settings** > **Hardware** > **GPUs** so that models run on the faster one.
 
@@ -191,7 +191,7 @@ common causes:
 
 **Backend / driver error**
 - *Symptom:* "The model process encountered an unexpected error," or a
-  `ggml_vulkan` line in the logs.
+  `ggml_cuda` or `ggml_vulkan` line in the logs.
 - *Cause:* GPU driver/runtime problem or an unsupported operation on the GPU's API.
 - *Fix:* Update drivers, or turn the GPU off in **Settings** > **Hardware** > **GPUs** to run on CPU. Check the logs for the exact line.
 

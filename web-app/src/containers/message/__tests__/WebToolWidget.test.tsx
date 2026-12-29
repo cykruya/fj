@@ -45,7 +45,7 @@ describe('WebToolWidget search variant', () => {
     ).toBeInTheDocument()
   })
 
-  it('lists results with a favicon and host once they arrive', () => {
+  it('lists results with their host once they arrive', () => {
     render(
       <WebToolWidget bar={searchBar} state="output-available" output={webOutput} />
     )

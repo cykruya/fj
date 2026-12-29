@@ -23,7 +23,10 @@ describe('useProviderModels', () => {
     models: [],
   }
 
-  const mockModels = ['gpt-4', 'gpt-3.5-turbo', 'gpt-4-turbo']
+  const mockModels = ['gpt-4', 'gpt-3.5-turbo', 'gpt-4-turbo'].map((id) => ({
+    id,
+    capabilities: ['completion'],
+  }))
 
   let fetchModelsSpy: ReturnType<typeof vi.fn>
 

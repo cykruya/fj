@@ -80,7 +80,7 @@ export const ToolCallCard = memo(
       bar && (bar.variant !== 'subagent' || isToolRunning(part.state))
 
     // A contributed tool's output is its extension's text: any citation in it
-    // must not fetch favicons, in any message.
+    // must not fetch images, in any message.
     const card = (
       <Tool
         state={part.state}

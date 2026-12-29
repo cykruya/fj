@@ -500,13 +500,14 @@ it('sends an MCP image result to an OpenAI-compatible provider as a sentinel', a
   expect(sent).not.toContain('mimeType')
 })
 
-// Anthropic, Gemini and OpenAI Responses build their own request, so the
-// image must reach the SDK as structured tool output.
-it.each(['anthropic', 'google', 'openai'])(
-  'sends an MCP image result to %s as an image-data tool output',
+// The Anthropic SDK builds its own request, so the image must reach it as
+// structured tool output. The API format decides, not the provider's name.
+it.each(['Anthropic', 'my gateway'])(
+  'sends an MCP image result to an Anthropic-compatible provider (%s) as an image-data tool output',
   async (name) => {
     streamTextCalls.length = 0
     provider.provider = name
+    provider.api_type = 'anthropic'
     h.providerId = name
     selectedModel.id = 'gpt'
     selectedModel.capabilities = ['tools', 'vision']
@@ -517,5 +518,6 @@ it.each(['anthropic', 'google', 'openai'])(
       '"type":"image-data","mediaType":"image/png","data":"iVBORw0KGgo="'
     )
     expect(sent).not.toContain('__JAN_TOOL_IMAGE__')
+    provider.api_type = undefined
   }
 )

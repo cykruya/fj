@@ -9,25 +9,6 @@ vi.mock('@tauri-apps/api/core', () => ({
   invoke: vi.fn(),
 }))
 
-vi.mock('@/constants/providers', () => ({
-  predefinedProviders: [
-    {
-      provider: 'openai',
-      active: false,
-      base_url: 'https://api.openai.com/v1',
-      models: [{ id: 'gpt-4', name: 'GPT-4' }],
-    },
-  ],
-}))
-
-vi.mock('@/constants/models', () => ({
-  providerModels: {
-    openai: {
-      models: ['gpt-4', 'gpt-3.5-turbo'],
-    },
-  },
-}))
-
 vi.mock('@janhq/core', () => ({
   EngineManager: {
     instance: vi.fn(),
@@ -35,15 +16,7 @@ vi.mock('@janhq/core', () => ({
   SettingComponentProps: {},
 }))
 
-vi.mock('@/types/models', () => ({
-  ModelCapabilities: {
-    TOOLS: 'tools',
-    EMBEDDINGS: 'embeddings',
-  },
-}))
-
 vi.mock('@/lib/predefined', () => ({
-  MLX_DEFAULT_CTX_LEN: 8192,
   modelSettings: {
     temperature: {
       key: 'temperature',
@@ -54,10 +27,6 @@ vi.mock('@/lib/predefined', () => ({
       controller_props: { value: 4096 },
     },
   },
-}))
-
-vi.mock('@/lib/models', () => ({
-  getModelCapabilities: vi.fn().mockReturnValue([]),
 }))
 
 vi.mock('@/lib/provider-api-keys', () => ({
@@ -118,29 +87,6 @@ describe('TauriProvidersService', () => {
       const llama = result.find((p: any) => p.provider === 'llama.cpp')
       expect(llama).toBeDefined()
       expect(llama!.models).toHaveLength(1)
-    })
-
-    // MLX has no auto-fit, so an empty context would drop --ctx-size and leave
-    // the window to the mlx server; it keeps the old fixed default.
-    it('seeds an empty ctx_len for llamacpp only, MLX keeps 8192', async () => {
-      const engine = () => ({
-        list: vi.fn().mockResolvedValue([{ id: 'm', name: 'M' }]),
-        getSettings: vi.fn().mockResolvedValue([]),
-        isToolSupported: vi.fn().mockResolvedValue(false),
-      })
-      vi.mocked(EngineManager.instance).mockReturnValue({
-        engines: new Map([
-          ['llamacpp', engine()],
-          ['mlx', engine()],
-        ]),
-      } as any)
-
-      const result = await svc.getProviders()
-      const ctx = (name: string) =>
-        result.find((p: any) => p.provider === name)!.models[0].settings!
-          .ctx_len.controller_props.value
-      expect(ctx('llamacpp')).toBe(4096)
-      expect(ctx('mlx')).toBe(8192)
     })
 
     it('adds TOOLS capability when isToolSupported returns true', async () => {
@@ -244,7 +190,7 @@ describe('TauriProvidersService', () => {
           base_url: 'http://127.0.0.1:11999/v1',
           source: { extensionId: 'acme.hello' },
         })
-      ).resolves.toEqual(['hello-1'])
+      ).resolves.toEqual([{ id: 'hello-1', capabilities: ['completion'] }])
       expect(hostMock.providerFetch).toHaveBeenCalledWith('acme.hello', 'whole')
       expect(extensionFetch).toHaveBeenCalledWith(
         'http://127.0.0.1:11999/v1/models',
@@ -280,7 +226,22 @@ describe('TauriProvidersService', () => {
       } as any)
 
       const result = await svc.fetchModelsFromProvider(baseProvider)
-      expect(result).toEqual(['model-1', 'model-2'])
+      expect(result.map((m) => m.id)).toEqual(['model-1', 'model-2'])
+    })
+
+    it('says what each listed model can do', async () => {
+      vi.mocked(fetchTauri).mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: vi.fn().mockResolvedValue({
+          data: [{ id: 'a', capabilities: { vision: true } }, { id: 'b' }],
+        }),
+      } as any)
+
+      expect(await svc.fetchModelsFromProvider(baseProvider)).toEqual([
+        { id: 'a', capabilities: ['completion', 'vision'] },
+        { id: 'b', capabilities: ['completion'] },
+      ])
     })
 
     it('returns model ids from array format', async () => {
@@ -291,7 +252,7 @@ describe('TauriProvidersService', () => {
       } as any)
 
       const result = await svc.fetchModelsFromProvider(baseProvider)
-      expect(result).toEqual(['a', 'b'])
+      expect(result.map((m) => m.id)).toEqual(['a', 'b'])
     })
 
     it('returns model ids from data.models format', async () => {
@@ -302,7 +263,7 @@ describe('TauriProvidersService', () => {
       } as any)
 
       const result = await svc.fetchModelsFromProvider(baseProvider)
-      expect(result).toEqual(['m1', 'm2'])
+      expect(result.map((m) => m.id)).toEqual(['m1', 'm2'])
     })
 
     it('returns empty for unexpected format', async () => {
@@ -485,27 +446,6 @@ describe('TauriProvidersService', () => {
       )
     })
 
-    it('adds default anthropic-version header for anthropic-shaped custom providers', async () => {
-      const provider = {
-        ...baseProvider,
-        provider: 'anthropic_proxy',
-        base_url: 'https://anthropic.example.com/v1',
-      }
-      vi.mocked(fetchTauri).mockResolvedValueOnce({
-        ok: true,
-        status: 200,
-        json: vi.fn().mockResolvedValue({ data: [] }),
-      } as any)
-
-      await svc.fetchModelsFromProvider(provider)
-      expect(fetchTauri).toHaveBeenCalledWith(
-        expect.any(String),
-        expect.objectContaining({
-          headers: expect.objectContaining({ 'anthropic-version': '2023-06-01' }),
-        })
-      )
-    })
-
     it('adds default anthropic-version header when api_type is anthropic despite non-anthropic name/host', async () => {
       const provider = {
         ...baseProvider,
@@ -531,14 +471,17 @@ describe('TauriProvidersService', () => {
       )
     })
 
-    it('does not add anthropic-version for non-anthropic providers', async () => {
+    it('does not add anthropic-version for another API format, whatever the name', async () => {
       vi.mocked(fetchTauri).mockResolvedValueOnce({
         ok: true,
         status: 200,
         json: vi.fn().mockResolvedValue({ data: [] }),
       } as any)
 
-      await svc.fetchModelsFromProvider(baseProvider)
+      await svc.fetchModelsFromProvider({
+        ...baseProvider,
+        provider: 'anthropic',
+      })
       const headers = vi.mocked(fetchTauri).mock.calls[0][1]?.headers as Record<
         string,
         string
@@ -553,6 +496,7 @@ describe('TauriProvidersService', () => {
       const provider = {
         ...baseProvider,
         provider: 'anthropic_proxy',
+        api_type: 'anthropic',
         custom_header: [{ header: 'anthropic-version', value: '2099-01-01' }],
       }
       vi.mocked(fetchTauri).mockResolvedValueOnce({
@@ -581,7 +525,7 @@ describe('TauriProvidersService', () => {
         } as any)
 
       const result = await svc.fetchModelsFromProvider(baseProvider)
-      expect(result).toEqual(['x'])
+      expect(result.map((m) => m.id)).toEqual(['x'])
       expect(fetchTauri).toHaveBeenCalledTimes(2)
     })
 

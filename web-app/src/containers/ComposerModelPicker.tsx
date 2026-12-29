@@ -212,7 +212,7 @@ export default function ComposerModelPicker({
     models: p.models.filter((m) => !m.embedding),
   })).sort((a, b) => {
     const local = (p: string) => p === 'llamacpp'
-    return Number(local(b.provider)) - Number(local(a.provider)) || getProviderTitle(a.provider).localeCompare(getProviderTitle(b.provider))
+    return Number(local(b.provider)) - Number(local(a.provider)) || getProviderTitle(a).localeCompare(getProviderTitle(b))
   })
   const provider = getProviderByName(selectedProvider)
   const effort = getComposerEffortChoices(provider, selectedModel)
@@ -255,7 +255,7 @@ export default function ComposerModelPicker({
 
   const results = available.flatMap((p) => p.models.map((m) => ({ provider: p, model: m })))
     .filter(({ provider: p, model: m }) => {
-      const text = `${getModelDisplayName(m)} ${m.id} ${p.provider} ${getProviderTitle(p.provider)}`.toLowerCase()
+      const text = `${getModelDisplayName(m)} ${m.id} ${p.provider} ${getProviderTitle(p)}`.toLowerCase()
       return query.toLowerCase().trim().split(/\s+/).every((term) => text.includes(term))
     })
     .sort((a, b) => {
@@ -324,7 +324,7 @@ export default function ComposerModelPicker({
                 onKeyDown={(e) => { if (e.key !== 'Escape' && e.key !== 'Tab') e.stopPropagation() }}
                 data-testid={`model-option-${m.id}`} onMouseEnter={() => setActiveIndex(index)} onClick={() => select(p.provider, m.id)}
                 className={cn('flex w-full items-center gap-2 rounded-lg px-2.5 py-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring', activeIndex === index && 'bg-muted', selected && 'font-medium')}>
-                <span className="min-w-0 flex-1"><span className="block truncate text-sm" title={m.id}>{getModelDisplayName(m)}</span><span className="block text-[11px] leading-4 font-normal text-muted-foreground">{getProviderTitle(p.provider)}</span></span>
+                <span className="min-w-0 flex-1"><span className="block truncate text-sm" title={m.id}>{getModelDisplayName(m)}</span><span className="block text-[11px] leading-4 font-normal text-muted-foreground">{getProviderTitle(p)}</span></span>
                 {selected && <Check className="size-4 shrink-0 text-primary" />}
               </button>
             })}

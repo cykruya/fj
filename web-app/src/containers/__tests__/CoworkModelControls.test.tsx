@@ -74,8 +74,6 @@ beforeEach(() => {
   vi.clearAllMocks()
   vi.spyOn(models, 'updateModelSettings').mockResolvedValue(undefined)
   vi.spyOn(models, 'getModelContextLimit').mockResolvedValue(undefined)
-  vi.spyOn(models, 'getActiveModels').mockResolvedValue(['local-model'])
-  vi.spyOn(models, 'stopModel').mockResolvedValue({ success: true })
   selectProvider(providerFixture())
   useCoworkSessions.setState({ sessions: [], currentId: null })
   useCoworkRun.setState({ runId: {} })
@@ -115,7 +113,9 @@ describe('Cowork context recovery settings', () => {
   it.each(['remote', 'inactive', 'missing context', 'unknown maximum'])(
     'does not invent a context action for %s models',
     async (kind) => {
-      const provider = providerFixture(kind === 'remote' ? 'openai' : 'mlx')
+      const provider = providerFixture(
+        kind === 'remote' ? 'openai' : 'llamacpp'
+      )
       if (kind === 'inactive') provider.active = false
       if (kind === 'missing context') provider.models[0].settings = {}
       if (kind === 'unknown maximum')
@@ -138,6 +138,22 @@ describe('Cowork context recovery settings', () => {
     expect(currentContext()).toBe(8192)
   })
 
+  it('makes the next load consume the increased context', async () => {
+    const load = vi.fn().mockResolvedValue(undefined)
+    const manager = new EngineManager()
+    manager.engines.set('llamacpp', {
+      getLoadedModels: async () => [],
+      load,
+    } as unknown as AIEngine)
+    vi.spyOn(EngineManager, 'instance').mockReturnValue(manager)
+    await increaseCoworkContext(models, 'llamacpp', 'local-model')
+    await models.startModel(
+      useModelProvider.getState().providers[0],
+      'local-model'
+    )
+    expect(load.mock.calls[0][1]).toMatchObject({ ctx_size: 8192 })
+  })
+
   it('keeps a newer selection when an earlier context save fails', async () => {
     const applying = Promise.withResolvers<void>()
     vi.mocked(models.updateModelSettings).mockReturnValueOnce(applying.promise)
@@ -151,53 +167,6 @@ describe('Cowork context recovery settings', () => {
     expect(useModelProvider.getState().selectedProvider).toBe('openai')
     expect(useModelProvider.getState().selectedModel?.id).toBe('remote')
     expect(currentContext()).toBe(4096)
-  })
-
-  it('preserves context when MLX cannot unload its active model', async () => {
-    selectProvider(providerFixture('mlx'))
-    vi.mocked(models.stopModel).mockResolvedValueOnce({
-      success: false,
-      error: 'busy',
-    })
-    await expect(
-      increaseCoworkContext(models, 'mlx', 'local-model')
-    ).rejects.toThrow('busy')
-    expect(
-      useModelProvider.getState().selectedModel?.settings?.ctx_len
-        .controller_props.value
-    ).toBe(4096)
-  })
-
-  it('makes the next actual MLX load consume the increased context', async () => {
-    selectProvider(providerFixture('mlx'))
-    vi.mocked(models.getActiveModels).mockRestore()
-    vi.mocked(models.stopModel).mockRestore()
-    let loaded = true
-    let loadedContext = 4096
-    const mlx = {
-      getLoadedModels: async () => (loaded ? ['local-model'] : []),
-      unload: async () => {
-        loaded = false
-        return { success: true }
-      },
-      load: async (_id: string, settings: { ctx_size: number }) => {
-        loaded = true
-        loadedContext = settings.ctx_size
-      },
-    } as unknown as AIEngine
-    const llama = {
-      unload: async () => ({ success: true }),
-    } as unknown as AIEngine
-    const manager = new EngineManager()
-    manager.engines.set('mlx', mlx)
-    manager.engines.set('llamacpp', llama)
-    vi.spyOn(EngineManager, 'instance').mockReturnValue(manager)
-    await increaseCoworkContext(models, 'mlx', 'local-model')
-    await models.startModel(
-      useModelProvider.getState().providers[0],
-      'local-model'
-    )
-    expect(loadedContext).toBe(8192)
   })
 })
 

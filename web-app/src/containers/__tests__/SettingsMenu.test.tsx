@@ -34,10 +34,6 @@ vi.mock('@/i18n/react-i18next-compat', () => ({
   }),
 }))
 
-vi.mock('@/hooks/useGeneralSetting', () => ({
-  useGeneralSetting: vi.fn(() => ({})),
-}))
-
 vi.mock('@/hooks/useModelProvider', () => ({
   useModelProvider: vi.fn(() => ({
     providers: [
@@ -67,7 +63,7 @@ vi.mock('@/lib/utils', async (importOriginal) => ({
   cn: (...args: any[]) => args.filter(Boolean).join(' '),
   getProviderTitle: (provider: { provider: string }) => provider.provider,
   isLocalProvider: (provider: string) =>
-    provider === 'llama.cpp' || provider === 'mlx',
+    provider === 'llama.cpp',
 }))
 
 vi.mock('@/containers/ProvidersAvatar', () => ({
@@ -108,7 +104,7 @@ describe('SettingsMenu', () => {
 
     expect(screen.getByText('common:general')).toBeInTheDocument()
     expect(screen.getByText('common:appearance')).toBeInTheDocument()
-    expect(screen.getByText('common:privacy')).toBeInTheDocument()
+    expect(screen.getByText('common:hardware')).toBeInTheDocument()
   })
 
   it('renders core settings links', () => {
@@ -116,7 +112,7 @@ describe('SettingsMenu', () => {
     expect(screen.getByText('common:keyboardShortcuts')).toBeInTheDocument()
     expect(screen.getByText('common:assistants')).toBeInTheDocument()
     expect(screen.getByText('common:local_api_server')).toBeInTheDocument()
-    expect(screen.getByText('common:privacy')).toBeInTheDocument()
+    expect(screen.getByText('common:web_search')).toBeInTheDocument()
   })
 
   it('lists the Agent settings entry where Cowork ships', () => {

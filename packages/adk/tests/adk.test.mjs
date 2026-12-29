@@ -187,7 +187,7 @@ class Scratch {
   }
 
   get env() {
-    return { ...process.env, HOME: this.home, JAN_CLI_NO_UPDATE_CHECK: '1' }
+    return { ...process.env, HOME: this.home }
   }
 
   get projectPath() {

@@ -10,12 +10,6 @@ const h = vi.hoisted(() => ({
   setCurrentThreadId: vi.fn(),
   useTools: vi.fn(),
   folder: null as string | null,
-  providerHasRemoteApiKeys: vi.fn(() => false),
-  predefinedProviders: [
-    { provider: 'openai' },
-    { provider: 'llamacpp' },
-    { provider: 'jan' },
-  ],
 }))
 
 vi.mock('@tanstack/react-router', () => ({
@@ -85,14 +79,6 @@ vi.mock('@/lib/utils', () => ({
   cn: (...c: any[]) => c.filter(Boolean).join(' '),
 }))
 
-vi.mock('@/lib/provider-api-keys', () => ({
-  providerHasRemoteApiKeys: (p: any) => h.providerHasRemoteApiKeys(p),
-}))
-
-vi.mock('@/constants/providers', () => ({
-  predefinedProviders: h.predefinedProviders,
-}))
-
 vi.mock('@/constants/routes', () => ({
   route: { home: '/' },
 }))
@@ -110,7 +96,6 @@ describe('Index route', () => {
     h.providers = []
     h.search = { threadModel: undefined }
     h.folder = null
-    h.providerHasRemoteApiKeys.mockReturnValue(false)
   })
 
   it('validateSearch returns threadModel from search params', () => {
@@ -131,33 +116,27 @@ describe('Index route', () => {
     expect(screen.queryByTestId('chat-input')).not.toBeInTheDocument()
   })
 
-  it('renders SetupScreen when predefined provider has no api key and no models', () => {
-    h.providers = [{ provider: 'openai', models: [] }]
-    h.providerHasRemoteApiKeys.mockReturnValue(false)
+  it('renders SetupScreen while a provider has a key but no model', () => {
+    h.providers = [{ provider: 'openai', api_key: 'sk', models: [] }]
     renderComponent()
     expect(screen.getByTestId('setup-screen')).toBeInTheDocument()
   })
 
-  it('renders chat UI when predefined provider has api key', () => {
-    h.providers = [{ provider: 'openai', models: [] }]
-    h.providerHasRemoteApiKeys.mockReturnValue(true)
+  // Setup installs the embedding model by itself.
+  it('renders SetupScreen when the only model is an embedding one', () => {
+    h.providers = [
+      { provider: 'llamacpp', models: [{ id: 'mini', embedding: true }] },
+    ]
     renderComponent()
-    expect(screen.getByTestId('chat-input')).toBeInTheDocument()
-    expect(screen.getByTestId('header-page')).toBeInTheDocument()
-    expect(screen.getByText('chat:description')).toBeInTheDocument()
+    expect(screen.getByTestId('setup-screen')).toBeInTheDocument()
   })
 
   it('renders chat UI when llamacpp provider has models', () => {
     h.providers = [{ provider: 'llamacpp', models: [{ id: 'x' }] }]
-    h.providerHasRemoteApiKeys.mockReturnValue(false)
     renderComponent()
     expect(screen.getByTestId('chat-input')).toBeInTheDocument()
-  })
-
-  it('renders chat UI when jan provider has models', () => {
-    h.providers = [{ provider: 'jan', models: [{ id: 'j' }] }]
-    renderComponent()
-    expect(screen.getByTestId('chat-input')).toBeInTheDocument()
+    expect(screen.getByTestId('header-page')).toBeInTheDocument()
+    expect(screen.getByText('chat:description')).toBeInTheDocument()
   })
 
   it('renders chat UI for custom provider with models, no api key required', () => {
@@ -173,8 +152,7 @@ describe('Index route', () => {
   })
 
   it('passes threadModel from search into ChatInput', () => {
-    h.providers = [{ provider: 'openai', models: [] }]
-    h.providerHasRemoteApiKeys.mockReturnValue(true)
+    h.providers = [{ provider: 'openai', models: [{ id: 'gpt-x' }] }]
     h.search = { threadModel: { id: 'gpt-x', provider: 'openai' } }
     renderComponent()
     expect(screen.getByTestId('chat-input')).toHaveTextContent('gpt-x')
@@ -182,16 +160,14 @@ describe('Index route', () => {
   })
 
   it('calls setCurrentThreadId(undefined) and useTools on mount', () => {
-    h.providers = [{ provider: 'openai', models: [] }]
-    h.providerHasRemoteApiKeys.mockReturnValue(true)
+    h.providers = [{ provider: 'openai', models: [{ id: 'gpt-x' }] }]
     renderComponent()
     expect(h.setCurrentThreadId).toHaveBeenCalledWith(undefined)
     expect(h.useTools).toHaveBeenCalled()
   })
 
   it('shows the folder pill only once a folder is attached', () => {
-    h.providers = [{ provider: 'openai', models: [] }]
-    h.providerHasRemoteApiKeys.mockReturnValue(true)
+    h.providers = [{ provider: 'openai', models: [{ id: 'gpt-x' }] }]
     const { unmount } = renderComponent()
     expect(screen.queryByTestId('draft-pill')).toBeNull()
     unmount()

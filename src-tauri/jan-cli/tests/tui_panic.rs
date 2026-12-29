@@ -54,7 +54,6 @@ fn panic_after_raw_mode_leaves_the_terminal_clean() {
     let home = scratch_home();
     let child = Command::new(env!("CARGO_BIN_EXE_jan"))
         .env("HOME", &home)
-        .env("JAN_CLI_NO_UPDATE_CHECK", "1")
         .env("JAN_TUI_PANIC_AFTER_RAW_MODE", "1")
         // RUST_BACKTRACE off: the panic hook's output is what is under test,
         // not the backtrace, and a backtrace could itself contain bytes that

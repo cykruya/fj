@@ -282,82 +282,6 @@ describe('useModelProvider migrations', () => {
     ])
   })
 
-  it('overwrites stale base_url and strips base-url setting for predefined providers', () => {
-    const persistApi = (useModelProvider as any).persist
-    const migrate = persistApi?.getOptions().migrate as
-      | ((state: unknown, version: number) => any)
-      | undefined
-
-    expect(migrate).toBeDefined()
-
-    const persistedState = {
-      providers: [
-        {
-          provider: 'anthropic',
-          models: [],
-          base_url: 'https://api.anthropic.com',
-          settings: [
-            { key: 'api-key', controller_props: { value: 'sk-x' } },
-            {
-              key: 'base-url',
-              controller_props: {
-                value: 'https://api.anthropic.com',
-                placeholder: 'https://api.anthropic.com',
-              },
-            },
-          ],
-        },
-        {
-          provider: 'mistral',
-          models: [],
-          base_url: 'https://api.mistral.ai',
-          settings: [
-            {
-              key: 'base-url',
-              controller_props: { value: 'https://api.mistral.ai' },
-            },
-          ],
-        },
-        {
-          provider: 'my-custom',
-          models: [],
-          base_url: 'https://example.com/v1',
-          settings: [
-            {
-              key: 'base-url',
-              controller_props: { value: 'https://example.com/v1' },
-            },
-          ],
-        },
-      ],
-      selectedProvider: 'anthropic',
-      selectedModel: null,
-      deletedModels: [],
-    }
-
-    const migratedState = migrate!(persistedState, 13)
-    const [anthropic, mistral, custom] = migratedState.providers
-
-    expect(anthropic.base_url).toBe('https://api.anthropic.com/v1')
-    expect(
-      anthropic.settings.find((s: any) => s.key === 'base-url')
-    ).toBeUndefined()
-    expect(
-      anthropic.settings.find((s: any) => s.key === 'api-key')
-    ).toBeDefined()
-
-    expect(mistral.base_url).toBe('https://api.mistral.ai/v1')
-    expect(
-      mistral.settings.find((s: any) => s.key === 'base-url')
-    ).toBeUndefined()
-
-    // Custom providers (not in predefinedProviders) are left alone.
-    expect(custom.base_url).toBe('https://example.com/v1')
-    expect(
-      custom.settings.find((s: any) => s.key === 'base-url')
-    ).toBeDefined()
-  })
-
   it('does not affect other providers during Mistral migration', () => {
     const persistApi = (useModelProvider as any).persist
     const migrate = persistApi?.getOptions().migrate as
@@ -434,5 +358,112 @@ describe('useModelProvider migrations', () => {
     expect(openai.api_type).toBeUndefined()
     // Pre-set api_type must round-trip untouched.
     expect(customAnthropic.api_type).toBe('anthropic')
+  })
+
+  describe('online providers are no longer built in (v23 → v24)', () => {
+    const migrate = (providers: unknown[], version = 23) =>
+      (useModelProvider as any).persist
+        .getOptions()
+        .migrate({ providers, deletedModels: [] }, version)
+        .providers as any[]
+
+    it('drops the engines that are gone and keeps llama.cpp as it is', () => {
+      const llamacpp = {
+        provider: 'llamacpp',
+        models: [{ id: 'm' }],
+        settings: [{ key: 'llamacpp_backend' }],
+      }
+      expect(
+        migrate([
+          { provider: 'mlx', models: [], settings: [] },
+          llamacpp,
+          { provider: 'jan', models: [], settings: [] },
+        ])
+      ).toEqual([llamacpp])
+    })
+
+    it('turns a former built-in into a custom provider with its models', () => {
+      const [migrated] = migrate([
+        {
+          provider: 'nvidia',
+          active: true,
+          base_url: 'https://integrate.api.nvidia.com/v1',
+          explore_models_url: 'https://build.nvidia.com/models',
+          models: [{ id: 'meta/llama' }],
+          settings: [{ key: 'api-key', controller_props: { value: '' } }],
+        },
+      ])
+
+      expect(migrated).toMatchObject({
+        provider: 'nvidia',
+        display_name: 'NVIDIA NIM',
+        was_builtin: true,
+        active: true,
+        base_url: 'https://integrate.api.nvidia.com/v1',
+        models: [{ id: 'meta/llama' }],
+      })
+      expect(migrated).not.toHaveProperty('explore_models_url')
+      expect(migrated.settings.map((s: any) => s.key)).toEqual([
+        'api-key',
+        'base-url',
+      ])
+      expect(migrated.settings[1].controller_props.value).toBe(
+        'https://integrate.api.nvidia.com/v1'
+      )
+    })
+
+    it('keeps one base URL setting, showing the address in use', () => {
+      const [migrated] = migrate([
+        {
+          provider: 'azure',
+          base_url: 'https://mine.openai.azure.com/openai/v1',
+          models: [],
+          settings: [
+            { key: 'base-url', controller_props: { value: 'https://old' } },
+            { key: 'api-key', controller_props: { value: '' } },
+          ],
+        },
+      ])
+      const urls = migrated.settings.filter((s: any) => s.key === 'base-url')
+      expect(urls).toHaveLength(1)
+      expect(urls[0].controller_props.value).toBe(
+        'https://mine.openai.azure.com/openai/v1'
+      )
+    })
+
+    it('leaves the providers the user made alone', () => {
+      const custom = {
+        provider: 'my gateway',
+        api_type: 'anthropic',
+        base_url: 'https://example.com/v1',
+        models: [],
+        settings: [
+          {
+            key: 'base-url',
+            controller_props: { value: 'https://example.com/v1' },
+          },
+        ],
+      }
+      expect(migrate([structuredClone(custom)])).toEqual([custom])
+    })
+
+    it('brings an old Anthropic entry all the way to its API format', () => {
+      const [migrated] = migrate(
+        [
+          {
+            provider: 'anthropic',
+            base_url: 'https://api.anthropic.com/v1',
+            models: [],
+            settings: [],
+          },
+        ],
+        8
+      )
+      expect(migrated).toMatchObject({
+        api_type: 'anthropic',
+        display_name: 'Anthropic',
+        was_builtin: true,
+      })
+    })
   })
 })

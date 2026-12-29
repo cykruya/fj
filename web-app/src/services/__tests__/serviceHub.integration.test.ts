@@ -11,11 +11,6 @@ vi.mock('@/lib/platform/utils', () => ({
   isAndroid: vi.fn().mockReturnValue(false)
 }))
 
-// Mock @jan/extensions-web to return empty extensions for testing
-vi.mock('@jan/extensions-web', () => ({
-  WEB_EXTENSIONS: {}
-}))
-
 // Mock @janhq/core EngineManager to prevent initialization issues
 vi.mock('@janhq/core', () => ({
   EngineManager: {
@@ -23,11 +18,6 @@ vi.mock('@janhq/core', () => ({
       engines: new Map()
     }))
   }
-}))
-
-// Mock token.js to avoid initialization issues
-vi.mock('token.js', () => ({
-  models: {}
 }))
 
 // Mock dynamic imports for web services
@@ -63,10 +53,6 @@ vi.mock('../events/web', () => ({
 
 vi.mock('../window/web', () => ({
   WebWindowService: vi.fn().mockImplementation(() => ({}))
-}))
-
-vi.mock('../deeplink/web', () => ({
-  WebDeepLinkService: vi.fn().mockImplementation(() => ({}))
 }))
 
 vi.mock('../providers/web', () => ({
@@ -116,20 +102,12 @@ vi.mock('../opener/tauri', () => ({
   TauriOpenerService: vi.fn().mockImplementation(() => ({}))
 }))
 
-vi.mock('../updater/tauri', () => ({
-  TauriUpdaterService: vi.fn().mockImplementation(() => ({}))
-}))
-
 vi.mock('../path/tauri', () => ({
   TauriPathService: vi.fn().mockImplementation(() => ({}))
 }))
 
 vi.mock('../core/tauri', () => ({
   TauriCoreService: vi.fn().mockImplementation(() => ({}))
-}))
-
-vi.mock('../deeplink/tauri', () => ({
-  TauriDeepLinkService: vi.fn().mockImplementation(() => ({}))
 }))
 
 // Mock console to avoid noise in tests
@@ -173,9 +151,9 @@ describe('ServiceHub Integration Tests', () => {
   describe('Service Access', () => {
     it('should provide access to all required services', () => {
       const services = [
-        'theme', 'window', 'events', 'hardware', 'app', 'analytic',
-        'messages', 'mcp', 'threads', 'providers', 'models', 'assistants',
-        'dialog', 'opener', 'updater', 'path', 'core', 'deeplink'
+        'theme', 'window', 'events', 'hardware', 'app', 'messages', 'mcp',
+        'threads', 'providers', 'models', 'assistants', 'dialog', 'opener',
+        'path', 'core', 'projects', 'rag', 'uploads', 'extensions'
       ]
 
       services.forEach(serviceName => {

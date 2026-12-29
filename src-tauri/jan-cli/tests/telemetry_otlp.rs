@@ -73,8 +73,7 @@ impl Scratch {
     fn command(&self) -> Command {
         let mut cmd = Command::new(env!("CARGO_BIN_EXE_jan"));
         cmd.env("HOME", self.0.join("home"))
-            .env("JAN_DATA_FOLDER", self.0.join("jan-data"))
-            .env("JAN_CLI_NO_UPDATE_CHECK", "1");
+            .env("JAN_DATA_FOLDER", self.0.join("jan-data"));
         for (key, _) in std::env::vars() {
             if key.starts_with("OTEL_") || key == "JAN_AGENT_ENABLE_TELEMETRY" {
                 cmd.env_remove(key);

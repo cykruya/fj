@@ -35,10 +35,7 @@ where you chat with a model that can run tools in your project.\n\n\
 The `jan cli` subcommand is the non-interactive fallback: run folder-based\n\
 agents headlessly and manage threads and providers.\n\n\
 Models are served by remote providers configured in ~/.jan/config.toml\n\
-(see `jan config set`), a project's agent.toml, or the Jan desktop app.\n\n\
-Once every 24h this sends an anonymous usage ping (version, OS/arch, a random\n\
-install id) to the same endpoint as the update check. Set JAN_CLI_NO_UPDATE_CHECK\n\
-to opt out of both.",
+(see `jan config set`), a project's agent.toml, or the Jan desktop app.",
     after_help = "Examples:\n  \
   jan                                                    # open the interactive agent console (TUI)\n  \
   jan --safe                                             # TUI that asks before writes and commands\n  \
@@ -52,8 +49,7 @@ to opt out of both.",
   jan cli models refresh                                 # re-read every provider's model list\n  \
   jan cli threads list                                   # list saved conversation threads\n  \
   jan cli mcp list                                      # list configured MCP servers\n  \
-  jan cli mcp add my-server --command npx --arg -y --arg my-mcp \n  \
-  jan update                                             # install the latest build of this channel"
+  jan cli mcp add my-server --command npx --arg -y --arg my-mcp"
 )]
 struct Cli {
     #[command(subcommand)]

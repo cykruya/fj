@@ -97,7 +97,11 @@ const h = vi.hoisted(() => {
   const providersSvc = {
     getProviders: vi.fn().mockResolvedValue([]),
     updateSettings: vi.fn().mockResolvedValue(undefined),
-    fetchModelsFromProvider: vi.fn().mockResolvedValue(['gpt-4', 'gpt-5']),
+    deleteProviderKeys: vi.fn(),
+    fetchModelsFromProvider: vi.fn().mockResolvedValue([
+      { id: 'gpt-4', capabilities: ['completion'] },
+      { id: 'gpt-5', capabilities: ['completion', 'tools'] },
+    ]),
     fetch: vi.fn(() =>
       vi.fn().mockResolvedValue({ ok: true, status: 200, statusText: 'OK' })
     ),
@@ -244,12 +248,6 @@ vi.mock('@/containers/dialogs/ImportLlamacppModelDialog', () => ({
   ),
 }))
 
-vi.mock('@/containers/dialogs/ImportMlxModelDialog', () => ({
-  ImportMlxModelDialog: ({ trigger }: any) => (
-    <div data-testid="import-mlx">{trigger}</div>
-  ),
-}))
-
 vi.mock('@/containers/ModelSetting', () => ({
   ModelSetting: () => <div data-testid="model-setting" />,
 }))
@@ -328,17 +326,12 @@ vi.mock('@/lib/utils', () => ({
     typeof p === 'string' ? `Title:${p}` : p.display_name || `Title:${p.provider}`,
   getModelDisplayName: (m: any) => m.name ?? m.id,
   basenameNoExt: (p: string) => p.split('/').pop() ?? p,
-  isLocalProvider: (p: string) => p === 'llamacpp' || p === 'mlx',
+  isLocalProvider: (p: string) => p === 'llamacpp',
   formatMegaBytes: (n: number) => `${n} MB`,
-}))
-
-vi.mock('@/constants/providers', () => ({
-  predefinedProviders: [{ provider: 'openai' }],
 }))
 
 vi.mock('@/constants/routes', () => ({
   route: {
-    hub: { index: '/hub' },
     settings: { extension: '/settings/extensions/$extensionId' },
   },
 }))
@@ -380,6 +373,7 @@ const renderComponent = () => {
 beforeEach(() => {
   vi.clearAllMocks()
   h.params.providerName = 'openai'
+  h.search = {}
   h.appState.activeModels = []
   h.openaiProvider.api_key = 'sk-primary'
   h.openaiProvider.api_key_fallbacks = ['sk-fallback-1']
@@ -412,7 +406,10 @@ beforeEach(() => {
   // Reset services to default behavior
   h.providersSvc.getProviders = vi.fn().mockResolvedValue([])
   h.providersSvc.updateSettings = vi.fn().mockResolvedValue(undefined)
-  h.providersSvc.fetchModelsFromProvider = vi.fn().mockResolvedValue(['gpt-4', 'gpt-5'])
+  h.providersSvc.fetchModelsFromProvider = vi.fn().mockResolvedValue([
+      { id: 'gpt-4', capabilities: ['completion'] },
+      { id: 'gpt-5', capabilities: ['completion', 'tools'] },
+    ])
   h.providersSvc.fetch = vi.fn(() =>
     vi.fn().mockResolvedValue({ ok: true, status: 200, statusText: 'OK' })
   )
@@ -439,24 +436,30 @@ describe('ProviderDetail route', () => {
   })
 
   describe('Rendering', () => {
-    it('renders the openai provider title and models (settings card is hidden for predefined)', () => {
+    it('renders the title, settings and models of a remote provider', () => {
       renderComponent()
       expect(screen.getByTestId('header-page')).toBeInTheDocument()
       expect(screen.getByText('Title:openai')).toBeInTheDocument()
-      expect(screen.queryByTestId('delete-provider')).not.toBeInTheDocument()
+      // Every remote provider is a custom one: its address and the provider
+      // itself are the user's to change.
+      expect(screen.getByTestId('dynamic-ctrl')).toHaveTextContent(
+        'https://api.openai.com/v1'
+      )
+      expect(screen.getByTestId('delete-provider')).toHaveTextContent('openai')
+      expect(screen.getByText('providers:limitedSupport')).toBeInTheDocument()
+      expect(screen.queryByTestId('import-model')).not.toBeInTheDocument()
       expect(screen.getByTestId('edit-gpt-4')).toBeInTheDocument()
       expect(screen.getByTestId('del-gpt-4')).toBeInTheDocument()
       expect(screen.getByTestId('add-model')).toBeInTheDocument()
     })
 
-    it('hides favorite action for predefined provider with no api key', () => {
+    it('offers favorites whether or not a key is set', () => {
+      const { unmount } = renderComponent()
+      expect(screen.getByTestId('fav-gpt-4')).toBeInTheDocument()
+      unmount()
+
       h.openaiProvider.api_key = ''
       h.openaiProvider.api_key_fallbacks = []
-      renderComponent()
-      expect(screen.queryByTestId('fav-gpt-4')).not.toBeInTheDocument()
-    })
-
-    it('shows favorite action for predefined provider with api key', () => {
       renderComponent()
       expect(screen.getByTestId('fav-gpt-4')).toBeInTheDocument()
     })
@@ -494,6 +497,64 @@ describe('ProviderDetail route', () => {
       h.params.providerName = 'llamacpp'
       renderComponent()
       await waitFor(() => expect(asked).toHaveBeenCalled())
+    })
+  })
+
+  // Where the setup guide's last step leads.
+  describe('Import button highlight', () => {
+    const scrollIntoView = vi.fn()
+
+    beforeEach(() => {
+      Element.prototype.scrollIntoView = scrollIntoView
+      h.params.providerName = 'llamacpp'
+    })
+
+    it('validateSearch keeps only a known highlight', () => {
+      const validate = (Route as any).validateSearch
+      expect(validate({ highlight: 'import' })).toEqual({ highlight: 'import' })
+      expect(validate({ highlight: 'other' })).toEqual({})
+    })
+
+    it('flashes the Import button and focuses it when asked to', () => {
+      h.search = { highlight: 'import' }
+      renderComponent()
+
+      const button = screen.getByTestId('import-model')
+      expect(button).toHaveClass('flash-highlight')
+      expect(button).toHaveFocus()
+      expect(scrollIntoView).toHaveBeenCalledTimes(1)
+      expect(scrollIntoView.mock.instances[0]).toBe(button)
+    })
+
+    // On a first start the engine registers its provider after the page opens.
+    it('focuses it once the provider has loaded', () => {
+      h.search = { highlight: 'import' }
+      delete h.providerMap.llamacpp
+      const { rerender } = renderComponent()
+      expect(screen.queryByTestId('import-model')).not.toBeInTheDocument()
+
+      h.providerMap.llamacpp = h.llamacppProvider
+      const Component = Route.component as React.ComponentType
+      rerender(<Component />)
+      expect(screen.getByTestId('import-model')).toHaveFocus()
+    })
+
+    it('leaves the button alone on an ordinary visit', () => {
+      renderComponent()
+
+      const button = screen.getByTestId('import-model')
+      expect(button).not.toHaveClass('flash-highlight')
+      expect(button).not.toHaveFocus()
+      expect(scrollIntoView).not.toHaveBeenCalled()
+    })
+
+    it('has nothing to highlight on a remote provider', () => {
+      h.params.providerName = 'openai'
+      h.search = { highlight: 'import' }
+      renderComponent()
+
+      expect(screen.queryByTestId('import-model')).not.toBeInTheDocument()
+      expect(scrollIntoView).not.toHaveBeenCalled()
     })
   })
 
@@ -677,19 +738,6 @@ describe('ProviderDetail route', () => {
 
   describe('Refresh models', () => {
     it('refreshing adds newly fetched models and toasts success', async () => {
-      h.providersSvc.fetch = vi.fn(() =>
-        vi.fn().mockResolvedValue(
-          new Response(
-            JSON.stringify({
-              data: [
-                { id: 'gpt-4', created: 1 },
-                { id: 'gpt-5', created: 2 },
-              ],
-            }),
-            { status: 200, headers: { 'Content-Type': 'application/json' } }
-          )
-        )
-      )
       renderComponent()
       const addModel = screen.getByTestId('add-model')
       const refreshBtn = addModel.parentElement?.querySelector('button') as HTMLButtonElement
@@ -703,9 +751,13 @@ describe('ProviderDetail route', () => {
       expect(h.updateProvider).toHaveBeenCalledWith(
         'openai',
         expect.objectContaining({
-          models: expect.arrayContaining([
-            expect.objectContaining({ id: 'gpt-5' }),
-          ]),
+          models: [
+            expect.objectContaining({ id: 'gpt-4' }),
+            expect.objectContaining({
+              id: 'gpt-5',
+              capabilities: ['completion', 'tools'],
+            }),
+          ],
         })
       )
     })
@@ -723,7 +775,9 @@ describe('ProviderDetail route', () => {
     })
 
     it('refresh shows "no new models" toast when all models already exist', async () => {
-      h.providersSvc.fetchModelsFromProvider = vi.fn().mockResolvedValue(['gpt-4'])
+      h.providersSvc.fetchModelsFromProvider = vi.fn().mockResolvedValue([
+        { id: 'gpt-4', capabilities: ['completion'] },
+      ])
       renderComponent()
       const addModel = screen.getByTestId('add-model')
       const refreshBtn = addModel.parentElement?.querySelector('button') as HTMLButtonElement
@@ -739,7 +793,9 @@ describe('ProviderDetail route', () => {
     })
 
     it('refresh toasts error on fetch failure', async () => {
-      h.providersSvc.fetch = vi.fn(() => vi.fn().mockRejectedValue(new Error('nope')))
+      h.providersSvc.fetchModelsFromProvider = vi
+        .fn()
+        .mockRejectedValue(new Error('nope'))
       renderComponent()
       const addModel = screen.getByTestId('add-model')
       const refreshBtn = addModel.parentElement?.querySelector('button') as HTMLButtonElement
@@ -821,7 +877,7 @@ describe('ProviderDetail route', () => {
       h.params.providerName = 'custom-llm'
     }
 
-    it('for a non-predefined provider, only the base-url dynamic control renders (api-key input is hidden)', () => {
+    it('for a remote provider, only the base-url dynamic control renders (api-key input is hidden)', () => {
       setupCustomProvider()
       renderComponent()
       expect(screen.getAllByTestId('dynamic-ctrl')).toHaveLength(1)

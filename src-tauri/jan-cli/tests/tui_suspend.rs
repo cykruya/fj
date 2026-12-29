@@ -167,7 +167,6 @@ fn spawn_with(new_session: bool) -> Session {
     }
     let child = command
         .env("HOME", &home)
-        .env("JAN_CLI_NO_UPDATE_CHECK", "1")
         .stdin(Stdio::from(slave.try_clone().expect("clone PTY slave")))
         .stdout(Stdio::from(slave.try_clone().expect("clone PTY slave")))
         .stderr(Stdio::from(slave))

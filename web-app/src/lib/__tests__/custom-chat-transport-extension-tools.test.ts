@@ -59,6 +59,7 @@ vi.mock('@/hooks/useMCPServers', () => ({
   },
 }))
 vi.mock('@/hooks/useWebSearchConfig', () => ({
+  isWebSearchActive: () => false,
   useWebSearchConfig: { getState: () => ({ webSearchEnabled: false }) },
 }))
 vi.mock('@/lib/mcp-orchestrator', () => ({

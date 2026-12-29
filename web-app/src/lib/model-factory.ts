@@ -37,6 +37,7 @@ import {
   extractReasoningMiddleware,
   wrapLanguageModel,
   type LanguageModel,
+  type LanguageModelMiddleware,
 } from 'ai'
 import {
   createOpenAICompatible,
@@ -927,6 +928,39 @@ function getReasoningTagName(modelId: string): string {
 }
 
 /**
+ * Gemini refuses a resent tool call without the signature it came with. The
+ * SDK files that signature under the provider's name but looks for it under
+ * `google` only, so copy it there: the provider can have any name.
+ */
+const resendThoughtSignatures: LanguageModelMiddleware = {
+  specificationVersion: 'v3',
+  transformParams: async ({ params }) => ({
+    ...params,
+    prompt: params.prompt.map((message) => {
+      if (message.role !== 'assistant') return message
+      return {
+        ...message,
+        content: message.content.map((part) => {
+          if (part.type !== 'tool-call') return part
+          const thoughtSignature = Object.values(
+            part.providerOptions ?? {}
+          ).find((options) => options?.thoughtSignature)?.thoughtSignature
+          return thoughtSignature
+            ? {
+                ...part,
+                providerOptions: {
+                  ...part.providerOptions,
+                  google: { ...part.providerOptions?.google, thoughtSignature },
+                },
+              }
+            : part
+        }),
+      }
+    }),
+  }),
+}
+
+/**
  * Factory for creating language models: the local engine's, or a remote one's
  * by API format.
  */
@@ -1135,10 +1169,13 @@ export class ModelFactory {
 
     return wrapLanguageModel({
       model,
-      middleware: extractReasoningMiddleware({
-        tagName: getReasoningTagName(modelId),
-        separator: '\n',
-      }),
+      middleware: [
+        resendThoughtSignatures,
+        extractReasoningMiddleware({
+          tagName: getReasoningTagName(modelId),
+          separator: '\n',
+        }),
+      ],
     })
   }
 }

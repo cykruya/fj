@@ -61,21 +61,11 @@ vi.mock('@/hooks/useGeneralSetting', () => ({
   useGeneralSetting: () => ({
     spellCheckChatInput: true,
     setSpellCheckChatInput: vi.fn(),
-    huggingfaceToken: 'test-token',
-    setHuggingfaceToken: vi.fn(),
-    autoUpdateCheck: true,
-    setAutoUpdateCheck: vi.fn(),
   }),
 }))
 
-// Create a controllable mock
-const mockCheckForUpdate = vi.fn()
-
-vi.mock('@/hooks/useAppUpdater', () => ({
-  useAppUpdater: () => ({
-    checkForUpdate: mockCheckForUpdate,
-  }),
-}))
+const { openHelp } = vi.hoisted(() => ({ openHelp: vi.fn() }))
+vi.mock('@/lib/help', () => ({ openHelp }))
 
 vi.mock('@/i18n/react-i18next-compat', () => ({
   useTranslation: () => ({
@@ -291,7 +281,6 @@ vi.mock('@tanstack/react-router', () => ({
 global.VERSION = '1.0.0'
 global.IS_MACOS = false
 global.IS_WINDOWS = true
-global.AUTO_UPDATER_DISABLED = false
 global.window = {
   ...global.window,
   core: {
@@ -312,8 +301,6 @@ Object.assign(navigator, {
 describe('General Settings Route', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    // Reset the mock to return a promise that resolves immediately by default
-    mockCheckForUpdate.mockResolvedValue(null)
   })
 
   it('should render the general settings page', async () => {
@@ -344,15 +331,25 @@ describe('General Settings Route', () => {
   //   expect(screen.getByTestId('language-switcher')).toBeInTheDocument()
   // })
 
-  it('should render huggingface token input', async () => {
+  it('opens the help that ships with the app', async () => {
     const Component = GeneralRoute.component as React.ComponentType
     await act(async () => {
       render(<Component />)
     })
 
-    const input = screen.getByTestId('input')
-    expect(input).toBeInTheDocument()
-    expect(input).toHaveValue('test-token')
+    fireEvent.click(screen.getByTestId('open-help'))
+    expect(openHelp).toHaveBeenCalledTimes(1)
+    expect(openHelp).toHaveBeenCalledWith()
+  })
+
+  it('offers no update check', async () => {
+    const Component = GeneralRoute.component as React.ComponentType
+    let container!: HTMLElement
+    await act(async () => {
+      container = render(<Component />).container
+    })
+
+    expect(container.textContent).not.toMatch(/update/i)
   })
 
   it('should handle spell check toggle', async () => {
@@ -369,43 +366,6 @@ describe('General Settings Route', () => {
       fireEvent.click(switches[0])
     })
     expect(switches[0]).toBeInTheDocument()
-  })
-
-  it('should handle huggingface token change', async () => {
-    const Component = GeneralRoute.component as React.ComponentType
-    await act(async () => {
-      render(<Component />)
-    })
-
-    const input = screen.getByTestId('input')
-    expect(input).toBeInTheDocument()
-
-    // Test that input is interactive
-    await act(async () => {
-      fireEvent.change(input, { target: { value: 'new-token' } })
-    })
-    expect(input).toBeInTheDocument()
-  })
-
-  it('should handle check for updates', async () => {
-    const Component = GeneralRoute.component as React.ComponentType
-    await act(async () => {
-      render(<Component />)
-    })
-
-    const buttons = screen.getAllByTestId('button')
-    const checkUpdateButton = buttons.find((button) =>
-      button.textContent?.includes('checkForUpdates')
-    )
-
-    if (checkUpdateButton) {
-      expect(checkUpdateButton).toBeInTheDocument()
-      await act(async () => {
-        fireEvent.click(checkUpdateButton)
-      })
-      // Test that button is interactive
-      expect(checkUpdateButton).toBeInTheDocument()
-    }
   })
 
   it('should handle data folder display', async () => {
@@ -526,43 +486,5 @@ describe('General Settings Route', () => {
     expect(
       screen.getByText('settings:general.showInFileExplorer')
     ).toBeInTheDocument()
-  })
-
-  it('should disable check for updates button when checking', async () => {
-    // Create a promise that we can control
-    let resolveUpdate: (value: any) => void
-    const updatePromise = new Promise((resolve) => {
-      resolveUpdate = resolve
-    })
-    mockCheckForUpdate.mockReturnValue(updatePromise)
-
-    const Component = GeneralRoute.component as React.ComponentType
-    await act(async () => {
-      render(<Component />)
-    })
-
-    const buttons = screen.getAllByTestId('button')
-    const checkUpdateButton = buttons.find((button) =>
-      button.textContent?.includes('checkForUpdates')
-    )
-
-    if (checkUpdateButton) {
-      // Click the button but don't await it yet
-      act(() => {
-        fireEvent.click(checkUpdateButton)
-      })
-
-      // Now the button should be disabled while checking
-      expect(checkUpdateButton).toBeDisabled()
-
-      // Resolve the promise to finish the update check
-      await act(async () => {
-        resolveUpdate!(null)
-        await updatePromise
-      })
-
-      // Button should be enabled again
-      expect(checkUpdateButton).not.toBeDisabled()
-    }
   })
 })

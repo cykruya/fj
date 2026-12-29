@@ -1,17 +1,14 @@
 import { render, waitFor, act } from '@testing-library/react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
-// Stub the build-time define used by DataProvider
-;(globalThis as unknown as { UPDATE_CHECK_INTERVAL_MS: number }).UPDATE_CHECK_INTERVAL_MS = 60_000
-
 // Hoisted shared mocks/state
 const h = vi.hoisted(() => {
   return {
     setProviders: vi.fn(),
     updateProvider: vi.fn(),
+    deleteProvider: vi.fn(),
     getProviderByName: vi.fn(),
     providers: [] as Array<Record<string, unknown>>,
-    checkForUpdate: vi.fn(),
     setServers: vi.fn(),
     setSettings: vi.fn(),
     setAssistants: vi.fn(),
@@ -24,9 +21,7 @@ const h = vi.hoisted(() => {
     setLastServerModels: vi.fn(),
     setServerPort: vi.fn(),
     setServerStatus: vi.fn(),
-    navigate: vi.fn(),
     invoke: vi.fn().mockResolvedValue(undefined),
-    isDev: vi.fn().mockReturnValue(false),
     providerHasRemoteApiKeys: vi.fn().mockReturnValue(true),
     providerRemoteApiKeyChain: vi.fn().mockReturnValue(['key-1']),
     eventsOn: vi.fn(),
@@ -54,20 +49,22 @@ vi.mock('@/hooks/useModelProvider', () => {
     getProviderByName: h.getProviderByName,
   })) as unknown as {
     (): unknown
-    getState: () => { providers: unknown[]; updateProvider: () => void }
+    getState: () => {
+      providers: unknown[]
+      updateProvider: () => void
+      deleteProvider: () => void
+    }
   }
   useModelProvider.getState = () => ({
     providers: h.providers,
     updateProvider: h.updateProvider,
+    deleteProvider: h.deleteProvider,
   })
   return { useModelProvider }
 })
 
 vi.mock('@/hooks/useExtensionProviders', () => ({
   useExtensionProviders: vi.fn(),
-}))
-vi.mock('@/hooks/useAppUpdater', () => ({
-  useAppUpdater: () => ({ checkForUpdate: h.checkForUpdate }),
 }))
 
 vi.mock('@/hooks/useMCPServers', () => ({
@@ -117,14 +114,6 @@ vi.mock('@/hooks/useAppState', () => ({
     sel({ setServerStatus: h.setServerStatus }),
 }))
 
-vi.mock('@tanstack/react-router', () => ({
-  useNavigate: () => h.navigate,
-}))
-
-vi.mock('@/lib/utils', () => ({
-  isDev: () => h.isDev(),
-}))
-
 vi.mock('@/lib/provider-api-keys', () => ({
   providerHasRemoteApiKeys: (p: unknown) => h.providerHasRemoteApiKeys(p),
   providerRemoteApiKeyChain: (p: unknown) => h.providerRemoteApiKeyChain(p),
@@ -135,7 +124,6 @@ vi.mock('@tauri-apps/api/core', () => ({
 }))
 
 vi.mock('@janhq/core', () => ({
-  HUGGINGFACE_TOKEN_SECRET_KEY: 'huggingface',
   AppEvent: { onModelImported: 'onModelImported' },
   events: {
     on: (...a: unknown[]) => h.eventsOn(...a),
@@ -143,20 +131,8 @@ vi.mock('@janhq/core', () => ({
   },
 }))
 
-vi.mock('@/types/events', () => ({
-  SystemEvent: { DEEP_LINK: 'deep-link' },
-}))
-
-vi.mock('@/constants/routes', () => ({
-  route: { hub: { model: '/hub/model' } },
-}))
-
 // Override serviceHub per-test needs. We extend the global setup's mock.
 const hubState = vi.hoisted(() => ({
-  unsubscribe: vi.fn(),
-  deeplinkGetCurrent: vi.fn().mockResolvedValue(null),
-  deeplinkOnOpenUrl: vi.fn().mockResolvedValue(vi.fn()),
-  eventsListen: vi.fn(),
   getProviders: vi.fn().mockResolvedValue([]),
   getMCPConfig: vi.fn().mockResolvedValue({ mcpServers: { a: 1 }, mcpSettings: { s: 1 } }),
   getAssistants: vi.fn().mockResolvedValue([]),
@@ -175,16 +151,6 @@ vi.mock('@/hooks/useServiceHub', () => {
     mcp: () => ({ getMCPConfig: hubState.getMCPConfig }),
     assistants: () => ({ getAssistants: hubState.getAssistants }),
     threads: () => ({ fetchThreads: hubState.fetchThreads }),
-    deeplink: () => ({
-      getCurrent: hubState.deeplinkGetCurrent,
-      onOpenUrl: hubState.deeplinkOnOpenUrl,
-    }),
-    events: () => ({
-      listen: (...args: unknown[]) => {
-        hubState.eventsListen(...args)
-        return Promise.resolve(hubState.unsubscribe)
-      },
-    }),
     app: () => ({
       getServerStatus: hubState.getServerStatus,
       setServerRunInBackground: hubState.setServerRunInBackground,
@@ -215,8 +181,6 @@ const resetHubState = () => {
   hubState.getActiveModels.mockResolvedValue([])
   hubState.startServer.mockResolvedValue(1337)
   hubState.startModel.mockResolvedValue(undefined)
-  hubState.deeplinkGetCurrent.mockResolvedValue(null)
-  hubState.deeplinkOnOpenUrl.mockResolvedValue(vi.fn())
 }
 
 describe('DataProvider', () => {
@@ -230,7 +194,6 @@ describe('DataProvider', () => {
     h.markThreadsHydrated.mockClear()
     h.sweepThreadWorkspaces.mockClear()
     h.coworkSessions = []
-    h.isDev.mockReturnValue(false)
     h.providerHasRemoteApiKeys.mockReturnValue(true)
     h.providerRemoteApiKeyChain.mockReturnValue(['key-1'])
     h.invoke.mockResolvedValue(undefined)
@@ -395,19 +358,6 @@ describe('DataProvider', () => {
     warn.mockRestore()
   })
 
-  it('subscribes to deep link system events and cleans up on unmount', async () => {
-    const { unmount } = render(<DataProvider />)
-    await waitFor(() => {
-      expect(hubState.eventsListen).toHaveBeenCalledWith('deep-link', expect.any(Function))
-    })
-    // Let the listen().then(unsub => unsubscribe = unsub) resolve
-    await act(async () => {
-      await Promise.resolve()
-    })
-    unmount()
-    expect(hubState.unsubscribe).toHaveBeenCalled()
-  })
-
   it('registers remote providers with the backend for active providers', async () => {
     const fetched = [
       {
@@ -447,6 +397,55 @@ describe('DataProvider', () => {
     expect(calls.length).toBe(0)
   })
 
+  describe('providers that used to be built in', () => {
+    const withKeys = (keys: Record<string, string[]>) => {
+      h.providerHasRemoteApiKeys.mockImplementation((p) => Boolean(p.api_key))
+      h.invoke.mockImplementation(async (command, args) =>
+        command === 'get_provider_keys' ? (keys[args.provider] ?? []) : undefined
+      )
+    }
+
+    it('keeps the ones with a key as ordinary providers and drops the rest', async () => {
+      withKeys({ openai: ['k-1', 'k-2'] })
+      h.providers = [
+        { provider: 'llamacpp', models: [] },
+        { provider: 'openai', was_builtin: true, models: [] },
+        { provider: 'groq', was_builtin: true, models: [] },
+        { provider: 'my gateway', models: [] },
+      ]
+      render(<DataProvider />)
+
+      await waitFor(() =>
+        expect(h.updateProvider).toHaveBeenCalledWith('openai', {
+          api_key: 'k-1',
+          api_key_fallbacks: ['k-2'],
+        })
+      )
+      expect(h.updateProvider).toHaveBeenCalledWith('openai', {
+        was_builtin: undefined,
+      })
+      // A provider the user made needs no key to stay.
+      expect(h.deleteProvider.mock.calls).toEqual([['groq']])
+    })
+
+    it('leaves one alone while its key cannot be read', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+      h.invoke.mockImplementation(async (command) => {
+        if (command === 'get_provider_keys') throw new Error('keyring locked')
+      })
+      h.providers = [
+        { provider: 'openai', active: true, was_builtin: true, models: [] },
+      ]
+      render(<DataProvider />)
+
+      await waitFor(() => expect(warn).toHaveBeenCalled())
+      await waitFor(() => expect(h.providerRemoteApiKeyChain).toHaveBeenCalled())
+      expect(h.deleteProvider).not.toHaveBeenCalled()
+      expect(h.updateProvider).not.toHaveBeenCalled()
+      warn.mockRestore()
+    })
+  })
+
   it('skips registration when provider has no API key chain', async () => {
     h.providerRemoteApiKeyChain.mockReturnValue([])
     h.providers = [
@@ -483,33 +482,6 @@ describe('DataProvider', () => {
     await waitFor(() => {
       expect(h.eventsOn).toHaveBeenCalledWith('onModelImported', expect.any(Function))
     })
-  })
-
-  it('skips update check when in dev mode', async () => {
-    h.isDev.mockReturnValue(true)
-    render(<DataProvider />)
-    // Yield microtasks
-    await act(async () => {
-      await Promise.resolve()
-    })
-    expect(h.checkForUpdate).not.toHaveBeenCalled()
-  })
-
-  it('defers initial update check off mount and schedules periodic checks outside dev', async () => {
-    vi.useFakeTimers()
-    h.isDev.mockReturnValue(false)
-    render(<DataProvider />)
-    // Initial check is deferred to idle (setTimeout fallback in jsdom), not on mount
-    expect(h.checkForUpdate).not.toHaveBeenCalled()
-    await act(async () => {
-      vi.advanceTimersByTime(1)
-    })
-    expect(h.checkForUpdate).toHaveBeenCalledTimes(1)
-    await act(async () => {
-      vi.advanceTimersByTime(60_000)
-    })
-    expect(h.checkForUpdate).toHaveBeenCalledTimes(2)
-    vi.useRealTimers()
   })
 
   it('does not start server on mount when enableOnStartup is false', async () => {
@@ -587,35 +559,5 @@ describe('DataProvider', () => {
     })
     expect(h.setServerStatus).not.toHaveBeenCalled()
     err.mockRestore()
-  })
-
-  it('navigates to hub model route when handling a valid deep link', async () => {
-    const deeplinkUrl = 'jan://host/action/owner/repo'
-    hubState.deeplinkGetCurrent.mockResolvedValue([deeplinkUrl])
-    render(<DataProvider />)
-    await waitFor(() => {
-      expect(h.navigate).toHaveBeenCalledWith({
-        to: '/hub/model',
-        search: { repo: 'owner/repo' },
-      })
-    })
-  })
-
-  it('ignores deep links with insufficient path segments', async () => {
-    hubState.deeplinkGetCurrent.mockResolvedValue(['jan://only'])
-    render(<DataProvider />)
-    await act(async () => {
-      await Promise.resolve()
-    })
-    expect(h.navigate).not.toHaveBeenCalled()
-  })
-
-  it('ignores null deep link payload', async () => {
-    hubState.deeplinkGetCurrent.mockResolvedValue(null)
-    render(<DataProvider />)
-    await act(async () => {
-      await Promise.resolve()
-    })
-    expect(h.navigate).not.toHaveBeenCalled()
   })
 })

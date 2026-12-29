@@ -65,7 +65,7 @@ function WebSearchContent() {
     { results: SearchResult[] } | { error: string } | null
   >(null)
 
-  const usePreset = (preset: WebSearchPreset) => {
+  const fillInPreset = (preset: WebSearchPreset) => {
     applyPreset(preset)
     setTodo(preset.todo ?? [])
     setTest(null)
@@ -221,7 +221,7 @@ function WebSearchContent() {
                         <DropdownMenuItem
                           key={preset.id}
                           className="cursor-pointer my-0.5"
-                          onClick={() => usePreset(preset)}
+                          onClick={() => fillInPreset(preset)}
                         >
                           <span className="truncate">{preset.label}</span>
                         </DropdownMenuItem>

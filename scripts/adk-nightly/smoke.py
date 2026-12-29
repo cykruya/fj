@@ -94,7 +94,7 @@ def main():
             home = root / "home"
             home.mkdir()
             env.update(HOME=str(home), USERPROFILE=str(home), JAN_AGENT_HOME=str(root / "runtimes"),
-                       JAN_CLI_NO_UPDATE_CHECK="1", RUNTIME_VERSION=manifest["runtime"]["version"],
+                       RUNTIME_VERSION=manifest["runtime"]["version"],
                        RUNTIME_MANIFEST=f"http://127.0.0.1:{runtime_server.server_port}/runtime.json",
                        PROVIDER_URL=f"http://127.0.0.1:{provider.server_port}/v1")
             js = root / "js"

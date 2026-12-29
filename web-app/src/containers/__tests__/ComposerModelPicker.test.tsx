@@ -52,22 +52,35 @@ beforeEach(() => { cleanup(); vi.clearAllMocks(); localStorage.clear(); setup() 
 
 describe('getComposerEffortChoices', () => {
   it('does not expose effort on non-reasoning or unknown families', () => {
-    expect(getComposerEffortChoices('openai', model('gpt-4o'))).toBeUndefined()
-    expect(getComposerEffortChoices('openai', model('o1-mini'))).toBeUndefined()
-    expect(getComposerEffortChoices('custom', model('gpt-5.2'))).toBeUndefined()
-    expect(getComposerEffortChoices('llamacpp', model('ordinary'))).toBeUndefined()
+    expect(getComposerEffortChoices({ provider: 'openai' }, model('gpt-4o'))).toBeUndefined()
+    expect(getComposerEffortChoices({ provider: 'openai' }, model('o1-mini'))).toBeUndefined()
+    expect(getComposerEffortChoices({ provider: 'custom' }, model('llama-3'))).toBeUndefined()
+    expect(getComposerEffortChoices(undefined, model('gpt-5.2'))).toBeUndefined()
+    expect(getComposerEffortChoices({ provider: 'llamacpp' }, model('ordinary'))).toBeUndefined()
   })
   it('limits xhigh to known supporting OpenAI families', () => {
-    expect(getComposerEffortChoices('openai', model('o3'))?.choices.map((c) => c.value)).toEqual(['low', 'medium', 'high'])
-    expect(getComposerEffortChoices('openai', model('gpt-5.2'))?.choices.map((c) => c.value)).toContain('xhigh')
-    expect(getComposerEffortChoices('openai', model('gpt-5-pro'))?.choices.map((c) => c.value)).toEqual(['high'])
+    expect(getComposerEffortChoices({ provider: 'openai' }, model('o3'))?.choices.map((c) => c.value)).toEqual(['low', 'medium', 'high'])
+    expect(getComposerEffortChoices({ provider: 'openai' }, model('gpt-5.2'))?.choices.map((c) => c.value)).toContain('xhigh')
+    expect(getComposerEffortChoices({ provider: 'openai' }, model('gpt-5-pro'))?.choices.map((c) => c.value)).toEqual(['high'])
+  })
+  it('goes by the model, whoever serves it', () => {
+    const effort = (id: string) => getComposerEffortChoices({ provider: 'my gateway' }, model(id))
+    expect(effort('openai/gpt-5.2')?.choices.map((c) => c.value)).toEqual(['low', 'medium', 'high', 'xhigh'])
+    expect(effort('models/gemini-2.5-pro')?.choices.map((c) => c.value)).toEqual(['low', 'medium', 'high'])
+  })
+  it('switches thinking on and off where the API is Anthropic-compatible', () => {
+    const claude = model('claude-sonnet-4-5')
+    expect(getComposerEffortChoices({ provider: 'my gateway', api_type: 'anthropic' }, claude)).toMatchObject({
+      settingKey: 'reasoning', choices: [{ value: 'auto' }, { value: 'on' }, { value: 'off' }],
+    })
+    expect(getComposerEffortChoices({ provider: 'anthropic' }, claude)).toBeUndefined()
   })
   it('honors explicit model option metadata', () => {
     const m: Model = { id: 'gpt-5.2', settings: { thinking_budget_tokens: { key: 'thinking_budget_tokens', title: '', description: '', controller_type: 'dropdown', controller_props: { options: [{ name: 'High', value: 'high' }] } } } }
-    expect(getComposerEffortChoices('openai', m)?.choices.map((c) => c.value)).toEqual(['high'])
+    expect(getComposerEffortChoices({ provider: 'openai' }, m)?.choices.map((c) => c.value)).toEqual(['high'])
   })
   it('offers context-relative budgets only for reasoning-capable local models', () => {
-    expect(getComposerEffortChoices('llamacpp', { id: 'local', capabilities: ['reasoning'] })?.choices.map((c) => c.value)).toEqual(['low', 'medium', 'high', 'xhigh', 'unlimited'])
+    expect(getComposerEffortChoices({ provider: 'llamacpp' }, { id: 'local', capabilities: ['reasoning'] })?.choices.map((c) => c.value)).toEqual(['low', 'medium', 'high', 'xhigh', 'unlimited'])
   })
 })
 
@@ -99,6 +112,13 @@ describe('ComposerModelPicker', () => {
     expect(dialog).not.toHaveClass('overflow-y-auto')
     expect(screen.getAllByRole('option')[0]).toHaveClass('py-1')
     expect(screen.getByRole('menuitem', { name: /Manage models/ })).toHaveClass('min-h-8', 'py-1.5')
+  })
+  it('names and finds a provider by its display name', () => {
+    ;(mocks.state.providers as ModelProvider[])[0].display_name = 'Acme Cloud'
+    renderPicker(<ComposerModelPicker />)
+    expect(screen.getByRole('option', { name: /Other model/ })).toHaveTextContent('Acme Cloud')
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'acme' } })
+    expect(screen.getAllByRole('option').length).toBeGreaterThan(0)
   })
   it('links the combobox to instance-scoped result IDs', () => {
     const first = renderPicker(<ComposerModelPicker />)

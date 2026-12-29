@@ -35,11 +35,12 @@ const textOf = (parts: unknown): string =>
 /**
  * Some servers (Mistral's reasoning models) stream `delta.content` as a list of
  * typed parts where the schema wants a string. Joins them: text into `content`,
- * thinking into `reasoning_content`.
+ * thinking into `reasoning_content`. The line ends stay as they are, since the
+ * blank line is what separates this frame from the next.
  */
 function flattenContentParts(frame: string): string {
   if (!/"content"\s*:\s*\[/.test(frame)) return frame
-  return frame.replace(/^data:\s*(\{.*\})\s*$/m, (line, json: string) => {
+  return frame.replace(/^data:[ \t]*(\{.*\})[ \t]*$/m, (line, json: string) => {
     try {
       const chunk = JSON.parse(json)
       for (const { delta } of chunk.choices ?? []) {

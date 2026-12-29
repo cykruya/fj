@@ -4,7 +4,8 @@ import tailwindcss from '@tailwindcss/vite'
 import path from 'path'
 import { TanStackRouterVite } from '@tanstack/router-plugin/vite'
 import { nodePolyfills } from 'vite-plugin-node-polyfills'
-import packageJson from './package.json'
+import tauriConfig from '../src-tauri/tauri.conf.json'
+import { cssForChromium96 } from './vite-plugins/chromium96'
 const host = process.env.TAURI_DEV_HOST
 
 // https://vite.dev/config/
@@ -21,7 +22,18 @@ export default defineConfig(() => {
       nodePolyfills({
         include: ['path'],
       }),
+      cssForChromium96(),
     ],
+    build: {
+      // The WebView2 in the installer.
+      target: 'chrome96',
+      rollupOptions: {
+        output: {
+          manualChunks: (id) =>
+            /\/(core-js|src\/polyfills\.ts)/.test(id) ? 'polyfills' : undefined,
+        },
+      },
+    },
     resolve: {
       alias: {
         '@': path.resolve(__dirname, './src'),
@@ -64,7 +76,7 @@ export default defineConfig(() => {
       ),
       PLATFORM: JSON.stringify(process.env.TAURI_ENV_PLATFORM),
 
-      VERSION: JSON.stringify(packageJson.version),
+      VERSION: JSON.stringify(tauriConfig.version),
     },
 
     // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`

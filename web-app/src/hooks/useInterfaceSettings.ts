@@ -8,6 +8,7 @@ import {
   isNotificationPosition,
   type NotificationPosition,
 } from '@/utils/toastPlacement'
+import { setColorVariable } from '@/lib/colorVariable'
 
 export type FontSize = '14px' | '15px' | '16px' | '18px' | '20px'
 
@@ -98,11 +99,11 @@ const applyAccentColorToDOM = (colorValue: string, isDark: boolean) => {
   const color = ACCENT_COLORS.find((c) => c.value === colorValue)
   if (!color) return
 
-  const root = document.documentElement
-  const sidebarColor = isDark ? color.sidebar.dark : color.sidebar.light
-
-  root.style.setProperty('--sidebar', sidebarColor)
-  root.style.setProperty('--primary', color.primary)
+  setColorVariable(
+    '--sidebar',
+    isDark ? color.sidebar.dark : color.sidebar.light
+  )
+  setColorVariable('--primary', color.primary)
 }
 
 export const MESSAGE_ZOOM_LEVELS = [0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2]

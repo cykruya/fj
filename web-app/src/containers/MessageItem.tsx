@@ -255,7 +255,7 @@ export const MessageItem = memo(
           if (!part.type?.startsWith('tool-')) continue
           if (part.state !== 'output-available') continue
           // A contributed tool's output is its extension's text: citations in
-          // it would put favicons from any host in the footer and the chips.
+          // it would put links to any host in the footer and the chips.
           if (isExtensionToolName(part.type.slice('tool-'.length))) continue
           const parsed = parseCitationsFromToolOutput(part.output)
           if (parsed?.kind === 'rag') {
@@ -663,7 +663,7 @@ export const MessageItem = memo(
     }
 
     // Off for a message an extension authored: every widget below that would
-    // fetch an image by URL (citation favicons, the web tool bar) reads it.
+    // fetch an image by URL reads it.
     return withRemoteImages(
       !extensionAuthored,
       <div

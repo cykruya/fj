@@ -12,48 +12,39 @@ import {
   isLocalProvider,
 } from '../utils'
 import { EngineManager, type AIEngine } from '@janhq/core'
+import { PROVIDER_PRESETS } from '@/constants/providers'
 
 describe('getProviderLogo', () => {
-  it('returns correct logo paths for known providers', () => {
-    expect(getProviderLogo('llamacpp')).toBe(
+  it('finds the logo of the local engine and of every preset', () => {
+    expect(getProviderLogo({ provider: 'llamacpp' })).toBe(
       '/images/model-provider/llamacpp.svg'
     )
-    expect(getProviderLogo('anthropic')).toBe(
-      '/images/model-provider/anthropic.svg'
-    )
-    expect(getProviderLogo('openai')).toBe('/images/model-provider/openai.svg')
-    expect(getProviderLogo('gemini')).toBe('/images/model-provider/gemini.svg')
-    expect(getProviderLogo('nvidia')).toBe('/images/model-provider/nvidia.svg')
+    for (const { name, logo } of PROVIDER_PRESETS) {
+      expect(getProviderLogo({ provider: name })).toBe(logo)
+    }
   })
 
-  it('returns undefined for unknown providers', () => {
-    expect(getProviderLogo('unknown')).toBeUndefined()
-    expect(getProviderLogo('')).toBeUndefined()
+  it('goes by the display name when there is one', () => {
+    expect(
+      getProviderLogo({ provider: 'nvidia', display_name: 'NVIDIA NIM' })
+    ).toBe('/images/model-provider/nvidia.svg')
+  })
+
+  it('has none for a name the user made up', () => {
+    expect(getProviderLogo({ provider: 'my gateway' })).toBeUndefined()
   })
 })
 
 describe('getProviderTitle', () => {
-  it('returns formatted titles for special providers', () => {
+  it('titles the local engine', () => {
     expect(getProviderTitle('llamacpp')).toBe('Llama.cpp')
-    expect(getProviderTitle('openai')).toBe('OpenAI')
-    expect(getProviderTitle('openrouter')).toBe('OpenRouter')
-    expect(getProviderTitle('gemini')).toBe('Gemini')
-    expect(getProviderTitle('nvidia')).toBe('NVIDIA NIM')
+    expect(getProviderTitle({ provider: 'llamacpp' })).toBe('Llama.cpp')
   })
 
-  it('capitalizes first letter for unknown providers', () => {
-    expect(getProviderTitle('anthropic')).toBe('Anthropic')
-    expect(getProviderTitle('mistral')).toBe('Mistral')
+  it('shows any other id as the user typed it, capitalised', () => {
     expect(getProviderTitle('test')).toBe('Test')
-  })
-
-  it('handles empty strings', () => {
+    expect(getProviderTitle({ provider: 'my gateway' })).toBe('My gateway')
     expect(getProviderTitle('')).toBe('')
-  })
-
-  it('accepts a provider object and titles it by its name', () => {
-    expect(getProviderTitle({ provider: 'openai' })).toBe('OpenAI')
-    expect(getProviderTitle({ provider: 'mistral' })).toBe('Mistral')
   })
 
   it('prefers the display name a provider carries over its raw id', () => {
@@ -66,7 +57,7 @@ describe('getProviderTitle', () => {
   })
 
   it('falls back to the id when the display name is empty', () => {
-    expect(getProviderTitle({ provider: 'openai', display_name: '' })).toBe(
+    expect(getProviderTitle({ provider: 'OpenAI', display_name: '' })).toBe(
       'OpenAI'
     )
   })

@@ -63,7 +63,7 @@ jobs:
             src-tauri/resources/bin/ggml*.dll
             src-tauri/resources/bin/cudart64_*.dll
             src-tauri/resources/bin/cublas*.dll
-          key: engine-vs2019-${{ hashFiles('src-tauri/plugins/tauri-plugin-llamacpp/**', 'src-tauri/utils/**', 'src-tauri/build-utils/*engine*', 'scripts/windows/install-build-tools.ps1', 'scripts/windows/build.ps1') }}
+          key: engine-vs2019-${{ hashFiles('src-tauri/plugins/tauri-plugin-llamacpp/**', 'src-tauri/utils/**', 'src-tauri/build-utils/*engine*', '!src-tauri/build-utils/check-engine-toolchain.sh', 'scripts/windows/install-build-tools.ps1', 'scripts/windows/build.ps1') }}
       - name: Install Visual Studio 2019, the Vulkan SDK and CUDA
         if: steps.engine.outputs.cache-hit != 'true'
         run: scripts\windows\install-build-tools.ps1
@@ -120,6 +120,9 @@ jobs:
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v6.0.2
+      - uses: actions/setup-node@v4.4.0
+        with:
+          node-version: 22
       - uses: actions/download-artifact@v4.3.0
         with:
           name: jan-offline-windows-x64
