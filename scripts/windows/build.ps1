@@ -53,7 +53,12 @@ Enter-VisualStudio2019
 if (-not $env:VULKAN_SDK -and (Test-Path 'C:\VulkanSDK\jan')) { $env:VULKAN_SDK = 'C:\VulkanSDK\jan' }
 if ($env:VULKAN_SDK) { $env:PATH = "$env:VULKAN_SDK\Bin;$env:PATH" }
 
-foreach ($tool in 'git', 'node', 'cargo', 'cmake', 'ninja', 'cl') {
+if (-not $env:CUDA_PATH -and (Test-Path 'C:\CUDA\jan')) { $env:CUDA_PATH = 'C:\CUDA\jan' }
+if ($env:CUDA_PATH) { $env:PATH = "$env:CUDA_PATH\bin;$env:PATH" }
+
+$tools = 'git', 'node', 'cargo', 'cl'
+if ($Step -ne 'app') { $tools += 'cmake', 'ninja', 'nvcc' }
+foreach ($tool in $tools) {
   if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) { throw "$tool is not on PATH" }
 }
 
@@ -62,9 +67,9 @@ $bash = Join-Path (Split-Path (Split-Path (Get-Command git).Source)) 'bin\bash.e
 if (-not (Test-Path $bash)) { throw "Git Bash was not found at $bash" }
 
 if ($Step -ne 'app') {
-  $features = 'engine-vulkan'
+  $features = 'engine-cuda,engine-vulkan'
   Invoke-Checked $bash 'src-tauri/build-utils/fetch-engine-source.sh'
-  Invoke-Checked $bash 'src-tauri/build-utils/check-engine-toolchain.sh' 'vulkan' $features
+  Invoke-Checked $bash 'src-tauri/build-utils/check-engine-toolchain.sh' 'cuda12-vulkan' $features
   Push-Location 'src-tauri\plugins\tauri-plugin-llamacpp'
   try {
     Invoke-Checked cargo build --locked --release --features $features --bin jan-llama-worker

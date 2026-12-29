@@ -20,10 +20,6 @@ on:
       - 'package.json'
       - 'yarn.lock'
 
-concurrency:
-  group: windows-installer-${{ github.ref }}
-  cancel-in-progress: true
-
 permissions:
   contents: read
 
@@ -52,6 +48,10 @@ jobs:
   engine:
     name: llama.cpp engine (VS 2019)
     runs-on: windows-2022
+    # Never cancelled: it takes an hour or more, and the next run reuses the result.
+    concurrency:
+      group: windows-installer-engine-${{ github.ref }}
+    timeout-minutes: 330
     steps:
       - uses: actions/checkout@v6.0.2
       - name: Restore the built engine
@@ -61,8 +61,10 @@ jobs:
           path: |
             src-tauri/resources/bin/jan-llama-worker.exe
             src-tauri/resources/bin/ggml*.dll
-          key: engine-vs2019-${{ hashFiles('src-tauri/plugins/tauri-plugin-llamacpp/**', 'src-tauri/utils/**', 'src-tauri/build-utils/*engine*', 'scripts/windows/**') }}
-      - name: Install Visual Studio 2019 and the Vulkan SDK
+            src-tauri/resources/bin/cudart64_*.dll
+            src-tauri/resources/bin/cublas*.dll
+          key: engine-vs2019-${{ hashFiles('src-tauri/plugins/tauri-plugin-llamacpp/**', 'src-tauri/utils/**', 'src-tauri/build-utils/*engine*', 'scripts/windows/install-build-tools.ps1', 'scripts/windows/build.ps1') }}
+      - name: Install Visual Studio 2019, the Vulkan SDK and CUDA
         if: steps.engine.outputs.cache-hit != 'true'
         run: scripts\windows\install-build-tools.ps1
       - name: Build the engine
@@ -74,12 +76,17 @@ jobs:
           path: |
             src-tauri/resources/bin/jan-llama-worker.exe
             src-tauri/resources/bin/ggml*.dll
+            src-tauri/resources/bin/cudart64_*.dll
+            src-tauri/resources/bin/cublas*.dll
           if-no-files-found: error
 
   installer:
     name: Installer (VS 2019)
     needs: [help, engine]
     runs-on: windows-2022
+    concurrency:
+      group: windows-installer-app-${{ github.ref }}
+      cancel-in-progress: true
     steps:
       - uses: actions/checkout@v6.0.2
       - uses: actions/setup-node@v4.4.0
@@ -96,8 +103,8 @@ jobs:
       - uses: swatinem/rust-cache@v2.9.3
         with:
           workspaces: src-tauri
-      - name: Install Visual Studio 2019 and the Vulkan SDK
-        run: scripts\windows\install-build-tools.ps1
+      - name: Install Visual Studio 2019
+        run: scripts\windows\install-build-tools.ps1 -For app
       - name: Build the installer
         run: scripts\windows\build.ps1 -Step app
       - uses: actions/upload-artifact@v4.6.2
