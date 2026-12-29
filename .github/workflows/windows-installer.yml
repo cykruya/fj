@@ -91,6 +91,7 @@ jobs:
         with:
           path: |
             src-tauri/resources/bin/ggml-cuda*.dll
+            src-tauri/resources/bin/cudart64_*.dll
             src-tauri/resources/bin/cublas*.dll
           key: cuda-vs2019-${{ hashFiles('scripts/windows/build-cuda.ps1', 'scripts/windows/cuda.json', 'src-tauri/plugins/tauri-plugin-llamacpp/build.rs', 'src-tauri/build-utils/fetch-engine-source.sh') }}
       - name: Install Visual Studio 2019 and CUDA
@@ -104,6 +105,7 @@ jobs:
           name: engine-cuda
           path: |
             src-tauri/resources/bin/ggml-cuda*.dll
+            src-tauri/resources/bin/cudart64_*.dll
             src-tauri/resources/bin/cublas*.dll
           if-no-files-found: error
 

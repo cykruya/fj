@@ -78,7 +78,7 @@ try {
       'resources\browser-extension\jan-browser-mcp-0.14.4.crx', 'resources\browser-extension\unpacked\mcp-bridge.js',
       'resources\bin\jan-llama-worker.exe', 'resources\bin\ggml.dll', 'resources\bin\ggml-base.dll',
       'resources\bin\ggml-vulkan.dll', 'resources\bin\sqlite-vec.dll',
-      'resources\bin\ggml-cuda12.dll', 'resources\bin\cublas64_12.dll', 'resources\bin\cublasLt64_12.dll',
+      'resources\bin\ggml-cuda12.dll', 'resources\bin\cudart64_12.dll', 'resources\bin\cublas64_12.dll', 'resources\bin\cublasLt64_12.dll',
       'resources\models\all-MiniLM-L6-v2-ggml-model-f16.gguf', 'resources\help\Jan.chm')) {
     $item = Get-Item (Join-Path $dir $file) -ErrorAction SilentlyContinue
     Check "installed: $file" ($item -and $item.Length -gt 10000)
@@ -89,16 +89,22 @@ try {
   $worker = try { & "$dir\resources\bin\jan-llama-worker.exe" --version 2>&1 | Out-String } catch { "$_" }
   Check "the engine starts: $($worker.Trim())" ($LASTEXITCODE -eq 0)
 
-  # Without an NVIDIA driver the CUDA backend loads as well and then finds no card.
-  # So this fails only when a library it needs is missing.
-  Add-Type -Namespace Jan -Name Native -MemberDefinition @'
-[DllImport("kernel32", SetLastError = true, CharSet = CharSet.Unicode)]
-public static extern IntPtr LoadLibraryEx(string file, IntPtr reserved, uint flags);
-'@
-  # 8: look for its libraries in its own folder.
-  $module = [Jan.Native]::LoadLibraryEx("$dir\resources\bin\ggml-cuda12.dll", [IntPtr]::Zero, 8)
-  $code = if ($module -eq [IntPtr]::Zero) { [Runtime.InteropServices.Marshal]::GetLastWin32Error() } else { 0 }
-  Check "ggml-cuda12.dll loads with all it needs (error $code)" ($code -eq 0)
+  # --- nothing is missing ----------------------------------------------------
+  # Every library a program or another library imports is beside it or part of
+  # Windows, except for those of a graphics driver, which this machine lacks. That
+  # is also why the CUDA backend cannot simply be loaded here.
+  $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+  $dumpbin = & $vswhere -latest -products * -find 'VC\Tools\MSVC\*\bin\Hostx64\x64\dumpbin.exe' | Select-Object -First 1
+  Check "dumpbin is on the image: $dumpbin" ([bool]$dumpbin)
+  foreach ($file in Get-ChildItem $dir, "$dir\resources\bin" -File | Where-Object Extension -in '.exe', '.dll') {
+    $missing = & $dumpbin /nologo /dependents $file.FullName | Select-String '^\s+(\S+\.dll)\s*$' |
+      ForEach-Object { $_.Matches[0].Groups[1].Value } |
+      Where-Object {
+        $_ -notmatch '^(api-ms-|ext-ms-)' -and $_ -notin 'nvcuda.dll', 'vulkan-1.dll' -and
+        -not (Test-Path (Join-Path $file.DirectoryName $_)) -and -not (Test-Path "$env:SystemRoot\System32\$_")
+      }
+    Check "$($file.Name) has all it needs $(if ($missing) { "(missing: $missing)" })" (-not $missing)
+  }
 
   # --- the app starts, in WebView2 96 ----------------------------------------
   # The installer starts the app itself; a second one would only hand over to it.
