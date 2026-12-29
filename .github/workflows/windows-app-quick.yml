@@ -1,5 +1,5 @@
-# TEMPORARY: the install test on an installer that an earlier run built.
-name: Windows install test only (temporary)
+# TEMPORARY: which Node.js Visual Studio 2019 comes with.
+name: Windows quick check (temporary)
 
 on:
   push:
@@ -9,26 +9,20 @@ on:
 
 permissions:
   contents: read
-  actions: read
 
 jobs:
-  install-test:
+  vs2019-node:
     runs-on: windows-2022
     steps:
-      - uses: actions/checkout@v6.0.2
-      - uses: actions/setup-node@v4.4.0
-        with:
-          node-version: 22
-      - uses: actions/download-artifact@v4.3.0
-        with:
-          name: app-check
-          path: installer
-          run-id: 52488690200
-          github-token: ${{ github.token }}
-      - name: Install and start
-        run: scripts\windows\test-installer.ps1 -Installer (Get-Item installer\*.exe).FullName -Output report
-      - uses: actions/upload-artifact@v4.6.2
-        if: always()
-        with:
-          name: app-check-report
-          path: report
+      - name: Install the Node.js tools of Visual Studio 2019
+        run: |
+          Invoke-WebRequest https://aka.ms/vs/16/release/vs_buildtools.exe -OutFile vs.exe
+          $p = Start-Process .\vs.exe -Wait -PassThru -ArgumentList '--quiet --wait --norestart --nocache --installPath C:\VS2019 --add Microsoft.VisualStudio.Workload.NodeBuildTools --add Microsoft.VisualStudio.Workload.WebBuildTools --includeRecommended'
+          "exit code $($p.ExitCode)"
+      - name: List every node.exe
+        run: |
+          Get-ChildItem C:\VS2019 -Recurse -Filter node.exe | ForEach-Object {
+            $h = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower()
+            "NODE $(& $_.FullName -p 'process.version + "" "" + process.arch') $h $($_.FullName)"
+          }
+          Get-ChildItem C:\VS2019 -Recurse -Filter 'np?.cmd' | ForEach-Object { "NPM $($_.FullName)" }
