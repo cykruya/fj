@@ -2,6 +2,8 @@ import { StrictMode } from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { ServiceKeys, type LlamacppService } from '@janhq/core'
+import { getExtensionHost } from '@/lib/extensions/host'
 
 vi.mock('@/i18n/react-i18next-compat', () => ({
   useTranslation: () => ({
@@ -102,6 +104,25 @@ describe('LlamacppDiagnostics', () => {
     expect(
       screen.queryByText('providers:diagnostics.copyResults')
     ).not.toBeInTheDocument()
+  })
+
+  it('runs with the environment that the engine settings ask for', async () => {
+    const user = userEvent.setup()
+    const provided = getExtensionHost().services.provide(ServiceKeys.Llamacpp, {
+      engineEnv: () => ({ JAN_CUDA: '11' }),
+    } as unknown as LlamacppService)
+    render(<LlamacppDiagnostics />)
+    await user.click(screen.getByRole('button', { name: /diagnostics\.run$/ }))
+
+    await waitFor(() =>
+      expect(startDiagnostics).toHaveBeenCalledWith(
+        'quick',
+        [],
+        { JAN_CUDA: '11' },
+        undefined
+      )
+    )
+    provided.dispose()
   })
 
   it('reports a clean device in plain words, with no ggml op name in sight', async () => {

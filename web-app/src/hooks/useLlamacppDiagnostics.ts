@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { ServiceKeys } from '@janhq/core'
 import {
   cancelDiagnostics,
   onDiagnosticsEvent,
@@ -10,6 +11,7 @@ import {
   type DiagnosticsFamilyStatus,
   type DiagnosticsPreset,
 } from '@janhq/tauri-plugin-llamacpp-api'
+import { getExtensionHost } from '@/lib/extensions/host'
 
 /**
  * Non-failing cases kept for the detail table. Failures are always kept in
@@ -383,7 +385,10 @@ export function useLlamacppDiagnostics() {
       pending.current = []
       awaitingId.current = true
       try {
-        const started = await startDiagnostics(preset, devices, {}, model)
+        const envs =
+          getExtensionHost().services.get(ServiceKeys.Llamacpp)?.engineEnv() ??
+          {}
+        const started = await startDiagnostics(preset, devices, envs, model)
         // The panel can have gone while this was in flight, in which case the
         // cleanup had no id to cancel and this is the first chance to.
         if (unmounted.current) {

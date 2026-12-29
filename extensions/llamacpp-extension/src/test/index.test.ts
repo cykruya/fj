@@ -1634,6 +1634,16 @@ describe('reconcileEngineDevices', () => {
     expect(spawn).not.toHaveBeenCalled()
   })
 
+  it('restarts for another CUDA version, although the devices are the same', async () => {
+    const spawn = await startedInEcoMode()
+    ;(extension as any).config = {}
+    extension.onSettingUpdate('cuda_version', '11')
+
+    expect(await extension.reconcileEngineDevices()).toBe('restarted')
+    expect(api.engineDevices).toHaveBeenCalledWith({ JAN_CUDA: '11' })
+    expect(spawn).toHaveBeenCalledTimes(1)
+  })
+
   it('never interrupts a generation in flight', async () => {
     const spawn = await startedInEcoMode()
     vi.mocked(api.engineDevices).mockResolvedValue(HYBRID as never)

@@ -12,6 +12,21 @@
     }
   },
   {
+    "key": "cuda_version",
+    "title": "CUDA version",
+    "description": "The CUDA version used on NVIDIA GPUs. Auto picks the one that fits your GPU and its driver. If your GPU or driver cannot use the version chosen here, the GPU is used through Vulkan. Takes effect the next time a model is loaded.",
+    "controllerType": "dropdown",
+    "controllerProps": {
+      "value": "auto",
+      "options": [
+        { "value": "auto", "name": "Auto" },
+        { "value": "13", "name": "CUDA 13" },
+        { "value": "12", "name": "CUDA 12" },
+        { "value": "11", "name": "CUDA 11" }
+      ]
+    }
+  },
+  {
     "key": "models_max",
     "title": "Max Concurrently Loaded Models",
     "description": "Maximum number of models the router will keep loaded at once. 0 = unlimited.",

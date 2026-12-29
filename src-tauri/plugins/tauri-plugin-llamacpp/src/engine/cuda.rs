@@ -50,10 +50,13 @@ impl Build {
 }
 
 /// The build that runs on the most cards, and the newest of those. None when no
-/// build runs on any of them.
-fn choose(driver: CudaVersion, cards: &[u32]) -> Option<CudaVersion> {
+/// build runs on any of them. `only` leaves just the build of that CUDA major.
+fn choose(driver: CudaVersion, cards: &[u32], only: Option<u32>) -> Option<CudaVersion> {
     let mut best = (0, None);
     for build in &BUILDS {
+        if only.is_some_and(|major| major != build.toolkit.major) {
+            continue;
+        }
         let count = cards.iter().filter(|c| build.runs_on(driver, **c)).count();
         if count > best.0 {
             best = (count, Some(build.toolkit));
@@ -77,6 +80,10 @@ mod windows {
         GetProcAddress, LoadLibraryExW, LOAD_LIBRARY_SEARCH_SYSTEM32,
     };
 
+    /// Set to `11`, `12` or `13`, it allows only that build. The app sets it
+    /// from the "CUDA version" setting.
+    const ONLY_ENV: &str = "JAN_CUDA";
+
     static LOADED: OnceLock<CudaVersion> = OnceLock::new();
 
     /// The CUDA version of the backend [`load`] loaded.
@@ -92,9 +99,11 @@ mod windows {
         let Some((driver, cards)) = nvidia_cards() else {
             return;
         };
-        let Some(toolkit) = super::choose(driver, &cards) else {
+        let only = std::env::var(ONLY_ENV).ok().and_then(|v| v.trim().parse().ok());
+        let Some(toolkit) = super::choose(driver, &cards, only) else {
             eprintln!(
-                "jan-llama-worker: no CUDA backend for a driver with CUDA {driver} and cards {cards:?}"
+                "jan-llama-worker: no CUDA backend for a driver with CUDA {driver} and cards {cards:?}{}",
+                only.map_or(String::new(), |v| format!(", with only CUDA {v} allowed"))
             );
             return;
         };
@@ -170,7 +179,11 @@ mod tests {
     use super::*;
 
     fn pick(driver: &str, cards: &[u32]) -> Option<u32> {
-        choose(CudaVersion::parse(driver).unwrap(), cards).map(|v| v.major)
+        choose(CudaVersion::parse(driver).unwrap(), cards, None).map(|v| v.major)
+    }
+
+    fn pick_only(only: u32, driver: &str, cards: &[u32]) -> Option<u32> {
+        choose(CudaVersion::parse(driver).unwrap(), cards, Some(only)).map(|v| v.major)
     }
 
     const MAXWELL: u32 = 52;
@@ -214,6 +227,16 @@ mod tests {
         assert_eq!(pick("13.2", &[ADA, PASCAL]), Some(12));
         assert_eq!(pick("12.4", &[ADA, PASCAL]), Some(11));
         assert_eq!(pick("13.2", &[ADA, TURING]), Some(13));
+    }
+
+    #[test]
+    fn a_chosen_version_is_used_or_none_is() {
+        for only in [11, 12, 13] {
+            assert_eq!(pick_only(only, "13.2", &[ADA]), Some(only));
+        }
+        assert_eq!(pick_only(13, "12.9", &[ADA]), None);
+        assert_eq!(pick_only(13, "13.2", &[PASCAL]), None);
+        assert_eq!(pick_only(10, "13.2", &[ADA]), None);
     }
 
     /// The table above describes files that a script builds from its own list.
