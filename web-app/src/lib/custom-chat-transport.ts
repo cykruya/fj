@@ -28,7 +28,7 @@ import { useAssistant } from '@/hooks/useAssistant'
 import { useThreads } from '@/hooks/useThreads'
 import { useAttachments } from '@/hooks/useAttachments'
 import { useMCPServers } from '@/hooks/useMCPServers'
-import { useWebSearchConfig } from '@/hooks/useWebSearchConfig'
+import { isWebSearchActive, useWebSearchConfig } from '@/hooks/useWebSearchConfig'
 import { CHAT_FOLDER_TOOL_NAMES, chatFolderOf } from '@/lib/chatFolder'
 import { useChatShell } from '@/hooks/useChatShell'
 import {
@@ -1261,7 +1261,7 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
 
       // Native web tools, provided by the websearch plugin (not an MCP server).
       // Advertised whenever the user has web search enabled.
-      if (useWebSearchConfig.getState().webSearchEnabled) {
+      if (isWebSearchActive(useWebSearchConfig.getState())) {
         toolsRecord['web_search'] = {
           description: WEB_SEARCH_DESCRIPTION,
           inputSchema: jsonSchema(WEB_SEARCH_INPUT_SCHEMA as Record<string, unknown>),
@@ -1946,12 +1946,12 @@ export class CustomChatTransport implements ChatTransport<UIMessage> {
 
   /**
    * Static instruction teaching the model to use the native web tools and cite
-   * sources inline with [[cite:URL]] markers (rendered as favicon chips). Only
+   * sources inline with [[cite:URL]] markers (rendered as source chips). Only
    * added when web search is enabled so it doesn't affect prompt caching for
    * users who keep it off.
    */
   buildWebSearchSystemInstruction(): string {
-    if (!useWebSearchConfig.getState().webSearchEnabled) return ''
+    if (!isWebSearchActive(useWebSearchConfig.getState())) return ''
     return [
       '# Web Access',
       'You can search the web with web_search and read pages with web_fetch.',

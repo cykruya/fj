@@ -119,7 +119,7 @@ import {
 import { monitorLaneFor, type MonitorLane } from '@/lib/coworkMonitor'
 import { CoworkParkedNotice } from '@/containers/CoworkParkedNotice'
 import type { MonitorView } from '@/types/coworkSession'
-import { useWebSearchConfig } from '@/hooks/useWebSearchConfig'
+import { isWebSearchActive, useWebSearchConfig } from '@/hooks/useWebSearchConfig'
 import { MAX_AGENT_STEPS } from '@/lib/coworkBudget'
 import {
   abortRun,
@@ -682,7 +682,7 @@ export function CoworkPage() {
       await getSandboxStatus()
       // Read once per run, not subscribed: the advertised set is frozen for the
       // run anyway, so a mid-run flip in Settings would only desync the prompt.
-      const webSearch = useWebSearchConfig.getState().webSearchEnabled
+      const webSearch = isWebSearchActive(useWebSearchConfig.getState())
       // One snapshot per run, shared with every child this run dispatches.
       const environment = await getCoworkEnvironment()
       const failedReadPaths = current?.planMode ? new Set<string>() : undefined

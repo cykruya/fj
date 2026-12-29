@@ -101,7 +101,11 @@ import { activePathTokens } from '@/lib/message-branching'
 import JanBrowserExtensionDialog from '@/containers/dialogs/JanBrowserExtensionDialog'
 import { useJanBrowserExtension } from '@/hooks/useJanBrowserExtension'
 import { useAgentMode } from '@/hooks/useAgentMode'
-import { useWebSearchConfig } from '@/hooks/useWebSearchConfig'
+import {
+  isSiteConfigured,
+  isWebSearchActive,
+  useWebSearchConfig,
+} from '@/hooks/useWebSearchConfig'
 import {
   expandPromptReferences,
   searchFiles,
@@ -264,8 +268,16 @@ const ChatInput = memo(function ChatInput({
   const effectiveAgentMode = isAgentMode && !projectId
   // Gate for the controls that shape which tools the model is offered.
   const showToolControls = ownsToolSet && !effectiveAgentMode
-  const webSearchEnabled = useWebSearchConfig((s) => s.webSearchEnabled)
-  const setWebSearchEnabled = useWebSearchConfig((s) => s.setWebSearchEnabled)
+  const webSearchEnabled = useWebSearchConfig(isWebSearchActive)
+  const setWebSearchEnabled = (enabled: boolean) => {
+    const state = useWebSearchConfig.getState()
+    // There is no search site until the user enters one.
+    if (enabled && !isSiteConfigured(state)) {
+      router.navigate({ to: route.settings.web_search })
+      return
+    }
+    state.setWebSearchEnabled(enabled)
+  }
   const shellEnabled = useChatShell((s) => s.shellEnabled)
   const setShellEnabled = useChatShell((s) => s.setShellEnabled)
   // The shell is only ever offered where a sandbox can confine it, so the

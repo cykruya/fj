@@ -1,11 +1,9 @@
 import { createContext, createElement, useContext, type ReactNode } from 'react'
 
 /**
- * Whether the message being rendered may load remote images and favicons.
- * `MessageItem` turns it off for a message an extension authored (see
- * `authorship.ts`), and every widget under it that would fetch an image by
- * URL (citation favicons, the web tool's address bar) reads it. A context,
- * not a prop: those widgets sit several components deep in the tool trace.
+ * Whether the message being rendered may load remote images. `MessageItem`
+ * turns it off for a message an extension authored (see `authorship.ts`). A
+ * context, not a prop: what reads it sits several components deep.
  */
 export const RemoteImagesContext = createContext(true)
 

@@ -230,9 +230,8 @@ pub struct ToolContext<'a> {
     /// `None` starts every call in `project_root`, as a surface with no
     /// conversation (the MCP server) wants. See [`ShellCwd`].
     pub shell_cwd: Option<ShellCwd>,
-    /// The backend `web_search`/`web_fetch` use, as the host's settings chose
-    /// it. `None` keeps the default: keyless Exa, upgraded by an `EXA_API_KEY`
-    /// in the environment.
+    /// The site `web_search` searches, as the host's settings describe it. With
+    /// `None` the tool reports that none is configured.
     pub web_search: Option<&'a tauri_plugin_websearch::provider::WebSearchConfig>,
     /// `project_root` is read-only: a read-only subagent working in the user's
     /// checkout. `write`/`edit` refuse any path under it (the scratch stays
@@ -278,11 +277,8 @@ impl std::fmt::Debug for ToolContext<'_> {
             .field("shell_done_sink", &self.shell_done_sink.is_some())
             .field("detach_signal", &self.detach_signal.is_some())
             .field("shell_cwd", &self.shell_cwd.as_ref().map(|c| c.lock().unwrap().clone()))
-            // The config can hold an API key, so only the backend id is shown.
-            .field(
-                "web_search",
-                &self.web_search.map(|c| c.provider.as_deref().unwrap_or("default")),
-            )
+            // The config can hold an API key, so only its label is shown.
+            .field("web_search", &self.web_search.map(|c| c.name.as_str()))
             .finish()
     }
 }
@@ -465,7 +461,7 @@ impl<'a> ToolContext<'a> {
         self.sandbox || self.workspace_readonly
     }
 
-    /// Route the web tools to the host's chosen backend. See
+    /// Point `web_search` at the host's configured site. See
     /// [`Self::web_search`].
     pub fn with_web_search(
         mut self,
@@ -800,9 +796,9 @@ pub const BUILTIN_TOOLS: &[BuiltinTool] = &[
         capability: Capability::Write,
         path_args: &[],
     },
-    // Native, provider-neutral web tools. They are compiled into the agent
-    // core (NOT provided by an MCP server); Exa is only the default backend
-    // behind an adapter. They take no filesystem path, so `path_args` is empty.
+    // Native web tools. They are compiled into the agent core (NOT provided by
+    // an MCP server) and search whatever site the host configured. They take no
+    // filesystem path, so `path_args` is empty.
     BuiltinTool {
         name: "web_search",
         capability: Capability::Net,

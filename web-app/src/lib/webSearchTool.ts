@@ -10,7 +10,7 @@ export const WEB_TOOL_NAMES = new Set(['web_search', 'web_fetch'])
  * built-in tools are what the model was offered, so they serve the call. While
  * it is off nothing is offered, so an MCP tool of the same name belongs to the
  * user and is an MCP call; with none, the call is refused rather than reaching
- * the provider the user switched off. Any other name is not a web tool.
+ * a site the user switched off. Any other name is not a web tool.
  */
 export function webToolRoute(
   toolName: string,
@@ -47,15 +47,6 @@ export const WEB_FETCH_INPUT_SCHEMA = {
   },
   required: ['url'],
 } as const
-
-function faviconFor(url: string): string | undefined {
-  try {
-    const host = new URL(url).hostname
-    return `https://www.google.com/s2/favicons?domain=${host}&sz=64`
-  } catch {
-    return undefined
-  }
-}
 
 type WebToolInput = { query?: unknown; count?: unknown; url?: unknown }
 type WebToolResult = { content?: unknown; error?: string }
@@ -98,14 +89,15 @@ export async function executeWebTool(
   input: WebToolInput,
   options: { maxOutputChars?: number } = {}
 ): Promise<WebToolResult> {
-  const { apiKeys, endpoints, searchProvider } = useWebSearchConfig.getState()
-  const apiKey = apiKeys[searchProvider] || undefined
-  const endpoint = endpoints[searchProvider] || undefined
   try {
     if (toolName === 'web_search') {
       const query = typeof input?.query === 'string' ? input.query : ''
       const count = typeof input?.count === 'number' ? input.count : undefined
-      const results = await webSearch(query, count, apiKey, searchProvider, endpoint)
+      const { site, apiKey } = useWebSearchConfig.getState()
+      const results = await webSearch(query, count, {
+        ...site,
+        api_key: apiKey,
+      })
       return {
         content: {
           kind: 'web',
@@ -115,14 +107,13 @@ export async function executeWebTool(
             title: r.title,
             text: r.snippet,
             published_date: r.published_at,
-            favicon: faviconFor(r.url),
           })),
         },
       }
     }
     if (toolName === 'web_fetch') {
       const url = typeof input?.url === 'string' ? input.url : ''
-      const page = await webFetch(url, apiKey, searchProvider, endpoint)
+      const page = await webFetch(url)
       const cap = webOutputCap(options.maxOutputChars)
       let title = page.title
       let address = page.url

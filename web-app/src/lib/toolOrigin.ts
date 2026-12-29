@@ -18,8 +18,8 @@ export type ToolOriginContext = {
   mcpServer?: string
   isRagTool: boolean
   isAgentTool: boolean
-  /** Display name of the configured web search provider, e.g. "Exa". */
-  webSearchProviderLabel: string
+  /** The name the user gave the search site, possibly empty. */
+  webSearchSiteName: string
   /** Whether built-in web search is on: it only owns a web tool name then. */
   webSearchEnabled: boolean
 }
@@ -40,7 +40,7 @@ export function resolveToolOrigin(
     mcpServer,
     isRagTool,
     isAgentTool,
-    webSearchProviderLabel,
+    webSearchSiteName,
     webSearchEnabled,
   }: ToolOriginContext
 ): ToolOrigin | undefined {
@@ -49,7 +49,7 @@ export function resolveToolOrigin(
   // no such server keeps its built-in label: it is history, not a live route.
   const builtinWins = webSearchEnabled || !mcpServer
   if (toolName === WEB_SEARCH_TOOL && builtinWins) {
-    return { kind: 'web-search', detail: webSearchProviderLabel }
+    return { kind: 'web-search', detail: webSearchSiteName }
   }
   if (toolName === WEB_FETCH_TOOL && builtinWins) return { kind: 'web-fetch' }
   // Dispatched by the surface rather than the plugin, so it is not in the agent

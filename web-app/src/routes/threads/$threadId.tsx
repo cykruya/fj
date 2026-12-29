@@ -120,7 +120,7 @@ import {
 } from '@/hooks/useToolApprovalRequests'
 import { useToolCallRuntime } from '@/hooks/useToolCallRuntime'
 import { webToolRoute, executeWebTool } from '@/lib/webSearchTool'
-import { useWebSearchConfig } from '@/hooks/useWebSearchConfig'
+import { isWebSearchActive, useWebSearchConfig } from '@/hooks/useWebSearchConfig'
 import { CHAT_AGENT_TOOL_NAMES, executeAgentTool } from '@/lib/agentTools'
 import {
   CHAT_FOLDER_TOOL_NAMES,
@@ -419,7 +419,7 @@ function disabledChatAgentToolError(
 function webRoute(toolName: string): 'builtin' | 'disabled' | 'other' {
   return webToolRoute(
     toolName,
-    useWebSearchConfig.getState().webSearchEnabled,
+    isWebSearchActive(useWebSearchConfig.getState()),
     useAppState.getState().mcpToolNames
   )
 }

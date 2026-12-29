@@ -104,7 +104,7 @@ pub struct ServeOptions {
     pub scratch_root: Option<PathBuf>,
     /// Which tools are offered. See [`ServedTools`].
     pub served: ServedTools,
-    /// Backend for `web_search`/`web_fetch`. `None` keeps the default.
+    /// The site `web_search` searches. `None` leaves it unconfigured.
     pub web_search: Option<tauri_plugin_websearch::provider::WebSearchConfig>,
 }
 

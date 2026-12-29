@@ -268,5 +268,43 @@
     }
   },
   "backendInstallSuccess": "後端安裝成功",
-  "backendInstallError": "後端安裝失敗"
+  "backendInstallError": "後端安裝失敗",
+  "webSearch": {
+    "enable": "啟用網頁搜尋",
+    "enableDesc": "向支援工具呼叫的模型提供 web_search 和 web_fetch 工具。",
+    "notConfigured": "尚未設定搜尋網站，不會向任何地方傳送請求。請在下方填寫，或用預設集填入表單。",
+    "preset": "預設集",
+    "presetSelect": "用預設集填入",
+    "presetDesc": "把現成的數值填入下方表單，填入後每一項仍可繼續修改。",
+    "fillIn": "待填寫",
+    "request": "搜尋網站",
+    "urlDesc": "搜尋請求傳送到的位址。{query} 會替換為搜尋詞，{count} 替換為需要的結果數量，{api_key} 替換為 API 金鑰。請求標頭和請求主體中也可以使用這三個預留位置。",
+    "headersDesc": "每行一個，格式為 名稱: 值。",
+    "bodyDesc": "預設以 JSON 傳送，除非請求標頭指定了其他 Content-Type。",
+    "apiKey": "API 金鑰",
+    "apiKeyDesc": "只會傳送到寫有 {api_key} 的位置，儲存在系統金鑰圈中。",
+    "response": "回傳格式",
+    "formatPathDesc": "下面各項是回傳內容中的路徑，例如 data.items。數字表示取清單中的第幾項，@名稱 表示讀取 XML 屬性。",
+    "formatHtmlDesc": "下面各項是 CSS 選擇器。後四項在每筆結果內部查找，選擇器@href 表示讀取屬性。",
+    "alternativesDesc": "可以用 || 分隔多個備選，取第一個有值的。連結末尾寫 ?參數名 可從跳轉連結的該參數中取出真實位址。",
+    "test": "測試",
+    "testPlaceholder": "輸入搜尋詞",
+    "testRun": "搜尋",
+    "testing": "搜尋中…",
+    "testEmpty": "網站有回應，但沒有回傳結果。",
+    "title": "網頁搜尋",
+    "field": {
+      "name": "名稱",
+      "url": "網址",
+      "method": "請求方法",
+      "headers": "請求標頭",
+      "body": "請求主體",
+      "format": "格式",
+      "results": "結果清單",
+      "title": "標題",
+      "link": "連結",
+      "snippet": "摘要",
+      "date": "日期"
+    }
+  }
 }

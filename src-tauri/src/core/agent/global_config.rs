@@ -8,6 +8,7 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
+use tauri_plugin_websearch::provider::WebSearchConfig;
 
 use crate::core::state::ProviderConfig;
 
@@ -99,14 +100,14 @@ const GLOBAL_CONFIG_TEMPLATE: &str = r#"# Jan Agent global provider config.
 #                                     # to opt in; [] reads JAN.md only. A
 #                                     # project's agent.toml [context] wins
 #
-# [web_search]                        # backend for the web_search/web_fetch
-# provider = "tavily"                 # tools: "exa" (default, keyless),
-#                                     # "tavily" (needs a key), "searxng"
-#                                     # (needs endpoint) or "you". Keys are
-#                                     # kept in the secret store: set them
-#                                     # with /settings or `jan config
-#                                     # web-search --api-key`, not here
-# endpoint = "https://searx.example.com"
+# [web_search]                        # the site the web_search tool
+# url = "http://127.0.0.1:8090/yacysearch.json?query={query}"
+# format = "json"                     # searches and how its answer is read.
+# results = "channels.items"          # Easiest to fill in from a preset:
+# title = "title"                     # /settings or `jan config web-search
+# link = "link"                       # --preset yacy`. method, headers, body,
+# snippet = "description"             # date and name are optional. An API key
+#                                     # is kept in the secret store, not here
 #
 # [experimental]                      # features that may change or go away
 # acp = true                          # allow `jan acp`, the Agent Client
@@ -245,30 +246,17 @@ struct GlobalConfigToml {
     /// graduating a feature is deleting its key rather than migrating it.
     #[serde(default, skip_serializing_if = "ExperimentalSection::is_empty")]
     experimental: ExperimentalSection,
-    /// `[web_search]` -- which backend answers the native `web_search` and
-    /// `web_fetch` tools. The API key is not here: it lives in the secret
-    /// store, under the record the desktop's Web Search settings use.
-    #[serde(default, skip_serializing_if = "WebSearchSection::is_empty")]
-    web_search: WebSearchSection,
+    /// `[web_search]` -- the site the native `web_search` tool searches. The
+    /// API key is not here: it lives in the secret store, under the record the
+    /// desktop's Web Search settings use.
+    #[serde(default, skip_serializing_if = "web_search_is_unset")]
+    web_search: WebSearchConfig,
     #[serde(default)]
     providers: HashMap<String, GlobalProviderEntry>,
 }
 
-/// `[web_search]` in `~/.jan/config.toml`. Each key is `None` when unset.
-#[derive(Debug, Clone, Default, Deserialize, Serialize, PartialEq)]
-pub(crate) struct WebSearchSection {
-    /// Backend id (`exa`, `tavily`, `searxng`, `you`). `None` = Exa.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub provider: Option<String>,
-    /// Instance URL for a self-hosted backend (SearXNG).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub endpoint: Option<String>,
-}
-
-impl WebSearchSection {
-    fn is_empty(&self) -> bool {
-        self.provider.is_none() && self.endpoint.is_none()
-    }
+fn web_search_is_unset(config: &WebSearchConfig) -> bool {
+    !config.is_configured()
 }
 
 /// `[tui]` in `~/.jan/config.toml`. Each key is `None` when unset.
@@ -581,46 +569,39 @@ pub(crate) fn prune_threads_enabled() -> bool {
         .unwrap_or(false)
 }
 
+/// Secret-store record of the web search API key, shared with the desktop's Web
+/// Search settings.
+#[cfg(feature = "cli")]
+pub(crate) const WEB_SEARCH_SECRET: &str = "web-search-api-key";
+
 /// `[web_search]` in `~/.jan/config.toml`. Unset on an unreadable or malformed
-/// config: the default backend still works, and a preference file must never
-/// stop a session from starting.
-pub(crate) fn web_search_setting() -> WebSearchSection {
+/// config: a preference file must never stop a session from starting.
+pub(crate) fn web_search_setting() -> WebSearchConfig {
     load_raw().map(|config| config.web_search).unwrap_or_default()
 }
 
-/// The web tools' backend for a CLI run: `[web_search]` plus the provider's API
-/// key from the secret store. The key is read only when the index says one is
-/// stored, so a run never opens a keychain prompt for a key that is not there.
-///
-/// With no provider chosen the secret store is not touched at all: the default
-/// stays keyless Exa upgraded by `EXA_API_KEY`, exactly as before this setting
-/// existed, rather than silently picking up a key the desktop stored. Once a
-/// provider is chosen its stored key wins over the env var.
-/// An unknown provider id is passed through as-is: building it then fails with
-/// a clear tool error instead of silently searching with a different backend.
+/// The search site for a CLI run: `[web_search]` plus the API key from the
+/// secret store. The key is read only when a site is configured and the index
+/// says one is stored, so a run never opens a keychain prompt for a key that is
+/// not there or not used.
 #[cfg(feature = "cli")]
-pub(crate) fn resolve_web_search() -> tauri_plugin_websearch::provider::WebSearchConfig {
+pub(crate) fn resolve_web_search() -> WebSearchConfig {
     use crate::core::server::provider_secrets::{has_stored_key, load_provider_keys};
-    let section = web_search_setting();
-    if section.provider.as_deref().is_none_or(|p| p.trim().is_empty()) {
-        return tauri_plugin_websearch::provider::WebSearchConfig::default();
+    let mut config = web_search_setting();
+    if config.is_configured() && config.api_key.is_empty() && has_stored_key(WEB_SEARCH_SECRET) {
+        config.api_key = load_provider_keys(WEB_SEARCH_SECRET)
+            .into_iter()
+            .next()
+            .unwrap_or_default();
     }
-    let api_key = tauri_plugin_websearch::provider::provider_meta(section.provider.as_deref())
-        .and_then(|meta| meta.secret_key)
-        .filter(|record| has_stored_key(record))
-        .and_then(|record| load_provider_keys(record).into_iter().next());
-    tauri_plugin_websearch::provider::WebSearchConfig {
-        provider: section.provider,
-        api_key,
-        endpoint: section.endpoint,
-    }
+    config
 }
 
 /// Persist `[web_search]` into `~/.jan/config.toml`, format-preserving like
-/// [`set_global_key`]. A `None` field removes that key; the table goes too once
-/// it is empty, so resetting leaves no stray header behind.
+/// [`set_global_key`]. Empty fields are left out, and the whole table goes when
+/// no site is set. The API key is never written here.
 #[cfg(feature = "cli")]
-pub(crate) fn set_web_search(section: &WebSearchSection) -> Result<PathBuf, String> {
+pub(crate) fn set_web_search(config: &WebSearchConfig) -> Result<PathBuf, String> {
     let path = ensure_global_config()?;
     let raw = std::fs::read_to_string(&path)
         .map_err(|e| format!("Failed to read {}: {e}", path.display()))?;
@@ -628,21 +609,20 @@ pub(crate) fn set_web_search(section: &WebSearchSection) -> Result<PathBuf, Stri
         .parse::<toml_edit::DocumentMut>()
         .map_err(|e| parse_error(&path, &e, e.message()))?;
 
-    let table = doc["web_search"].or_insert(toml_edit::Item::Table(toml_edit::Table::new()));
-    if let Some(table) = table.as_table_like_mut() {
-        for (key, value) in [("provider", &section.provider), ("endpoint", &section.endpoint)] {
-            match value.as_deref().map(str::trim).filter(|v| !v.is_empty()) {
-                Some(v) => {
-                    table.insert(key, toml_edit::value(v));
-                }
-                None => {
-                    table.remove(key);
-                }
+    doc.remove("web_search");
+    if config.is_configured() {
+        let fields = serde_json::to_value(WebSearchConfig {
+            api_key: String::new(),
+            ..config.clone()
+        })
+        .map_err(|e| e.to_string())?;
+        let mut table = toml_edit::Table::new();
+        for (key, value) in fields.as_object().into_iter().flatten() {
+            if let Some(text) = value.as_str().filter(|text| !text.is_empty()) {
+                table.insert(key, toml_edit::value(text));
             }
         }
-    }
-    if doc["web_search"].as_table_like().is_some_and(|t| t.is_empty()) {
-        doc.remove("web_search");
+        doc.insert("web_search", toml_edit::Item::Table(table));
     }
 
     std::fs::write(&path, doc.to_string())
@@ -1500,22 +1480,23 @@ mod tests {
             std::fs::create_dir_all(path.parent().unwrap()).unwrap();
             std::fs::write(&path, "# keep me\n[providers.p]\nbase_url = \"https://x\"\n")
                 .unwrap();
-            set_web_search(&WebSearchSection {
-                provider: Some("searxng".into()),
-                endpoint: Some("https://searx.example".into()),
-            })
-            .expect("set");
+            let yacy = tauri_plugin_websearch::provider::presets()
+                .iter()
+                .find(|p| p.id == "yacy")
+                .unwrap();
+            let mut config = yacy.config.clone();
+            config.api_key = "never on disk".into();
+            set_web_search(&config).expect("set");
             let raw = std::fs::read_to_string(&path).unwrap();
             assert!(raw.contains("# keep me"), "{raw}");
-            let section = web_search_setting();
-            assert_eq!(section.provider.as_deref(), Some("searxng"));
-            assert_eq!(section.endpoint.as_deref(), Some("https://searx.example"));
+            assert!(!raw.contains("never on disk"), "{raw}");
+            assert_eq!(web_search_setting(), yacy.config);
             assert!(load_global_config().unwrap().contains_key("p"));
 
-            set_web_search(&WebSearchSection::default()).expect("reset");
+            set_web_search(&WebSearchConfig::default()).expect("reset");
             let raw = std::fs::read_to_string(&path).unwrap();
             assert!(!raw.contains("[web_search]"), "{raw}");
-            assert_eq!(web_search_setting(), WebSearchSection::default());
+            assert_eq!(web_search_setting(), WebSearchConfig::default());
         });
     }
 

@@ -110,7 +110,7 @@ function normalizeCiteUrl(raw: string): string {
 }
 
 // Convert model-emitted [[cite:URL]] markers into anchors the Anchor override
-// renders as circular favicon chips.
+// renders as small source chips.
 function linkifyWebCitations(text: string): string {
   if (!text.includes('[[cite:')) return text
   return text.replace(
@@ -130,7 +130,7 @@ interface MarkdownProps {
   isAnimating?: boolean
   /**
    * Content a third-party extension authored (see lib/extensions/authorship).
-   * Remote images, mermaid diagrams and citation favicons are not loaded:
+   * Remote images and mermaid diagrams are not loaded:
    * the app's img-src allows any https host, so any of them would let the
    * extension reach a host it holds no `network:` grant for. Inline `data:`
    * images still render. Also on whenever `RemoteImagesContext` is off.

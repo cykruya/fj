@@ -217,8 +217,9 @@ pub(crate) fn load_skills(project_root: &Path) -> Option<String> {
 /// must call `web_search`/`web_fetch`, never a provider-branded name like
 /// `exa_search`, and should cite the URLs it relies on.
 const WEB_TOOLS_GUIDE: &str = "# Web Access\n\nYou have two native, built-in tools for the live web. They are provider-neutral \
-(the search backend is configured by Jan) and work out of the box — do NOT look for, ask for, or call a \
-provider-branded tool such as `exa_search`, and do not say you lack internet access.\n\n\
+(the user configures the site that is searched) — do NOT look for, ask for, or call a \
+provider-branded tool such as `exa_search`. If `web_search` reports that no search site is configured, tell the user \
+to set one up in the settings.\n\n\
 ## When to use them\n\n\
 Reach for the web whenever the answer depends on current, external, or fast-changing information: recent events, \
 library/API versions and docs, error messages, prices, people, or anything you are unsure about or that is outside \

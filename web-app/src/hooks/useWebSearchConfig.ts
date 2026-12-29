@@ -1,118 +1,107 @@
 import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
+import type {
+  WebSearchConfig,
+  WebSearchPreset,
+} from '@janhq/tauri-plugin-websearch-api'
+import presets from '@janhq/tauri-plugin-websearch-api/presets.json'
 import { localStorageKey } from '@/constants/localStorage'
 import { backendStorage } from '@/lib/backendStorage'
 import { getServiceHub } from '@/hooks/useServiceHub'
 
-export type WebSearchProviderMeta = {
-  id: string
-  label: string
-  keyless: boolean
-  secretKey: string
-  homepage: string
-  requiresEndpoint?: boolean
+/** The search site as the settings form edits it. The key is kept apart. */
+export type WebSearchSite = Omit<WebSearchConfig, 'api_key'>
+
+/**
+ * Ready-made form values. They are only ever copied into the form: nothing
+ * remembers which preset was used, and nothing behaves differently for one.
+ */
+export const WEB_SEARCH_PRESETS = presets as WebSearchPreset[]
+
+export const EMPTY_SITE: WebSearchSite = {
+  name: '',
+  url: '',
+  method: 'GET',
+  headers: '',
+  body: '',
+  format: 'json',
+  results: '',
+  title: '',
+  link: '',
+  snippet: '',
+  date: '',
 }
 
-export const WEB_SEARCH_PROVIDERS: WebSearchProviderMeta[] = [
-  {
-    id: 'exa',
-    label: 'Exa',
-    keyless: true,
-    secretKey: 'exa-api-key',
-    homepage: 'exa.ai',
-  },
-  {
-    id: 'tavily',
-    label: 'Tavily',
-    keyless: false,
-    secretKey: 'tavily-api-key',
-    homepage: 'tavily.com',
-  },
-  {
-    id: 'searxng',
-    label: 'SearXNG',
-    keyless: true,
-    secretKey: '',
-    homepage: 'searxng.org',
-    requiresEndpoint: true,
-  },
-  {
-    id: 'you',
-    label: 'You.com',
-    keyless: true,
-    secretKey: 'you-api-key',
-    homepage: 'you.com',
-  },
-]
-
-export const DEFAULT_SEARCH_PROVIDER = 'exa'
-
-export const providerFavicon = (meta: WebSearchProviderMeta): string =>
-  `https://www.google.com/s2/favicons?domain=${meta.homepage}&sz=64`
-
-export const getProviderMeta = (id: string): WebSearchProviderMeta =>
-  WEB_SEARCH_PROVIDERS.find((p) => p.id === id) ?? WEB_SEARCH_PROVIDERS[0]
+/** Keyring record of the API key, shared with the `jan` CLI. */
+const SECRET_KEY = 'web-search-api-key'
 
 type WebSearchConfigState = {
   webSearchEnabled: boolean
-  searchProvider: string
-  apiKeys: Record<string, string>
-  endpoints: Record<string, string>
+  site: WebSearchSite
+  apiKey: string
   setWebSearchEnabled: (value: boolean) => void
-  setSearchProvider: (value: string) => void
-  setApiKey: (providerId: string, value: string) => void
-  setEndpoint: (providerId: string, value: string) => void
+  setSite: (values: Partial<WebSearchSite>) => void
+  setApiKey: (value: string) => void
+  applyPreset: (preset: WebSearchPreset) => void
 }
+
+export const isSiteConfigured = (state: { site: WebSearchSite }): boolean =>
+  state.site.url.trim() !== ''
+
+/** Whether models are offered the web tools: switched on, with a site to use. */
+export const isWebSearchActive = (
+  state: Pick<WebSearchConfigState, 'webSearchEnabled' | 'site'>
+): boolean => state.webSearchEnabled && isSiteConfigured(state)
 
 export const useWebSearchConfig = create<WebSearchConfigState>()(
   persist(
     (set, get) => ({
+      // On, but inert until the user enters a site: none is built in.
       webSearchEnabled: true,
-      searchProvider: DEFAULT_SEARCH_PROVIDER,
-      apiKeys: {},
-      endpoints: {},
+      site: EMPTY_SITE,
+      apiKey: '',
       setWebSearchEnabled: (webSearchEnabled) => set({ webSearchEnabled }),
-      setSearchProvider: (searchProvider) => set({ searchProvider }),
-      setApiKey: (providerId, value) => {
-        set({ apiKeys: { ...get().apiKeys, [providerId]: value } })
-        const secretKey = getProviderMeta(providerId).secretKey
-        if (!secretKey) return
+      setSite: (values) => set({ site: { ...get().site, ...values } }),
+      setApiKey: (apiKey) => {
+        set({ apiKey })
         // Canonical secret store is the OS keyring, not settings.json.
         getServiceHub()
           .core()
-          .invoke('set_secret', { key: secretKey, value })
+          .invoke('set_secret', { key: SECRET_KEY, value: apiKey })
           .catch((err) =>
             console.warn('Failed to persist web search API key to keyring:', err)
           )
       },
-      // Instance URLs are not secrets; they persist in settings.json.
-      setEndpoint: (providerId, value) =>
-        set({ endpoints: { ...get().endpoints, [providerId]: value } }),
+      applyPreset: ({ config }) => {
+        // A key belongs to the site it was entered for, so it goes too rather
+        // than being sent to another one.
+        if (get().apiKey) get().setApiKey('')
+        set({ site: { ...EMPTY_SITE, ...config } })
+      },
     }),
     {
       name: localStorageKey.settingWebSearch,
       storage: createJSONStorage(() => backendStorage),
       skipHydration: true,
-      // Never write API keys to plaintext settings.json; they live in the keyring.
-      partialize: (state) => ({
-        webSearchEnabled: state.webSearchEnabled,
-        searchProvider: state.searchProvider,
-        endpoints: state.endpoints,
-      }),
+      // Never write the API key to plaintext settings.json; it lives in the keyring.
+      partialize: ({ webSearchEnabled, site }) => ({ webSearchEnabled, site }),
+      merge: (persisted, current) => {
+        const saved = (persisted ?? {}) as Partial<WebSearchConfigState>
+        return {
+          ...current,
+          webSearchEnabled: saved.webSearchEnabled ?? current.webSearchEnabled,
+          site: { ...EMPTY_SITE, ...saved.site },
+        }
+      },
       onRehydrateStorage: () => (state) => {
         if (!state) return
-        for (const provider of WEB_SEARCH_PROVIDERS) {
-          getServiceHub()
-            .core()
-            .invoke<string | null>('get_secret', { key: provider.secretKey })
-            .then((value) => {
-              if (!value) return
-              useWebSearchConfig.setState((s) => ({
-                apiKeys: { ...s.apiKeys, [provider.id]: value },
-              }))
-            })
-            .catch(() => {})
-        }
+        getServiceHub()
+          .core()
+          .invoke<string | null>('get_secret', { key: SECRET_KEY })
+          .then((value) => {
+            if (value) useWebSearchConfig.setState({ apiKey: value })
+          })
+          .catch(() => {})
       },
     }
   )

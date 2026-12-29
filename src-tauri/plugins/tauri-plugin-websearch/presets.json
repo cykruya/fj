@@ -1,0 +1,178 @@
+[
+  {
+    "id": "exa",
+    "label": "Exa",
+    "config": {
+      "name": "Exa",
+      "url": "https://mcp.exa.ai/mcp",
+      "method": "POST",
+      "headers": "Content-Type: application/json\nAccept: application/json, text/event-stream",
+      "body": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"tools/call\",\n  \"params\": {\n    \"name\": \"web_search_exa\",\n    \"arguments\": { \"query\": \"{query}\", \"numResults\": {count} }\n  }\n}",
+      "format": "json",
+      "results": "result.content.0.text",
+      "title": "Title",
+      "link": "URL",
+      "snippet": "Highlights || Text",
+      "date": "Published"
+    }
+  },
+  {
+    "id": "exa-api",
+    "label": "Exa (API key)",
+    "todo": ["api_key"],
+    "config": {
+      "name": "Exa",
+      "url": "https://api.exa.ai/search",
+      "method": "POST",
+      "headers": "Content-Type: application/json\nx-api-key: {api_key}",
+      "body": "{\n  \"query\": \"{query}\",\n  \"type\": \"auto\",\n  \"numResults\": {count},\n  \"contents\": {\n    \"text\": { \"maxCharacters\": 800 },\n    \"highlights\": { \"numSentences\": 3, \"highlightsPerUrl\": 1 }\n  }\n}",
+      "format": "json",
+      "results": "results",
+      "title": "title",
+      "link": "url",
+      "snippet": "highlights.0 || text",
+      "date": "publishedDate"
+    }
+  },
+  {
+    "id": "tavily",
+    "label": "Tavily",
+    "todo": ["api_key"],
+    "config": {
+      "name": "Tavily",
+      "url": "https://api.tavily.com/search",
+      "method": "POST",
+      "headers": "Content-Type: application/json\nAuthorization: Bearer {api_key}",
+      "body": "{\n  \"query\": \"{query}\",\n  \"max_results\": {count}\n}",
+      "format": "json",
+      "results": "results",
+      "title": "title",
+      "link": "url",
+      "snippet": "content",
+      "date": "published_date"
+    }
+  },
+  {
+    "id": "searxng",
+    "label": "SearXNG",
+    "todo": ["url"],
+    "config": {
+      "name": "SearXNG",
+      "url": "http://127.0.0.1:8888/search?q={query}&format=json",
+      "method": "GET",
+      "headers": "",
+      "body": "",
+      "format": "json",
+      "results": "results",
+      "title": "title",
+      "link": "url",
+      "snippet": "content",
+      "date": "publishedDate"
+    }
+  },
+  {
+    "id": "you",
+    "label": "You.com",
+    "config": {
+      "name": "You.com",
+      "url": "https://api.you.com/mcp?profile=free",
+      "method": "POST",
+      "headers": "Content-Type: application/json\nAccept: application/json, text/event-stream",
+      "body": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"tools/call\",\n  \"params\": {\n    \"name\": \"you-search\",\n    \"arguments\": { \"query\": \"{query}\", \"count\": {count} }\n  }\n}",
+      "format": "json",
+      "results": "result.content.0.text.results.web || result.content.0.text",
+      "title": "title",
+      "link": "url",
+      "snippet": "description || snippets.0",
+      "date": "page_age"
+    }
+  },
+  {
+    "id": "you-api",
+    "label": "You.com (API key)",
+    "todo": ["api_key"],
+    "config": {
+      "name": "You.com",
+      "url": "https://ydc-index.io/v1/search",
+      "method": "POST",
+      "headers": "Content-Type: application/json\nX-API-Key: {api_key}",
+      "body": "{\n  \"query\": \"{query}\",\n  \"count\": {count}\n}",
+      "format": "json",
+      "results": "results.web",
+      "title": "title",
+      "link": "url",
+      "snippet": "description || snippets.0",
+      "date": "page_age"
+    }
+  },
+  {
+    "id": "yacy",
+    "label": "YaCy",
+    "todo": ["url"],
+    "config": {
+      "name": "YaCy",
+      "url": "http://127.0.0.1:8090/yacysearch.json?query={query}&maximumRecords={count}&resource=global",
+      "method": "GET",
+      "headers": "",
+      "body": "",
+      "format": "json",
+      "results": "channels.items",
+      "title": "title",
+      "link": "link",
+      "snippet": "description",
+      "date": "pubDate"
+    }
+  },
+  {
+    "id": "duckduckgo",
+    "label": "DuckDuckGo",
+    "config": {
+      "name": "DuckDuckGo",
+      "url": "https://html.duckduckgo.com/html/?q={query}",
+      "method": "GET",
+      "headers": "User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36",
+      "body": "",
+      "format": "html",
+      "results": ".result:not(.result--ad)",
+      "title": "a.result__a",
+      "link": "a.result__a@href?uddg",
+      "snippet": ".result__snippet",
+      "date": ""
+    }
+  },
+  {
+    "id": "bing",
+    "label": "Bing",
+    "config": {
+      "name": "Bing",
+      "url": "https://www.bing.com/search?q={query}&count={count}&format=rss",
+      "method": "GET",
+      "headers": "User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36",
+      "body": "",
+      "format": "xml",
+      "results": "rss.channel.item",
+      "title": "title",
+      "link": "link",
+      "snippet": "description",
+      "date": "pubDate"
+    }
+  },
+  {
+    "id": "yandex",
+    "label": "Yandex",
+    "todo": ["api_key", "body"],
+    "config": {
+      "name": "Yandex",
+      "url": "https://searchapi.api.cloud.yandex.net/v2/web/search",
+      "method": "POST",
+      "headers": "Content-Type: application/json\nAuthorization: Api-Key {api_key}",
+      "body": "{\n  \"query\": { \"searchType\": \"SEARCH_TYPE_COM\", \"queryText\": \"{query}\" },\n  \"groupSpec\": { \"groupMode\": \"GROUP_MODE_FLAT\", \"groupsOnPage\": \"{count}\", \"docsInGroup\": \"1\" },\n  \"folderId\": \"YOUR_FOLDER_ID\",\n  \"responseFormat\": \"FORMAT_XML\"\n}",
+      "format": "json",
+      "results": "rawData.yandexsearch.response.results.grouping.group.doc",
+      "title": "title",
+      "link": "url",
+      "snippet": "headline || passages.passage",
+      "date": ""
+    }
+  }
+]

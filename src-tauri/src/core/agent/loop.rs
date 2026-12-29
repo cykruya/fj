@@ -836,8 +836,8 @@ struct CompositeToolInvoker {
     /// `~/.jan/config.toml` with the project's `[tools]` section.
     env_passthrough: Vec<String>,
     env_set: Vec<(String, String)>,
-    /// Backend for `web_search`/`web_fetch`, resolved once per run from
-    /// `[web_search]` (see [`resolve_web_search`]). `None` keeps the default.
+    /// The site `web_search` searches, resolved once per run from
+    /// `[web_search]` (see [`resolve_web_search`]).
     web_search: Option<tauri_plugin_websearch::provider::WebSearchConfig>,
     permissions: tauri_plugin_agent_tools::permissions::ToolPermissions,
     events: mpsc::UnboundedSender<StreamEvent>,
@@ -1155,8 +1155,8 @@ fn resolve_env_set(project: Vec<(String, String)>) -> Vec<(String, String)> {
     merge_env_set(global, project)
 }
 
-/// The web tools' backend for this run. `[web_search]` lives in the CLI's
-/// `~/.jan/config.toml`; the desktop has no such file and keeps the default.
+/// The site `web_search` searches in this run. `[web_search]` lives in the CLI's
+/// `~/.jan/config.toml`; the desktop runs its web tools from the web app.
 fn resolve_web_search() -> Option<tauri_plugin_websearch::provider::WebSearchConfig> {
     #[cfg(feature = "cli")]
     return Some(crate::core::agent::global_config::resolve_web_search());

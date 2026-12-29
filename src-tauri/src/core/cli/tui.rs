@@ -5349,8 +5349,6 @@ struct App {
     /// launched. Holds only the URL and what it is for - never the bound
     /// loopback listener, which stays on the task awaiting the redirect.
     browser_confirm: Option<BrowserConfirm>,
-    /// `/update` handed off to the loop, which spawns the install. Taken once.
-    update_requested: bool,
     /// `/plugin install` handed off to the loop, which runs the git clone off
     /// the render loop and notes the result when it lands. Taken once.
     plugin_install_request: Option<String>,
@@ -5405,9 +5403,6 @@ struct App {
     /// Overflow retries spent in the current user turn, capped so a model that
     /// overflows no matter how small the context cannot spin forever.
     overflow_retries: u8,
-    /// An install is in flight: `/update` is refused (two processes must not
-    /// rewrite the same binary) and the footer shows progress.
-    update_installing: bool,
     /// Lines scrolled back from the tail; 0 pins the view to the bottom so new
     /// content follows. Non-zero survives streaming so scroll-back stays usable.
     scrollback: u16,
@@ -6386,12 +6381,10 @@ impl App {
             account_login_pending_manual_input: None,
             login_device_request: false,
             browser_confirm: None,
-            update_requested: false,
             plugin_install_request: None,
             plugin_select_request: None,
             plugin_collection_url: None,
             plugin_installing: false,
-            update_installing: false,
             tidy_request: None,
             tidy_running: None,
             tidy_run_id: None,
@@ -6764,7 +6757,7 @@ impl App {
     /// session's project and approval mode, and where to go next.
     fn push_banner(&mut self, tools: &str, awaiting_first_message: bool) {
         let banner = Banner {
-            version: super::updater::build_version(),
+            version: super::build_version(),
             project: tilde_path(&self.project_root),
             branch: self.git_branch.clone(),
             tools: tools.to_string(),
@@ -14223,75 +14216,6 @@ async fn await_branch_poll(
     joined.ok().flatten()
 }
 
-/// Await the startup update check once, clearing the slot. Same cancel-safe
-/// borrow as `await_mcp`; pends forever before it is spawned and after it has
-/// been consumed, so it can sit in the loop's `select!` unconditionally.
-async fn await_update_check(
-    task: &mut Option<tokio::task::JoinHandle<Option<super::updater::AvailableUpdate>>>,
-) -> Option<super::updater::AvailableUpdate> {
-    let joined = match task.as_mut() {
-        Some(h) => h.await,
-        None => return pending().await,
-    };
-    *task = None;
-    joined.ok().flatten()
-}
-
-/// Surface a newer published build in the transcript. The stderr notice the
-/// non-interactive commands print is invisible here (the alternate screen wipes
-/// it), so the TUI has to say it itself.
-fn note_update(app: &mut App, update: Option<super::updater::AvailableUpdate>) {
-    if let Some(update) = update {
-        app.note(&format!("{}; run /update to install it", update.summary()));
-    }
-}
-
-/// Hand `/update` to the loop, which downloads and swaps the binary off the
-/// render loop. Refused while one install is already in flight.
-fn update_command(app: &mut App) {
-    if app.update_installing {
-        app.note("an update is already installing");
-        return;
-    }
-    app.update_requested = true;
-    app.note("downloading the latest build...");
-}
-
-/// Await an in-flight `/update` install, parking forever when none is running.
-/// Same cancel-safe borrow as `await_mcp`.
-async fn await_update_install(
-    task: &mut Option<tokio::task::JoinHandle<Result<super::updater::UpdateOutcome, String>>>,
-) -> Result<super::updater::UpdateOutcome, String> {
-    let joined = match task.as_mut() {
-        Some(h) => h.await,
-        None => return pending().await,
-    };
-    *task = None;
-    match joined {
-        Ok(inner) => inner,
-        Err(e) => Err(format!("update task failed: {e}")),
-    }
-}
-
-/// Report an install. The swap replaced the file on disk, not this process's
-/// image, so the new build only runs after a restart. A failure clears the
-/// in-flight flag too, so `/update` can be retried.
-fn finish_update_install(app: &mut App, result: Result<super::updater::UpdateOutcome, String>) {
-    use super::updater::UpdateOutcome;
-    app.update_installing = false;
-    app.detail.clear();
-    match result {
-        Ok(UpdateOutcome::Installed { from, to, path }) => app.note(&format!(
-            "updated {} from {from} -> {to}; restart jan to run it",
-            tilde_path(&path)
-        )),
-        Ok(UpdateOutcome::UpToDate { version }) => {
-            app.note(&format!("already up to date ({version})"))
-        }
-        Err(e) => app.note(&format!("update failed: {e}")),
-    }
-}
-
 /// Await an in-flight `/plugin install`, parking forever when none is running.
 /// Same cancel-safe borrow as `await_mcp`.
 async fn await_plugin_install(
@@ -14672,12 +14596,6 @@ pub async fn run(
             eprintln!("{}", resume_hint(id));
         }
     }
-    // Quitting cancels an in-flight `/update` (the runtime drops the task), so
-    // say so on the real terminal now that the alternate screen is gone -- a
-    // transcript note would vanish with it.
-    if app.update_installing {
-        eprintln!("the update was still installing when jan exited; run `jan update` to finish it");
-    }
     // The interactive session is over. Children still running are stopped
     // first: they may still be writing into the scratch, and a live writer
     // holds its worktree, which would otherwise outlive the process even
@@ -14925,15 +14843,6 @@ async fn chat_loop<B: Backend>(
         Result<super::tokamak::usage::Payload, super::tokamak::usage::UsageError>,
     );
     let mut reported_usage_task: Option<tokio::task::JoinHandle<ReportedUsageResult>> = None;
-    // The update check is a network round trip, so it runs off the render loop
-    // and notes itself whenever it lands rather than delaying the first frame.
-    let mut update_task = Some(tokio::spawn(super::updater::available_update()));
-
-    // `/update` downloads tens of megabytes and rewrites the binary; off the
-    // render loop for the same reason, and one at a time.
-    let mut update_install_task: Option<
-        tokio::task::JoinHandle<Result<super::updater::UpdateOutcome, String>>,
-    > = None;
     // `/plugin install` clones a git repo, so it runs off the render loop via
     // the installer's internal `spawn_blocking`; one at a time. A collection
     // source resolves in two steps (list -> picker -> install the chosen set),
@@ -15131,17 +15040,6 @@ async fn chat_loop<B: Backend>(
             }));
         }
 
-        // `/update` was typed: install off-loop. The flag is only honored when
-        // no install is in flight, so a repeated request can't spawn a second
-        // process rewriting the same binary.
-        if app.update_requested {
-            app.update_requested = false;
-            if update_install_task.is_none() {
-                app.update_installing = true;
-                app.detail = "installing update...".to_string();
-                update_install_task = Some(tokio::spawn(super::updater::self_update(false)));
-            }
-        }
         // `/plugin install` was typed: clone off-loop (the network-bound git
         // work runs inside the installer's `spawn_blocking`), and refuse a
         // second while one is in flight. `list_collection` installs a plain
@@ -15504,12 +15402,6 @@ async fn chat_loop<B: Backend>(
                 if finish_tokamak_login(app, claimed) {
                     reload_provider_configs(app).await;
                 }
-            }
-            update = await_update_check(&mut update_task) => {
-                note_update(app, update);
-            }
-            install = await_update_install(&mut update_install_task) => {
-                finish_update_install(app, install);
             }
             plugin_res = await_plugin_install(&mut plugin_install_task) => {
                 finish_plugin_install(app, plugin_install_url.take(), plugin_res);
@@ -17167,7 +17059,7 @@ async fn handle_key_input(
                 if key == WEB_SEARCH_SETTINGS_ROW {
                     match super::cli_web_search_reset() {
                         Ok(_) => {
-                            app.note("web search reset to the default (Exa); takes effect on the next run");
+                            app.note("web search site removed; takes effect on the next run");
                             reopen_settings_on(app, WEB_SEARCH_SETTINGS_ROW);
                         }
                         Err(e) => app.note(&format!("failed to reset web search: {e}")),
@@ -18229,12 +18121,6 @@ const SLASH_COMMANDS: &[SlashCommand] = &[
         alias_of: None,
     },
     SlashCommand {
-        name: "/update",
-        hint: "",
-        description: "Install the latest published build (takes effect on restart)",
-        alias_of: None,
-    },
-    SlashCommand {
         name: "/quit",
         hint: "",
         description: "Exit the TUI",
@@ -18446,7 +18332,6 @@ async fn run_command(
         "skills" => skills_command(app),
         "login" => login_command(app, arg),
         "logout" => logout_command(app, arg),
-        "update" => update_command(app),
         "config" if arg.trim().is_empty() => open_config_screen(app),
         "config" => vibe_setting::command(app, arg),
         "terminal-setup" => terminal_setup_command(app),
@@ -19297,7 +19182,7 @@ const PROVIDERS_SETTINGS_ROW: &str = "__providers__";
 const SUBAGENTS_SETTINGS_ROW: &str = "__subagents__";
 
 /// Sentinel row value in the `/settings` picker that docks the web search
-/// backend form (`WebSearchPrompt`).
+/// site form (`WebSearchPrompt`).
 const WEB_SEARCH_SETTINGS_ROW: &str = "__web_search__";
 
 /// The `/settings` row whose Enter opens the model picker instead of a text
@@ -20035,107 +19920,95 @@ impl ProviderPrompt {
 }
 
 /// Docked form for `/settings > web search`, the TUI twin of the desktop's Web
-/// Search page: pick the backend, then give it what it needs -- an API key
-/// (optional for keyless backends) or an instance URL (SearXNG). Saved through
-/// `cli_web_search_set`, the same path as `jan config web-search`.
+/// Search page: the search URL and the API key, with a preset row that fills
+/// the whole form in. The remaining fields are edited in `config.toml`. Saved
+/// through `cli_web_search_set`, the same path as `jan config web-search`.
 struct WebSearchPrompt {
-    /// Index into `tauri_plugin_websearch::provider::PROVIDERS`.
-    provider: usize,
+    config: tauri_plugin_websearch::provider::WebSearchConfig,
+    /// The preset last filled in, only to know which one Left/Right goes to.
+    preset: Option<usize>,
     field: WebSearchField,
     /// What was typed for the key. The stored key is never loaded here (it
     /// must not be echoable), so an untouched field means "keep it".
     api_key: String,
     key_touched: bool,
-    /// Whether the selected backend has a key in the secret store. Looked up
-    /// when the backend is chosen, not per frame: the check reads (and may
-    /// decrypt) files, which has no place on the render loop.
+    /// Whether a key is in the secret store. Looked up when the form opens, not
+    /// per frame: the check reads (and may decrypt) files, which has no place
+    /// on the render loop.
     key_stored: bool,
-    endpoint: String,
     error: Option<String>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum WebSearchField {
-    Provider,
-    /// The API key or the instance URL, whichever the backend asks for.
-    Value,
+    Preset,
+    Url,
+    ApiKey,
 }
 
 impl WebSearchPrompt {
-    /// Prefilled from `[web_search]`; an unknown stored id opens on the default.
+    /// Prefilled from `[web_search]`.
     fn load() -> Self {
-        use tauri_plugin_websearch::provider::{provider_meta, PROVIDERS};
-        let section = crate::core::agent::global_config::web_search_setting();
-        let provider = provider_meta(section.provider.as_deref())
-            .and_then(|m| PROVIDERS.iter().position(|p| p.id == m.id))
-            .unwrap_or(0);
-        let mut prompt = Self {
-            provider,
-            field: WebSearchField::Provider,
+        use crate::core::agent::global_config::WEB_SEARCH_SECRET;
+        Self {
+            config: super::cli_web_search_config(),
+            preset: None,
+            field: WebSearchField::Preset,
             api_key: String::new(),
             key_touched: false,
-            key_stored: false,
-            endpoint: section.endpoint.unwrap_or_default(),
+            key_stored: crate::core::server::provider_secrets::has_stored_key(WEB_SEARCH_SECRET),
             error: None,
+        }
+    }
+
+    /// Fill the form from the next or previous preset. A key belongs to the
+    /// site it was entered for, so the form's key goes too.
+    fn cycle_preset(&mut self, forward: bool) {
+        let presets = tauri_plugin_websearch::provider::presets();
+        let n = presets.len();
+        let next = match (self.preset, forward) {
+            (None, true) => 0,
+            (None, false) => n - 1,
+            (Some(i), true) => (i + 1) % n,
+            (Some(i), false) => (i + n - 1) % n,
         };
-        prompt.refresh_key_stored();
-        prompt
-    }
-
-    fn refresh_key_stored(&mut self) {
-        self.key_stored = self
-            .meta()
-            .secret_key
-            .is_some_and(crate::core::server::provider_secrets::has_stored_key);
-    }
-
-    fn meta(&self) -> &'static tauri_plugin_websearch::provider::ProviderMeta {
-        &tauri_plugin_websearch::provider::PROVIDERS[self.provider]
-    }
-
-    /// Step the backend selection. A key typed for one backend is never saved
-    /// under another, so switching discards it.
-    fn cycle_provider(&mut self, forward: bool) {
-        let n = tauri_plugin_websearch::provider::PROVIDERS.len();
-        self.provider = if forward {
-            (self.provider + 1) % n
-        } else {
-            (self.provider + n - 1) % n
-        };
+        self.preset = Some(next);
+        self.config = presets[next].config.clone();
         self.api_key.clear();
-        self.key_touched = false;
+        self.key_touched = true;
         self.error = None;
-        self.refresh_key_stored();
     }
 
-    fn toggle_field(&mut self) {
-        self.field = match self.field {
-            WebSearchField::Provider => WebSearchField::Value,
-            WebSearchField::Value => WebSearchField::Provider,
+    fn move_field(&mut self, forward: bool) {
+        use WebSearchField::{ApiKey, Preset, Url};
+        self.field = match (self.field, forward) {
+            (Preset, true) | (ApiKey, false) => Url,
+            (Url, true) | (Preset, false) => ApiKey,
+            (ApiKey, true) | (Url, false) => Preset,
         };
     }
 
     fn push(&mut self, text: &str) {
-        if self.field != WebSearchField::Value {
-            return;
-        }
-        if self.meta().requires_endpoint {
-            self.endpoint.push_str(text);
-        } else {
-            self.api_key.push_str(text);
-            self.key_touched = true;
+        match self.field {
+            WebSearchField::Preset => {}
+            WebSearchField::Url => self.config.url.push_str(text),
+            WebSearchField::ApiKey => {
+                self.api_key.push_str(text);
+                self.key_touched = true;
+            }
         }
     }
 
     fn pop(&mut self) {
-        if self.field != WebSearchField::Value {
-            return;
-        }
-        if self.meta().requires_endpoint {
-            self.endpoint.pop();
-        } else {
-            self.api_key.pop();
-            self.key_touched = true;
+        match self.field {
+            WebSearchField::Preset => {}
+            WebSearchField::Url => {
+                self.config.url.pop();
+            }
+            WebSearchField::ApiKey => {
+                self.api_key.pop();
+                self.key_touched = true;
+            }
         }
     }
 
@@ -20143,51 +20016,33 @@ impl WebSearchPrompt {
         self.push(super::secret_input::pasted(text));
     }
 
-    /// Value-row label and contents. The key renders masked, or says whether
-    /// one is stored when nothing was typed.
-    fn value_row(&self) -> (&'static str, String) {
-        let meta = self.meta();
-        if meta.requires_endpoint {
-            return ("instance url", self.endpoint.clone());
+    fn preset_label(&self) -> &str {
+        match self.preset {
+            Some(i) => &tauri_plugin_websearch::provider::presets()[i].label,
+            None if self.config.is_configured() => "(keep current)",
+            None => "(none)",
         }
-        if !self.key_touched {
-            return (
-                "api key",
-                if self.key_stored { "(stored)" } else { "(none)" }.to_string(),
-            );
-        }
-        ("api key", super::secret_input::mask(self.api_key.chars().count()))
     }
 
-    /// What the backend needs, worded like the desktop page.
-    fn help(&self) -> String {
-        let meta = self.meta();
-        if meta.requires_endpoint {
-            format!("Required. The base URL of your {} instance, with the JSON API enabled.", meta.label)
-        } else if meta.keyless {
-            format!(
-                "Optional. A {} API key gives higher rate limits and structured results; \
-                 leave empty for the free keyless endpoint.",
-                meta.label
-            )
+    /// The key masked, or whether one is stored when nothing was typed.
+    fn key_text(&self) -> String {
+        if self.key_touched {
+            super::secret_input::mask(self.api_key.chars().count())
+        } else if self.key_stored {
+            "(stored)".to_string()
         } else {
-            format!("Required. {} needs an API key to return results.", meta.label)
+            "(none)".to_string()
         }
     }
 
     fn save(&self) -> Result<(), String> {
-        let meta = self.meta();
-        let (api_key, endpoint) = if meta.requires_endpoint {
-            (None, Some(self.endpoint.clone()))
-        } else {
-            (self.key_touched.then(|| self.api_key.clone()), None)
-        };
-        super::cli_web_search_set(meta.id, api_key, endpoint).map(|_| ())
+        let api_key = self.key_touched.then(|| self.api_key.clone());
+        super::cli_web_search_set(&self.config, api_key).map(|_| ())
     }
 }
 
-/// Keyboard for the web search dock: Up/Down/Tab move, Left/Right change the
-/// backend on its row, chars/backspace edit the value row, Enter saves and
+/// Keyboard for the web search dock: Up/Down/Tab move, Left/Right fill in a
+/// preset on its row, chars/backspace edit the other rows, Enter saves and
 /// returns to `/settings`, Esc cancels back to it.
 fn handle_web_search_prompt_key(app: &mut App, key: KeyEvent, ctrl: bool) {
     if key.code == KeyCode::Esc || (ctrl && key.code == KeyCode::Char('c')) {
@@ -20198,14 +20053,14 @@ fn handle_web_search_prompt_key(app: &mut App, key: KeyEvent, ctrl: bool) {
         return;
     };
     match key.code {
-        KeyCode::Up | KeyCode::Down | KeyCode::Tab | KeyCode::BackTab => prompt.toggle_field(),
-        KeyCode::Left if prompt.field == WebSearchField::Provider => prompt.cycle_provider(false),
-        KeyCode::Right if prompt.field == WebSearchField::Provider => prompt.cycle_provider(true),
+        KeyCode::Down | KeyCode::Tab => prompt.move_field(true),
+        KeyCode::Up | KeyCode::BackTab => prompt.move_field(false),
+        KeyCode::Left if prompt.field == WebSearchField::Preset => prompt.cycle_preset(false),
+        KeyCode::Right if prompt.field == WebSearchField::Preset => prompt.cycle_preset(true),
         KeyCode::Enter => match prompt.save() {
             Ok(()) => {
-                let label = prompt.meta().label;
                 app.web_search_prompt = None;
-                app.note(&format!("web search now uses {label}; takes effect on the next run"));
+                app.note("web search site saved; takes effect on the next run");
                 reopen_settings_on(app, WEB_SEARCH_SETTINGS_ROW);
             }
             Err(e) => prompt.error = Some(e),
@@ -20239,25 +20094,31 @@ fn web_search_prompt_lines(prompt: &WebSearchPrompt, width: u16) -> Vec<Line<'st
         }
         Line::from(spans)
     };
-    let on_provider = prompt.field == WebSearchField::Provider;
-    let mut lines = vec![row(
-        on_provider,
-        "provider",
-        format!("\u{2039} {} \u{203a}", prompt.meta().label),
-        false,
-    )];
-    let (label, value) = prompt.value_row();
-    lines.push(row(!on_provider, label, value, true));
-    lines.extend(wrap_text(&prompt.help(), dim, max).into_iter().map(Line::from));
+    let on = |field: WebSearchField| prompt.field == field;
+    let mut lines = vec![
+        row(
+            on(WebSearchField::Preset),
+            "fill in preset",
+            format!("\u{2039} {} \u{203a}", prompt.preset_label()),
+            false,
+        ),
+        row(on(WebSearchField::Url), "url", prompt.config.url.clone(), true),
+        row(on(WebSearchField::ApiKey), "api key", prompt.key_text(), true),
+    ];
+    let help = "The URL holds {query} and optionally {count} and {api_key}. Headers, body and \
+                where the results are in the answer: [web_search] in ~/.jan/config.toml.";
+    lines.extend(wrap_text(help, dim, max).into_iter().map(Line::from));
     if let Some(error) = &prompt.error {
         lines.extend(wrap_text(error, Style::new().red(), max).into_iter().map(Line::from));
     }
-    let hint = if on_provider {
-        "\u{2190}/\u{2192} change provider \u{b7} \u{2191}/\u{2193} move \u{b7} Enter save \u{b7} Esc cancel"
-    } else if prompt.meta().requires_endpoint {
-        "\u{2191}/\u{2193} move \u{b7} Enter save \u{b7} Esc cancel"
-    } else {
-        "\u{2191}/\u{2193} move \u{b7} Enter save \u{b7} Esc cancel (type to replace the key, blank out to clear)"
+    let hint = match prompt.field {
+        WebSearchField::Preset => {
+            "\u{2190}/\u{2192} fill in a preset \u{b7} \u{2191}/\u{2193} move \u{b7} Enter save \u{b7} Esc cancel"
+        }
+        WebSearchField::Url => "\u{2191}/\u{2193} move \u{b7} Enter save \u{b7} Esc cancel",
+        WebSearchField::ApiKey => {
+            "\u{2191}/\u{2193} move \u{b7} Enter save \u{b7} Esc cancel (type to replace the key, blank out to clear)"
+        }
     };
     lines.extend(wrap_text(hint, dim, max).into_iter().map(Line::from));
     lines
@@ -20288,20 +20149,19 @@ fn draw_web_search_prompt(f: &mut Frame, area: ratatui::layout::Rect, prompt: &W
     f.render_widget(Paragraph::new(web_search_prompt_lines(prompt, inner.width)), inner);
 }
 
-/// `/settings` hint for the web search row: the backend, and what it is
-/// running on (a stored key, the keyless tier, an instance URL).
+/// `/settings` hint for the web search row: the site, and whether a key is set.
 fn web_search_settings_hint() -> String {
     let status = super::cli_web_search_status();
-    let label = status["label"]
-        .as_str()
-        .or(status["provider"].as_str())
-        .unwrap_or("Exa");
-    let detail = match (status["endpoint"].as_str(), status["has_api_key"].as_bool()) {
-        (Some(url), _) if status["provider"] == "searxng" => url.to_string(),
-        (_, Some(true)) => "key set".to_string(),
-        _ => "no key".to_string(),
-    };
-    format!("= {label} ({detail})")
+    if status["configured"] != true {
+        return "= off (no search site)".to_string();
+    }
+    let site = [&status["site"]["name"], &status["site"]["url"]]
+        .into_iter()
+        .filter_map(|v| v.as_str())
+        .find(|v| !v.is_empty())
+        .unwrap_or_default();
+    let key = if status["has_api_key"] == true { "key set" } else { "no key" };
+    format!("= {site} ({key})")
 }
 
 /// Value of an `[agent]` key in `agent.toml` as a display string, `None` when
@@ -28118,12 +27978,12 @@ mod tests {
         begin_memory_tidy, finish_memory_tidy, memory_command, start_memory_tidy, TidyKind,
         with_cap_note,
         finish_context_report, finish_login, finish_plugin_install, finish_tokamak_login,
-        agent_stats, finish_update_install, fork_at, format_tokens, group_detail_lines, group_summary,
+        agent_stats, fork_at, format_tokens, group_detail_lines, group_summary,
         tool_kind, ToolOp,
         handle_ask_key, handle_ask_mouse, handle_key, handle_mouse, handle_plugin_setup_key,
         header_spans, image_mime,
         image_mime_of, input_content_lines, is_user_turn, load_first_file_image, load_image_file,
-        message_text, note_update, open_config_screen, open_fork_picker, open_rewind_picker,
+        message_text, open_config_screen, open_fork_picker, open_rewind_picker,
         open_tree_picker, pairs_to_str, parse_command, partial_json_field,
         provider_label_for_model, read_span, rebuild_recall, replay_display_log, restore_goal,
         restore_host_system_prompt, restore_run_mode, restore_todos, resume_hint, rewind_to,
@@ -28152,7 +28012,6 @@ mod tests {
     };
     use crate::core::agent::events::{StreamEvent, Usage};
     use crate::core::agent::r#loop::PermissionRegistry;
-    use crate::core::cli::updater::{AvailableUpdate, UpdateOutcome};
     use ratatui::buffer::Buffer;
     use ratatui::crossterm::event::{
         Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers, MouseButton, MouseEvent,
@@ -31424,40 +31283,6 @@ fn a() {}
         assert_eq!(tokens_per_second(0, 500), 0.0);
     }
 
-    fn available_update(current: &str, latest: &str) -> AvailableUpdate {
-        AvailableUpdate {
-            channel: "agent-nightly",
-            current: current.into(),
-            latest: latest.into(),
-            url: None,
-            sha256: None,
-        }
-    }
-
-    #[test]
-    fn a_newer_build_is_noted_in_the_transcript() {
-        let mut app = test_app();
-        note_update(&mut app, Some(available_update("0.8.4-10", "0.8.4-11")));
-        let text = app
-            .transcript
-            .rows
-            .iter()
-            .map(message_text_of)
-            .collect::<String>();
-        assert!(text.contains("0.8.4-10 -> 0.8.4-11"), "{text}");
-        assert!(text.contains("/update"), "{text}");
-    }
-
-    /// A local build, an unreachable manifest and an already-current binary all
-    /// arrive as `None`, and must leave the transcript untouched.
-    #[test]
-    fn no_update_available_notes_nothing() {
-        let mut app = test_app();
-        let before = app.transcript.rows.len();
-        note_update(&mut app, None);
-        assert_eq!(app.transcript.rows.len(), before);
-    }
-
     #[tokio::test]
     async fn claude_alias_notice_is_rendered_once() {
         crate::core::cli::auth::account::mark_claude_alias_engaged_for_test();
@@ -31484,69 +31309,6 @@ fn a() {}
     }
     fn transcript_text(app: &App) -> String {
         app.transcript.rows.iter().map(message_text_of).collect()
-    }
-
-    #[tokio::test]
-    async fn update_command_requests_an_install_once() {
-        let mut app = test_app();
-        run_command(&mut app, "update", &no_mcp()).await;
-        assert!(app.update_requested, "the loop should pick up the request");
-        assert!(
-            transcript_text(&app).contains("downloading"),
-            "no progress note"
-        );
-
-        // A second /update while the first is still downloading must not queue a
-        // concurrent install (two processes rewriting the same binary).
-        app.update_installing = true;
-        app.update_requested = false;
-        run_command(&mut app, "update", &no_mcp()).await;
-        assert!(!app.update_requested);
-        assert!(transcript_text(&app).contains("already installing"));
-    }
-
-    #[test]
-    fn install_outcome_reports_the_new_version_and_clears_the_flag() {
-        let mut app = test_app();
-        app.update_installing = true;
-        finish_update_install(
-            &mut app,
-            Ok(UpdateOutcome::Installed {
-                from: "0.8.4-10".into(),
-                to: "0.8.4-11".into(),
-                path: std::path::PathBuf::from("/home/u/.local/bin/jan"),
-            }),
-        );
-        assert!(!app.update_installing);
-        let text = transcript_text(&app);
-        assert!(text.contains("0.8.4-10 -> 0.8.4-11"), "{text}");
-        assert!(
-            text.contains("restart"),
-            "must say the swap needs a restart: {text}"
-        );
-    }
-
-    #[test]
-    fn a_failed_install_is_reported_and_retryable() {
-        let mut app = test_app();
-        app.update_installing = true;
-        finish_update_install(&mut app, Err("checksum mismatch".into()));
-        assert!(!app.update_installing, "a failure must allow a retry");
-        assert!(transcript_text(&app).contains("checksum mismatch"));
-    }
-
-    #[test]
-    fn an_already_current_binary_is_not_reinstalled() {
-        let mut app = test_app();
-        app.update_installing = true;
-        finish_update_install(
-            &mut app,
-            Ok(UpdateOutcome::UpToDate {
-                version: "0.8.4-11".into(),
-            }),
-        );
-        assert!(!app.update_installing);
-        assert!(transcript_text(&app).contains("0.8.4-11"));
     }
 
     fn message_text_of(row: &Row) -> String {
@@ -38846,12 +38608,12 @@ fn a() {}
         });
     }
 
-    /// `/settings` lists a web search row; Enter docks the form, Right picks
-    /// the next backend (Tavily), a typed key is masked on screen, and Enter
-    /// writes `[web_search]` plus the key under the desktop's secret record,
-    /// then returns to the menu with the new backend in the hint.
+    /// `/settings` lists a web search row; Enter docks the form, Right fills in
+    /// a preset, a typed key is masked on screen, and Enter writes
+    /// `[web_search]` plus the key under the desktop's secret record, then
+    /// returns to the menu with the site in the hint.
     #[test]
-    fn settings_web_search_row_saves_provider_and_key() {
+    fn settings_web_search_row_saves_site_and_key() {
         with_isolated_login_state(|| {
             let rt = tokio::runtime::Runtime::new().unwrap();
             let mut app = test_app();
@@ -38862,76 +38624,53 @@ fn a() {}
                 .iter()
                 .position(|i| i.value == super::WEB_SEARCH_SETTINGS_ROW)
                 .expect("web search row listed");
-            assert_eq!(picker.items[idx].hint.as_deref(), Some("= Exa (no key)"));
+            assert_eq!(picker.items[idx].hint.as_deref(), Some("= off (no search site)"));
             picker.selected = idx;
             rt.block_on(async {
                 press(&mut app, KeyCode::Enter, KeyModifiers::NONE).await;
                 assert!(app.web_search_prompt.is_some(), "form docked");
-                press(&mut app, KeyCode::Right, KeyModifiers::NONE).await;
-                assert_eq!(app.web_search_prompt.as_ref().unwrap().meta().id, "tavily");
+                while app.web_search_prompt.as_ref().unwrap().preset_label() != "Tavily" {
+                    press(&mut app, KeyCode::Right, KeyModifiers::NONE).await;
+                }
 
-                // Tavily needs a key: saving without one is refused in place.
+                // Its request needs a key: saving without one is refused in place.
                 press(&mut app, KeyCode::Enter, KeyModifiers::NONE).await;
                 let prompt = app.web_search_prompt.as_ref().expect("still open");
-                assert!(prompt.error.as_deref().unwrap_or("").contains("Tavily"));
+                assert!(prompt.error.as_deref().unwrap_or("").contains("API key"));
 
-                press(&mut app, KeyCode::Down, KeyModifiers::NONE).await;
+                press(&mut app, KeyCode::Up, KeyModifiers::NONE).await;
                 for ch in "tvly-secret".chars() {
                     press(&mut app, KeyCode::Char(ch), KeyModifiers::NONE).await;
                 }
             });
             let screen = render_rows(&mut app, 100, 30).join("\n");
             assert!(!screen.contains("tvly-secret"), "key must be masked: {screen}");
+            assert!(screen.contains("https://api.tavily.com/search"), "{screen}");
             rt.block_on(press(&mut app, KeyCode::Enter, KeyModifiers::NONE));
             assert!(app.web_search_prompt.is_none(), "saved and closed");
 
-            let section = crate::core::agent::global_config::web_search_setting();
-            assert_eq!(section.provider.as_deref(), Some("tavily"));
             assert_eq!(
-                crate::core::server::provider_secrets::load_provider_keys("tavily-api-key"),
+                super::super::cli_web_search_config(),
+                super::super::cli_web_search_preset("tavily").unwrap()
+            );
+            assert_eq!(
+                crate::core::server::provider_secrets::load_provider_keys("web-search-api-key"),
                 vec!["tvly-secret".to_string()]
             );
             let resolved = crate::core::agent::global_config::resolve_web_search();
-            assert_eq!(resolved.api_key.as_deref(), Some("tvly-secret"));
+            assert_eq!(resolved.api_key, "tvly-secret");
 
             let picker = app.picker.as_ref().expect("back on /settings");
             let row = &picker.items[picker.selected];
             assert_eq!(row.value, super::WEB_SEARCH_SETTINGS_ROW);
             assert_eq!(row.hint.as_deref(), Some("= Tavily (key set)"));
 
-            // `x` on the row resets to the default backend.
+            // `x` on the row removes the site, and a run no longer reads the key.
             rt.block_on(press(&mut app, KeyCode::Char('x'), KeyModifiers::NONE));
-            assert_eq!(
-                crate::core::agent::global_config::web_search_setting(),
-                Default::default()
-            );
-        });
-    }
-
-    /// With no provider chosen, a key the desktop stored for Exa is not picked
-    /// up: the default stays keyless Exa plus `EXA_API_KEY`. Choosing Exa
-    /// explicitly is what opts the stored key in.
-    #[test]
-    fn unconfigured_web_search_ignores_a_stored_exa_key() {
-        with_isolated_login_state(|| {
-            crate::core::server::provider_secrets::store_provider_keys(
-                "exa-api-key",
-                &["desktop-key".to_string()],
-            )
-            .unwrap();
             assert_eq!(
                 crate::core::agent::global_config::resolve_web_search(),
                 Default::default()
             );
-            // Status and the /settings hint agree with what a run uses.
-            assert_eq!(super::super::cli_web_search_status()["has_api_key"], false);
-            assert_eq!(super::web_search_settings_hint(), "= Exa (no key)");
-
-            super::super::cli_web_search_set("exa", None, None).expect("choose exa");
-            let resolved = crate::core::agent::global_config::resolve_web_search();
-            assert_eq!(resolved.api_key.as_deref(), Some("desktop-key"));
-            assert_eq!(super::super::cli_web_search_status()["has_api_key"], true);
-            assert_eq!(super::web_search_settings_hint(), "= Exa (key set)");
         });
     }
 
@@ -38941,60 +38680,52 @@ fn a() {}
     fn web_search_set_keeps_the_key_when_the_config_write_fails() {
         with_isolated_login_state(|| {
             crate::core::server::provider_secrets::store_provider_keys(
-                "tavily-api-key",
+                "web-search-api-key",
                 &["old".to_string()],
             )
             .unwrap();
             let path = crate::core::agent::global_config::ensure_global_config().unwrap();
             std::fs::write(&path, "not = [valid toml\n").unwrap();
-            assert!(
-                super::super::cli_web_search_set("tavily", Some("new".into()), None).is_err()
-            );
+            let site = super::super::cli_web_search_preset("tavily").unwrap();
+            assert!(super::super::cli_web_search_set(&site, Some("new".into())).is_err());
             assert_eq!(
-                crate::core::server::provider_secrets::load_provider_keys("tavily-api-key"),
+                crate::core::server::provider_secrets::load_provider_keys("web-search-api-key"),
                 vec!["old".to_string()]
             );
         });
     }
 
-    /// SearXNG asks for an instance URL instead of a key, and a pasted URL
-    /// lands in that field.
+    /// A preset only fills the form in: the URL stays editable, and what is
+    /// saved is the form. Filling in another preset drops the stored key, which
+    /// belongs to the previous site.
     #[test]
-    fn web_search_prompt_searxng_takes_an_instance_url() {
+    fn web_search_preset_values_stay_editable() {
         with_isolated_login_state(|| {
+            crate::core::server::provider_secrets::store_provider_keys(
+                "web-search-api-key",
+                &["for the old site".to_string()],
+            )
+            .unwrap();
             let mut app = test_app();
             let mut prompt = super::WebSearchPrompt::load();
-            while prompt.meta().id != "searxng" {
-                prompt.cycle_provider(true);
+            while prompt.preset_label() != "YaCy" {
+                prompt.cycle_preset(true);
             }
-            prompt.toggle_field();
-            assert_eq!(prompt.value_row().0, "instance url");
-            assert!(prompt.save().is_err(), "no instance URL must not save");
-            assert!(super::super::cli_web_search_set("brave", None, None).is_err());
+            prompt.move_field(true);
+            prompt.config.url.clear();
+            assert!(prompt.save().is_err(), "no URL must not save");
+            assert!(super::super::cli_web_search_preset("brave").is_err());
             app.web_search_prompt = Some(prompt);
             super::route_paste_event(
                 &mut app,
-                Event::Paste(" https://searx.example/ ".into()),
+                Event::Paste(" http://10.0.0.5:8090/yacysearch.json?query={query} ".into()),
             );
             let prompt = app.web_search_prompt.as_ref().unwrap();
-            assert_eq!(prompt.endpoint, "https://searx.example/");
-            prompt.save().expect("saved");
-            let section = crate::core::agent::global_config::web_search_setting();
-            assert_eq!(section.provider.as_deref(), Some("searxng"));
-            assert_eq!(section.endpoint.as_deref(), Some("https://searx.example"));
-
-            // Switching to a backend with no instance URL drops the old one,
-            // and offering it one is refused.
-            super::super::cli_web_search_set("you", None, None).expect("switch");
-            let section = crate::core::agent::global_config::web_search_setting();
-            assert_eq!(section.provider.as_deref(), Some("you"));
-            assert_eq!(section.endpoint, None);
-            assert!(super::super::cli_web_search_set(
-                "you",
-                None,
-                Some("https://searx.example".into())
-            )
-            .is_err());
+            prompt.save().expect("save");
+            let saved = super::super::cli_web_search_config();
+            assert_eq!(saved.url, "http://10.0.0.5:8090/yacysearch.json?query={query}");
+            assert_eq!(saved.results, "channels.items");
+            assert_eq!(super::super::cli_web_search_status()["has_api_key"], false);
         });
     }
 
@@ -54645,7 +54376,7 @@ fn a() {}
         assert!(joined.contains("/help"), "{joined}");
         assert!(joined.contains("type a message to start"), "{joined}");
         assert!(
-            joined.contains(super::super::updater::build_version()),
+            joined.contains(super::super::build_version()),
             "{joined}"
         );
     }

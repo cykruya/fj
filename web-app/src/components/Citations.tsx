@@ -6,7 +6,6 @@ import {
   useEnsureAttachmentNames,
 } from '@/hooks/useAttachmentNames'
 import { ExternalAnchor } from '@/components/ExternalAnchor'
-import { useRemoteImagesAllowed } from '@/lib/extensions/remoteImages'
 
 export type RagCitation = {
   id: string
@@ -23,7 +22,6 @@ export type WebCitation = {
   score?: number
   published_date?: string
   author?: string
-  favicon?: string
 }
 
 export type CitationsPayload =
@@ -97,7 +95,6 @@ RagCitationItem.displayName = 'RagCitationItem'
 
 const WebCitationItem = memo(({ c }: { c: WebCitation }) => {
   const [expanded, setExpanded] = useState(false)
-  const remoteImages = useRemoteImagesAllowed()
   let host = ''
   try {
     host = new URL(c.url).hostname.replace(/^www\./, '')
@@ -107,15 +104,7 @@ const WebCitationItem = memo(({ c }: { c: WebCitation }) => {
   return (
     <li className="rounded-md border bg-card/40 px-3 py-2 text-xs">
       <div className="flex items-center gap-2">
-        {c.favicon && remoteImages ? (
-          <img
-            src={c.favicon}
-            alt=""
-            className="size-4 shrink-0 rounded-full border border-border/50 bg-white object-contain"
-          />
-        ) : (
-          <GlobeIcon className="size-3.5 shrink-0 text-muted-foreground" />
-        )}
+        <GlobeIcon className="size-3.5 shrink-0 text-muted-foreground" />
         <ExternalAnchor
           href={c.url}
           className="truncate font-medium hover:underline"

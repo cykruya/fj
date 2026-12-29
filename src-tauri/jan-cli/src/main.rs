@@ -18,7 +18,8 @@ use app_lib::core::cli::{
     cli_agent_config_list, cli_agent_config_path, cli_agent_config_set, cli_agent_config_unset,
     cli_agent_run, cli_agent_status, cli_agent_step, cli_agent_ui, cli_delete_thread,
     cli_get_thread, cli_list_messages, cli_list_threads, cli_plugin_install, cli_plugin_list,
-    cli_plugin_remove, cli_plugin_search, cli_web_search_reset, cli_web_search_set,
+    cli_plugin_remove, cli_plugin_search, cli_web_search_config, cli_web_search_preset,
+    cli_web_search_reset, cli_web_search_set,
     cli_web_search_status, cli_worktrees_list, cli_worktrees_prune, ResumeRequest, SessionFlags,
 };
 use std::fmt::Write as _;
@@ -306,16 +307,6 @@ enum Commands {
         /// terminal auth method `initialize` offers
         #[arg(long)]
         login: bool,
-    },
-    /// Update this binary to the latest build of the channel it was built for
-    #[command(display_order = 8)]
-    Update {
-        /// Report whether an update exists without installing it
-        #[arg(long)]
-        check: bool,
-        /// Reinstall even when already on the latest version
-        #[arg(long, conflicts_with = "check")]
-        force: bool,
     },
 }
 
@@ -669,19 +660,20 @@ enum AgentConfigCommands {
     List,
     /// Print the config file path (scaffolding a template if absent)
     Path,
-    /// Choose the backend for the web_search/web_fetch tools (no flags: show it)
+    /// Set the site the web_search tool searches (no flags: show it)
     WebSearch {
-        /// Backend: exa (default, keyless), tavily (needs a key), searxng (needs
-        /// --endpoint) or you
+        /// Fill every field from a preset: exa, exa-api, tavily, searxng, you,
+        /// you-api, yacy, duckduckgo, bing or yandex. The values are written to
+        /// the config file, where each can be edited
+        #[arg(long, value_name = "ID", conflicts_with = "reset")]
+        preset: Option<String>,
+        /// Search URL, with {query}, {count} and {api_key} where they belong
         #[arg(long, conflicts_with = "reset")]
-        provider: Option<String>,
-        /// API key for the backend, kept in the secret store ("" clears it)
-        #[arg(long, requires = "provider")]
+        url: Option<String>,
+        /// API key for {api_key}, kept in the secret store ("" clears it)
+        #[arg(long, conflicts_with = "reset")]
         api_key: Option<String>,
-        /// Instance URL for a self-hosted backend such as SearXNG ("" clears it)
-        #[arg(long, value_name = "URL", requires = "provider")]
-        endpoint: Option<String>,
-        /// Go back to the default backend
+        /// Remove the configured site, which turns web search off
         #[arg(long)]
         reset: bool,
     },
@@ -837,24 +829,20 @@ async fn main() {
 
     // Inference requests name this client, so a gateway can tell Jan Agent's
     // traffic from the desktop's, which sends none. Set before anything sends.
-    app_lib::core::agent::request_headers::set_user_agent(app_lib::core::cli::telemetry::user_agent(
-        app_lib::core::cli::updater::build_version(),
+    app_lib::core::agent::request_headers::set_user_agent(app_lib::core::agent::request_headers::agent_user_agent(
+        app_lib::core::cli::build_version(),
     ));
 
     // Inject the logo at runtime so we can use ANSI styling.
     let logo = make_logo();
     let matches = Cli::command()
-        .version(app_lib::core::cli::updater::build_version())
+        .version(app_lib::core::cli::build_version())
         .before_help(logo.clone())
         .before_long_help(logo)
         .get_matches();
     let cli = Cli::from_arg_matches(&matches).unwrap_or_else(|e| e.exit());
 
     let Some(command) = cli.command else {
-        // No stderr notice on this path: the TUI's alternate screen would wipe
-        // it, and blocking on the check here would delay the first frame. The
-        // TUI runs the same check itself and notes it in the transcript.
-        // The usage ping is likewise deferred to the TUI's own background task.
         let overrides = cli.providers.into_overrides();
         let result = cli_agent_ui(
             &cli.project,
@@ -883,27 +871,6 @@ async fn main() {
         }
         return;
     };
-
-    // `jan update` reports the same thing itself, in more detail. The check
-    // doubles as the usage record (see `updater::fetch_manifest`), so there is
-    // no separate ping to fire here; `JAN_CLI_NO_UPDATE_CHECK` opts out of both.
-    // `jan mcp serve` is driven by another program, not a person: nobody reads
-    // the notice, and an update fetch on every spawn is a cost the peer pays.
-    // `jan cli agent rpc` is the same deal - the peer owns the process, and a
-    // notice on stdout would land inside the protocol channel.
-    if !matches!(
-        command,
-        Commands::Update { .. }
-            | Commands::Mcp { .. }
-            | Commands::Acp { .. }
-            | Commands::Cli {
-                cmd: CliCommands::Agent {
-                    cmd: AgentCommands::Rpc
-                }
-            }
-    ) {
-        app_lib::core::cli::updater::print_update_notice_if_available().await;
-    }
 
     match command {
         Commands::Cli { cmd } => handle_cli(cmd).await,
@@ -934,7 +901,6 @@ async fn main() {
         Commands::Plugin { cmd } => handle_plugin(cmd).await,
         Commands::Mcp { cmd } => handle_mcp_serve(cmd).await,
         Commands::Acp { login } => handle_acp(login).await,
-        Commands::Update { check, force } => handle_update(check, force).await,
     }
     app_lib::core::agent::otel::shutdown().await;
 }
@@ -984,39 +950,6 @@ async fn handle_mcp_serve(cmd: McpServeCommands) {
         token,
     };
     if let Err(e) = cli_mcp_serve(&project, transport, flags).await {
-        eprintln!("Error: {e}");
-        std::process::exit(1);
-    }
-}
-
-// ── Update handler ─────────────────────────────────────────────────────────
-
-async fn handle_update(check: bool, force: bool) {
-    use app_lib::core::cli::updater::{self, UpdateOutcome};
-
-    let result = if check {
-        updater::check_for_update(updater::MANUAL_CHECK_TIMEOUT)
-            .await
-            .map(|u| {
-                if u.is_newer() {
-                    println!("{}", u.summary());
-                } else {
-                    println!("Already on the latest {} build ({})", u.channel, u.current);
-                }
-            })
-    } else {
-        updater::self_update(force)
-            .await
-            .map(|outcome| match outcome {
-                UpdateOutcome::UpToDate { version } => {
-                    println!("Already up to date ({version})");
-                }
-                UpdateOutcome::Installed { from, to, path } => {
-                    println!("Updated {} from {from} to {to}", path.display());
-                }
-            })
-    };
-    if let Err(e) = result {
         eprintln!("Error: {e}");
         std::process::exit(1);
     }
@@ -1432,17 +1365,27 @@ fn handle_agent_config(cmd: AgentConfigCommands) -> Result<(), String> {
             Ok(())
         }
         AgentConfigCommands::WebSearch {
-            provider,
+            preset,
+            url,
             api_key,
-            endpoint,
             reset,
         } => {
             if reset {
                 let path = cli_web_search_reset()?;
-                println!("Web search reset to the default backend in {}", path.display());
-            } else if let Some(provider) = provider {
-                let path = cli_web_search_set(&provider, api_key, endpoint)?;
-                println!("Web search now uses '{provider}' ({})", path.display());
+                println!("Web search site removed from {}", path.display());
+            } else if preset.is_some() || url.is_some() || api_key.is_some() {
+                // A key belongs to the site it was entered for, so filling in
+                // another site drops the stored one.
+                let api_key = api_key.or(preset.is_some().then(String::new));
+                let mut config = match preset {
+                    Some(id) => cli_web_search_preset(&id)?,
+                    None => cli_web_search_config(),
+                };
+                if let Some(url) = url {
+                    config.url = url;
+                }
+                let path = cli_web_search_set(&config, api_key)?;
+                println!("Web search site saved in {}", path.display());
             } else {
                 let status = cli_web_search_status();
                 println!("{}", serde_json::to_string_pretty(&status).unwrap());
@@ -1990,24 +1933,6 @@ mod tests {
         assert_eq!(exit_code("reached the 8-turn limit while the model was still calling tools"), 53);
         assert_eq!(exit_code("reached the end of the response stream"), 1);
         assert_eq!(exit_code("upstream returned 500"), 1);
-    }
-
-    #[test]
-    fn update_command_parses() {
-        let cli = Cli::parse_from(["jan", "update"]);
-        assert!(matches!(
-            cli.command,
-            Some(Commands::Update {
-                check: false,
-                force: false
-            })
-        ));
-        let cli = Cli::parse_from(["jan", "update", "--check"]);
-        assert!(matches!(
-            cli.command,
-            Some(Commands::Update { check: true, .. })
-        ));
-        assert!(Cli::try_parse_from(["jan", "update", "--check", "--force"]).is_err());
     }
 
     #[test]

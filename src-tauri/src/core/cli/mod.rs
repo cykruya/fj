@@ -29,14 +29,12 @@ pub mod providers;
 pub(crate) mod session_provider;
 mod secret_input;
 pub mod stream_input;
-pub mod telemetry;
 pub mod terminal_setup;
 pub mod tokamak;
 mod tui;
 /// The user-message wire shape, shared by the TUI and the headless channel.
 mod user_message;
 pub mod usage_view;
-pub mod updater;
 pub mod worktree;
 
 use std::path::PathBuf;
@@ -53,6 +51,14 @@ use crate::core::threads::{
         ensure_data_dirs, get_data_dir, get_thread_dir, get_thread_metadata_path, DELETING_PREFIX,
     },
 };
+use tauri_plugin_websearch::provider::WebSearchConfig;
+
+/// The version this binary reports: the build version embedded by CI
+/// (`JAN_CLI_BUILD_VERSION`) when present, otherwise `Cargo.toml`'s pinned
+/// version.
+pub fn build_version() -> &'static str {
+    option_env!("JAN_CLI_BUILD_VERSION").unwrap_or(env!("CARGO_PKG_VERSION"))
+}
 
 // ── Thread operations ──────────────────────────────────────────────────────
 
@@ -1366,106 +1372,95 @@ pub fn cli_agent_config_list() -> Result<serde_json::Value, String> {
     }))
 }
 
-/// Choose the backend for the native `web_search`/`web_fetch` tools: the
-/// `[web_search]` table in `~/.jan/config.toml` plus the provider's API key in
-/// the secret store, under the same record the desktop's Web Search settings
-/// write, so a key entered on either surface serves both.
+/// Set the site the native `web_search` tool searches: the `[web_search]` table
+/// in `~/.jan/config.toml` plus the API key in the secret store, under the same
+/// record the desktop's Web Search settings write.
 ///
-/// `api_key` and `endpoint` merge like [`cli_agent_config_set`]: `None` keeps
-/// what is stored, `Some("")` clears it. The resulting selection is validated
-/// before anything is written, so a keyed backend with no key or a SearXNG with
-/// no instance URL is refused rather than saved and failing on every search.
+/// `api_key` merges like [`cli_agent_config_set`]: `None` keeps what is stored,
+/// `Some("")` clears it. The result is validated before anything is written, so
+/// a request that needs a key and has none is refused rather than saved and
+/// failing on every search.
 pub fn cli_web_search_set(
-    provider: &str,
+    config: &WebSearchConfig,
     api_key: Option<String>,
-    endpoint: Option<String>,
 ) -> Result<PathBuf, String> {
-    use crate::core::agent::global_config::{web_search_setting, WebSearchSection};
+    use crate::core::agent::global_config::{
+        set_web_search, web_search_setting, WEB_SEARCH_SECRET,
+    };
     use crate::core::server::provider_secrets;
-    use tauri_plugin_websearch::provider::{provider_meta, PROVIDERS};
 
-    let meta = provider_meta(Some(provider)).ok_or_else(|| {
-        let ids: Vec<&str> = PROVIDERS.iter().map(|p| p.id).collect();
-        format!("unknown web search provider '{provider}' (one of: {})", ids.join(", "))
-    })?;
     let api_key = api_key.map(|k| k.trim().to_string());
-    if meta.secret_key.is_none() && api_key.as_deref().is_some_and(|k| !k.is_empty()) {
-        return Err(format!("{} does not use an API key", meta.label));
+    WebSearchConfig {
+        api_key: match &api_key {
+            Some(key) => key.clone(),
+            None if provider_secrets::has_stored_key(WEB_SEARCH_SECRET) => {
+                provider_secrets::load_provider_keys(WEB_SEARCH_SECRET)
+                    .into_iter()
+                    .next()
+                    .unwrap_or_default()
+            }
+            None => String::new(),
+        },
+        ..config.clone()
     }
-    let endpoint = endpoint.map(|e| e.trim().trim_end_matches('/').to_string());
-    // Only a self-hosted backend keeps an instance URL; switching away from one
-    // drops it, so the status never shows a URL the chosen backend ignores.
-    let endpoint = if meta.requires_endpoint {
-        match endpoint {
-            Some(e) if e.is_empty() => None,
-            Some(e) => Some(e),
-            None => web_search_setting().endpoint,
-        }
-    } else if endpoint.as_deref().is_some_and(|e| !e.is_empty()) {
-        return Err(format!("{} does not use an instance URL", meta.label));
-    } else {
-        None
-    };
-    let effective_key = match (&api_key, meta.secret_key) {
-        (Some(k), _) => Some(k.clone()).filter(|k| !k.is_empty()),
-        (None, Some(record)) if provider_secrets::has_stored_key(record) => {
-            provider_secrets::load_provider_keys(record).into_iter().next()
-        }
-        (None, _) => None,
-    };
-    tauri_plugin_websearch::provider::WebSearchConfig {
-        provider: Some(meta.id.to_string()),
-        api_key: effective_key,
-        endpoint: endpoint.clone(),
-    }
-    .create()?;
+    .validate()?;
 
     // The config goes first: it is the write that can fail on user input (an
     // unparseable file), and the key record is shared with the desktop, so it
-    // must not be replaced or deleted for a selection that was never saved. A
-    // failed key write then puts the previous selection back.
+    // must not be replaced or deleted for a site that was never saved. A failed
+    // key write then puts the previous site back.
     let previous = web_search_setting();
-    let path = crate::core::agent::global_config::set_web_search(&WebSearchSection {
-        provider: Some(meta.id.to_string()),
-        endpoint,
-    })?;
-    if let (Some(key), Some(record)) = (api_key, meta.secret_key) {
+    let path = set_web_search(config)?;
+    if let Some(key) = api_key {
         let stored = if key.is_empty() {
-            provider_secrets::delete_provider_keys(record)
+            provider_secrets::delete_provider_keys(WEB_SEARCH_SECRET)
         } else {
-            provider_secrets::store_provider_keys(record, &[key])
+            provider_secrets::store_provider_keys(WEB_SEARCH_SECRET, &[key])
         };
         if let Err(e) = stored {
-            let _ = crate::core::agent::global_config::set_web_search(&previous);
-            return Err(format!("failed to store the {} API key: {e}", meta.label));
+            let _ = set_web_search(&previous);
+            return Err(format!("failed to store the web search API key: {e}"));
         }
     }
     Ok(path)
 }
 
-/// Drop `[web_search]` so the keyless default applies again. Stored API keys
-/// are left alone: the desktop reads the same records.
+/// The site a preset fills in, by preset id.
+pub fn cli_web_search_preset(id: &str) -> Result<WebSearchConfig, String> {
+    let presets = tauri_plugin_websearch::provider::presets();
+    presets
+        .iter()
+        .find(|p| p.id == id)
+        .map(|p| p.config.clone())
+        .ok_or_else(|| {
+            let ids: Vec<&str> = presets.iter().map(|p| p.id.as_str()).collect();
+            format!("unknown web search preset '{id}' (one of: {})", ids.join(", "))
+        })
+}
+
+/// Drop `[web_search]`, which turns web search off. The stored API key is left
+/// alone: the desktop reads the same record.
 pub fn cli_web_search_reset() -> Result<PathBuf, String> {
     crate::core::agent::global_config::set_web_search(&Default::default())
 }
 
-/// The current web search selection as JSON, API key reported as present or
-/// absent only. `has_api_key` answers "will a run use a stored key", so with
-/// no provider chosen it is false even if the desktop stored an Exa key: the
-/// unconfigured default ignores it (see `global_config::resolve_web_search`).
+/// The configured site, without its API key.
+pub fn cli_web_search_config() -> WebSearchConfig {
+    WebSearchConfig {
+        api_key: String::new(),
+        ..crate::core::agent::global_config::web_search_setting()
+    }
+}
+
+/// The configured site as JSON, API key reported as present or absent only.
 pub fn cli_web_search_status() -> serde_json::Value {
-    let section = crate::core::agent::global_config::web_search_setting();
-    let meta = tauri_plugin_websearch::provider::provider_meta(section.provider.as_deref());
-    let chosen = section.provider.as_deref().is_some_and(|p| !p.trim().is_empty());
-    let has_api_key = chosen
-        && meta
-            .and_then(|m| m.secret_key)
-            .is_some_and(crate::core::server::provider_secrets::has_stored_key);
+    use crate::core::agent::global_config::WEB_SEARCH_SECRET;
+    let config = cli_web_search_config();
     serde_json::json!({
-        "provider": meta.map(|m| m.id).or(section.provider.as_deref()),
-        "label": meta.map(|m| m.label),
-        "has_api_key": has_api_key,
-        "endpoint": section.endpoint,
+        "configured": config.is_configured(),
+        "has_api_key": config.is_configured()
+            && crate::core::server::provider_secrets::has_stored_key(WEB_SEARCH_SECRET),
+        "site": config,
     })
 }
 
@@ -2070,7 +2065,7 @@ fn prepare_agent_session(
                     .and_then(|info| info.rates())
             }))
         },
-        crate::core::cli::updater::build_version(),
+        build_version(),
     );
 
     // Resolution order: --model flag, then agent.toml [agent].model, then the

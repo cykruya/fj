@@ -14,7 +14,6 @@ pub mod core;
 #[cfg(not(feature = "cli"))]
 use core::{
     app::commands::get_jan_data_folder_path,
-    downloads::models::DownloadManagerState,
     mcp::models::McpSettings,
     setup::{self, setup_mcp},
     state::AppState,
@@ -72,7 +71,6 @@ macro_rules! invoke_commands_with_extras {
         core::server::provider_secrets::get_secret,
         // System commands
         core::system::commands::relaunch,
-        core::system::shutdown::shutdown_for_update,
         core::system::commands::factory_reset,
         core::system::commands::take_pending_webdata_reset,
         core::system::commands::read_logs,
@@ -139,10 +137,6 @@ macro_rules! invoke_commands_with_extras {
         core::threads::commands::get_thread_assistant,
         core::threads::commands::create_thread_assistant,
         core::threads::commands::modify_thread_assistant,
-        // Download
-        core::downloads::commands::download_files,
-        core::downloads::commands::cancel_download_task,
-        core::downloads::commands::pause_download_task,
         // App lifecycle
         confirm_exit,
         main_window_hides_on_close,
@@ -487,15 +481,9 @@ pub fn run() {
         ));
     }
 
-    // Desktop: include updater commands
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
-    let app_builder = app_builder.invoke_handler(invoke_commands_with_extras![
-        // Custom updater commands (desktop only)
-        core::updater::commands::check_for_app_updates,
-        core::updater::commands::is_update_available,
-    ]);
+    let app_builder = app_builder.invoke_handler(invoke_commands_with_extras![]);
 
-    // Mobile: no updater commands
     #[cfg(any(target_os = "android", target_os = "ios"))]
     let app_builder = app_builder.invoke_handler(invoke_commands_with_extras![
         // Mobile-specific remote provider commands
@@ -506,7 +494,6 @@ pub fn run() {
         .manage(AppState {
             app_token: Some(generate_app_token()),
             mcp_servers: Arc::new(Mutex::new(HashMap::new())),
-            download_manager: Arc::new(Mutex::new(DownloadManagerState::default())),
             mcp_active_servers: Arc::new(Mutex::new(HashMap::new())),
             server_handle: Arc::new(Mutex::new(None)),
             tool_call_cancellations: Arc::new(Mutex::new(HashMap::new())),
@@ -553,9 +540,6 @@ pub fn run() {
             // Load the read grants before the event loop delivers any IPC, so a
             // read of a path the user picked in an earlier session is allowed.
             core::filesystem::grants::init(app.handle());
-            #[cfg(not(any(target_os = "ios", target_os = "android")))]
-            app.handle()
-                .plugin(tauri_plugin_updater::Builder::new().build())?;
 
             // A factory reset only moves data aside and restarts; deleting it,
             // which can take a while for a big models folder, happens here.

@@ -1,4 +1,4 @@
-use crate::provider::{clamp_count, create_provider, FetchedPage, SearchResult};
+use crate::provider::{self, clamp_count, FetchedPage, SearchResult, WebSearchConfig};
 use serde::Serialize;
 
 #[derive(Debug, Clone, Serialize, thiserror::Error)]
@@ -21,34 +21,23 @@ impl From<String> for WebSearchError {
     }
 }
 
-/// Search the web and return normalized results. `provider` selects the backend
-/// (defaults to Exa); `api_key` (keyed backends) and `endpoint` (self-hosted
-/// backends) are forwarded to the chosen backend.
+/// Search the site described by `config` and return normalized results.
 #[tauri::command]
 pub async fn web_search(
     query: String,
     count: Option<u64>,
-    provider: Option<String>,
-    api_key: Option<String>,
-    endpoint: Option<String>,
+    config: WebSearchConfig,
 ) -> Result<Vec<SearchResult>, WebSearchError> {
     let query = query.trim();
     if query.is_empty() {
         return Err(WebSearchError::new("web_search 'query' must not be empty."));
     }
-    let backend = create_provider(provider.as_deref(), api_key, endpoint)?;
-    let results = backend.search(query, clamp_count(count)).await?;
-    Ok(results)
+    Ok(provider::search(&config, query, clamp_count(count)).await?)
 }
 
 /// Fetch a web page by URL and return normalized, bounded readable content.
 #[tauri::command]
-pub async fn web_fetch(
-    url: String,
-    provider: Option<String>,
-    api_key: Option<String>,
-    endpoint: Option<String>,
-) -> Result<FetchedPage, WebSearchError> {
+pub async fn web_fetch(url: String) -> Result<FetchedPage, WebSearchError> {
     let url = url.trim();
     if url.is_empty() {
         return Err(WebSearchError::new("web_fetch 'url' must not be empty."));
@@ -58,7 +47,5 @@ pub async fn web_fetch(
             "web_fetch 'url' must be an http(s) URL, got: {url}"
         )));
     }
-    let backend = create_provider(provider.as_deref(), api_key, endpoint)?;
-    let page = backend.fetch(url).await?;
-    Ok(page)
+    Ok(provider::fetch(url).await?)
 }
