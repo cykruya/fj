@@ -177,14 +177,16 @@ function channels(
 const times = (alpha: string, share: string) =>
   alpha === '1' ? share : `calc(${alpha} * ${share})`
 
-/** `color-mix(in <space>, <color> <share>%, <over>)` */
+/** `color-mix(in <space>, <color> <share>, <over>)`, the share as `50%` or `var()` */
 function parseMix(value: string) {
   const inner = /^color-mix\((.*)\)$/s.exec(value)?.[1]
   if (!inner) return undefined
   const [, first = '', over = ''] = list.comma(inner)
-  const parts = /^(.*?)\s*([\d.]+)%$/s.exec(first)
+  const parts = /^(.+?)\s*(?:([\d.]+)%|(var\(--[\w-]+\)))$/s.exec(first)
   if (!parts) return undefined
-  return { color: parts[1], share: String(+parts[2] / 100), over: over.trim() }
+  const [, color, percent, variable] = parts
+  const share = variable ?? String(+percent / 100)
+  return { color, share, over: over.trim() }
 }
 
 function replaceMixes(

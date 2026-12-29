@@ -186,6 +186,10 @@
     @apply border-border outline-ring/50;
     caret-color: var(--foreground);
   }
+  /* Tailwind's default is half of currentcolor, which Chromium 96 cannot mix. */
+  ::placeholder {
+    color: var(--muted-foreground);
+  }
   body {
     @apply bg-background text-foreground font-sans text-sm antialiased overflow-hidden;
   }

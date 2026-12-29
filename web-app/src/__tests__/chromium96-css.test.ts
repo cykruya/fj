@@ -53,6 +53,14 @@ describe('CSS for Chromium 96', () => {
     expect(css).toContain('rgb(var(--brand-rgb)/calc(var(--brand-a,1)*.4))')
   })
 
+  it('takes the share from a variable as well', () => {
+    const css = lowerCss(`:root{--card:#fff}
+      .s{--c:color-mix(in oklab,var(--card)var(--alpha),transparent)}`)
+    expect(css).toContain(
+      '--c:rgb(var(--card-rgb)/calc(var(--card-a,1)*var(--alpha)))'
+    )
+  })
+
   it('takes the main colour of a mix it cannot compute', () => {
     expect(
       lowerCss('a{color:color-mix(in srgb, var(--x) 80%, var(--y))}')
