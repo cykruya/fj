@@ -266,6 +266,12 @@ for (const page of [
   })
 }
 
+await part('help', async () => {
+  await open('/settings/general')
+  // test-installer.ps1 looks for the window this opens.
+  await click(at('open-help'))
+})
+
 await part('themes', async () => {
   for (const theme of ['Light', 'Dark']) {
     await open('/settings/interface')

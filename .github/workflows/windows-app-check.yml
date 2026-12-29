@@ -1,0 +1,74 @@
+# TEMPORARY: everything of windows-installer.yml but the engine, which takes over
+# an hour. Remove it once the full installer passes.
+name: Windows app check (temporary)
+
+on:
+  push:
+    branches: ['claude/**']
+    paths:
+      - '.github/workflows/windows-app-check.yml'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: windows-app-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  installer:
+    name: Installer without the engine
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v6.0.2
+      - uses: actions/setup-node@v4.4.0
+        with:
+          node-version: 20
+      - name: Stand-ins for the engine
+        run: |
+          New-Item -ItemType Directory -Force src-tauri\resources\bin | Out-Null
+          foreach ($name in 'jan-llama-worker.exe', 'ggml.dll', 'ggml-base.dll') {
+            Set-Content "src-tauri\resources\bin\$name" ('x' * 20000)
+          }
+      - uses: actions/download-artifact@v4.3.0
+        with:
+          name: help
+          path: src-tauri/resources/help
+          run-id: 52484896212
+          github-token: ${{ github.token }}
+      - uses: swatinem/rust-cache@v2.9.3
+        with:
+          workspaces: src-tauri
+          shared-key: installer
+      - name: Install Visual Studio 2019
+        run: scripts\windows\install-build-tools.ps1 -For app
+      - name: Build the installer
+        run: scripts\windows\build.ps1 -Step app
+      - uses: actions/upload-artifact@v4.6.2
+        with:
+          name: app-check
+          path: src-tauri/target/release/bundle/nsis/*.exe
+          if-no-files-found: error
+          compression-level: 0
+
+  install-test:
+    name: Install without a network
+    needs: installer
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v6.0.2
+      - uses: actions/setup-node@v4.4.0
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4.3.0
+        with:
+          name: app-check
+          path: installer
+      - name: Install and start
+        run: scripts\windows\test-installer.ps1 -Installer (Get-Item installer\*.exe).FullName -Output report
+      - uses: actions/upload-artifact@v4.6.2
+        if: always()
+        with:
+          name: app-check-report
+          path: report

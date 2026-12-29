@@ -17,6 +17,14 @@ function Check([string] $what, [bool] $ok) {
   if (-not $ok) { $script:failures += $what }
 }
 
+function Save-Desktop([string] $file) {
+  Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+  $screen = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+  $image = New-Object Drawing.Bitmap $screen.Width, $screen.Height
+  [Drawing.Graphics]::FromImage($image).CopyFromScreen($screen.Location, [Drawing.Point]::Empty, $screen.Size)
+  $image.Save($file)
+}
+
 $webviewClient = 'EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
 function Get-WebView2Version {
   foreach ($key in "HKLM:\SOFTWARE\WOW6432Node\Microsoft\$webviewClient", "HKCU:\SOFTWARE\Microsoft\$webviewClient") {
@@ -97,11 +105,15 @@ try {
     Start-Sleep 15
     node (Join-Path $PSScriptRoot 'test-app.mjs') $page.webSocketDebuggerUrl $Output
     Check 'the app works (test-app.mjs)' ($LASTEXITCODE -eq 0)
+
+    $help = Get-Process hh -ErrorAction SilentlyContinue | Select-Object -First 1
+    Check "the help opens (window '$($help.MainWindowTitle)')" ($help -and $help.MainWindowTitle)
+    Save-Desktop (Join-Path $Output 'desktop.png')
   }
 } finally {
   Get-ChildItem "$env:APPDATA\Jan" -Recurse -Filter '*.log' -ErrorAction SilentlyContinue |
     ForEach-Object { Copy-Item $_.FullName (Join-Path $Output "log-$($_.Name)") -ErrorAction SilentlyContinue }
-  Get-Process Jan-Desktop, jan-llama-worker, msedgewebview2 -ErrorAction SilentlyContinue | Stop-Process -Force
+  Get-Process Jan-Desktop, jan-llama-worker, msedgewebview2, hh -ErrorAction SilentlyContinue | Stop-Process -Force
   Set-NetFirewallProfile -Profile Domain, Public, Private -DefaultOutboundAction Allow
 }
 
