@@ -510,17 +510,26 @@ async fn schedule_mcp_start_task<R: Runtime>(
             bin_path.join("uv")
         };
 
-        // Whether the configured command would be rewritten to the bundled
-        // `bun x` / `uv tool run`. If the override-based handshake fails we fall
+        // The installer has some servers itself; those start without a download.
+        let bundled = app.path().resource_dir().ok().and_then(|resources| {
+            super::bundled::find(&config_params.command, &config_params.args, &resources)
+        });
+
+        // Whether the configured command would be rewritten to a bundled server
+        // or the bundled `bun x` / `uv tool run`. If the override-based handshake fails we fall
         // back to the system `npx`/`uvx`, whose stdio plumbing differs and is
         // what most published MCP servers are tested against.
-        let override_available = (config_params.command == "npx"
-            && can_override_npx(bun_x_path.display().to_string()))
+        let override_available = bundled.is_some()
+            || (config_params.command == "npx" && can_override_npx(bun_x_path.display().to_string()))
             || (config_params.command == "uvx" && can_override_uvx(uv_path.display().to_string()));
 
         let build_cmd = |use_override: bool| -> Command {
             let mut cmd = Command::new(config_params.command.clone());
-            if use_override
+            let bundled = bundled.as_ref().filter(|_| use_override);
+            if let Some(server) = bundled {
+                cmd = Command::new(&server.node);
+                cmd.args(&server.args);
+            } else if use_override
                 && config_params.command == "npx"
                 && can_override_npx(bun_x_path.display().to_string())
             {
@@ -552,13 +561,9 @@ async fn schedule_mcp_start_task<R: Runtime>(
             #[cfg(unix)]
             tauri_plugin_agent_tools::tools::proc::detach_from_terminal(&mut cmd);
             cmd.kill_on_drop(true);
-            config_params
-                .args
-                .iter()
-                .filter_map(Value::as_str)
-                .for_each(|arg| {
-                    cmd.arg(arg);
-                });
+            if bundled.is_none() {
+                cmd.args(config_params.args.iter().filter_map(Value::as_str));
+            }
             config_params.envs.iter().for_each(|(k, v)| {
                 if let Some(v_str) = v.as_str() {
                     cmd.env(k, v_str);
@@ -599,7 +604,7 @@ async fn schedule_mcp_start_task<R: Runtime>(
 
                     if use_override && override_available {
                         log::warn!(
-                            "MCP server {name} failed to start via bundled bun/uv override ({e}); retrying with system {}. stderr: {buffer}",
+                            "MCP server {name} failed to start with what the app bundles ({e}); retrying with system {}. stderr: {buffer}",
                             config_params.command
                         );
                         use_override = false;

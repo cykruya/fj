@@ -2,13 +2,19 @@
   "editServer": "編輯 MCP 伺服器",
   "addServer": "新增 MCP 伺服器",
   "browserExtension": {
+    "required": "需要在 Edge、Chrome 或其他 Chromium 瀏覽器中安裝 Jan Browser 擴充功能。擴充功能已隨 Jan 一起安裝。",
+    "openFailed": "無法開啟瀏覽器擴充功能所在的資料夾",
     "connecting": {
       "checking": "正在檢查擴充功能狀態..."
     },
     "notInstalled": {
       "title": "Jan 在您的瀏覽器中完成任務",
-      "description": "安裝擴充功能以授予 Jan 瀏覽器存取權限",
-      "getExtension": "取得擴充功能"
+      "description": "把 Jan 內附的擴充功能加入瀏覽器，不需要網路。",
+      "openPage": "在瀏覽器中開啟 edge://extensions 或 chrome://extensions。",
+      "developerMode": "開啟「開發人員模式」。",
+      "loadUnpacked": "按一下「載入解壓縮」，選擇這個資料夾：",
+      "turnOn": "回到這裡，重新開啟 Jan Browser MCP。",
+      "showFolder": "開啟所在資料夾"
     }
   },
   "serverName": "伺服器名稱",

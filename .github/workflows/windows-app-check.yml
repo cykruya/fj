@@ -1,5 +1,5 @@
-# TEMPORARY: everything of windows-installer.yml but the engine, which takes over
-# an hour. Remove it once the full installer passes.
+# TEMPORARY: everything of windows-installer.yml but the engine, which an earlier
+# run built, and CUDA, which takes hours. Remove it once the full installer passes.
 name: Windows app check (temporary)
 
 on:
@@ -22,19 +22,19 @@ concurrency:
 
 jobs:
   installer:
-    name: Installer without the engine
+    name: Installer without CUDA
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v6.0.2
       - uses: actions/setup-node@v4.4.0
         with:
           node-version: 20
-      - name: Stand-ins for the engine
-        run: |
-          New-Item -ItemType Directory -Force src-tauri\resources\bin | Out-Null
-          foreach ($name in 'jan-llama-worker.exe', 'ggml.dll', 'ggml-base.dll') {
-            Set-Content "src-tauri\resources\bin\$name" ('x' * 20000)
-          }
+      - uses: actions/download-artifact@v4.3.0
+        with:
+          name: engine
+          path: src-tauri/resources/bin
+          run-id: 52493074367
+          github-token: ${{ github.token }}
       - uses: actions/download-artifact@v4.3.0
         with:
           name: help
@@ -49,6 +49,8 @@ jobs:
         run: scripts\windows\install-build-tools.ps1 -For app
       - name: Build the installer
         run: scripts\windows\build.ps1 -Step app
+      - name: Use the bundled MCP servers
+        run: node scripts\mcp-servers\test.mjs src-tauri\resources\bin\node.exe
       - uses: actions/upload-artifact@v4.6.2
         with:
           name: app-check

@@ -42,6 +42,10 @@
       "resources/LICENSE",
       "resources/bin/jan-llama-worker.exe",
       "resources/bin/*.dll",
+      "resources/bin/node.exe",
+      "resources/bin/node-LICENSE.txt",
+      "resources/mcp/*",
+      "resources/browser-extension/**/*",
       "resources/models/*.gguf",
       "resources/help/*.chm"
     ],

@@ -7,8 +7,7 @@
     },
     "notInstalled": {
       "title": "Jan hoàn thành các tác vụ trong trình duyệt của bạn",
-      "description": "Cài đặt tiện ích để cho phép Jan truy cập trình duyệt",
-      "getExtension": "Tải tiện ích"
+      "description": "Cài đặt tiện ích để cho phép Jan truy cập trình duyệt"
     }
   },
   "serverName": "Tên máy chủ",

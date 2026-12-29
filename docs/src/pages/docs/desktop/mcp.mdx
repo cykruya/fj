@@ -95,11 +95,31 @@ Before we begin, go to `Settings` > `MCP Servers` and toggle the `Allow All MCP 
 
 ![Turn on the MCP Host](./_assets/mcp-on.png)
 
-Please note that you will also need to have **NodeJS** and/or **Python** installed on your machine. In case you don't
-have either, you can download them from the official websites at the links below:
-- [Node.js](https://nodejs.org/)
-- [Python](https://www.python.org/)
+### Servers that come with Jan
 
+These servers of the default list are part of Jan, together with the Node.js 12.20.1 they run on. They start without a network and need nothing else installed:
+
+| Server | What it needs |
+| --- | --- |
+| **Jan Browser MCP** | The browser extension that comes with Jan, see below |
+| **filesystem** | The folders it may use, in place of `/path/to/other/allowed/dir` |
+| **sequential-thinking** | Nothing |
+| **serper** | A network and a Serper API key |
+
+Any other server with the command `npx` or `uvx` is downloaded when you turn it on, which needs a network. This includes **browsermcp** and **fetch**. To use another server offline, install it yourself and enter the program that starts it as the command.
+
+### Jan Browser MCP
+
+With it, a model can open pages, read them, click and type in your browser. It works in Edge, Chrome and other Chromium browsers from version 96.
+
+1. Open `edge://extensions` or `chrome://extensions` in your browser and turn on **Developer mode**.
+2. In Jan, go to **Settings** > **MCP Servers** and press **Show the folder** under **Jan Browser MCP**. The folder is called `unpacked`.
+3. In the browser, click **Load unpacked** and choose that folder.
+4. In Jan, turn on **Jan Browser MCP**.
+
+<Callout type="info">
+The folder above it also has the original file from the Chrome Web Store, `jan-browser-mcp-0.14.4.crx`. Use it only in version 99 or later: in Edge 96 it connects but cannot read pages. The unpacked extension has a small addition that makes it work there. In version 96 the tab that the model uses also comes to the front for each screenshot.
+</Callout>
 
 ### Browser MCP
 
@@ -145,7 +165,7 @@ You can check and see if this was accurate below.
 ## Troubleshooting
 
 - The MCP server won't connect even though I've already added it to my list of MCP Servers?
-  - Make sure you have NodeJS and Python installed
+  - If its command is `npx` or `uvx`, make sure that it [comes with Jan](#servers-that-come-with-jan) or that the computer has a network
   - Make sure you typed the commands correctly in the MCP Server form
   - Make sure the model you are using has tools enabled
   - Restart Jan

@@ -7,8 +7,7 @@
     },
     "notInstalled": {
       "title": "Jan erledigt Aufgaben in Ihrem Browser",
-      "description": "Installieren Sie die Erweiterung, um Jan Browserzugriff zu gewähren",
-      "getExtension": "Erweiterung holen"
+      "description": "Installieren Sie die Erweiterung, um Jan Browserzugriff zu gewähren"
     }
   },
   "serverName": "Server Name",

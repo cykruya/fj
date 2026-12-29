@@ -7,8 +7,7 @@
     },
     "notInstalled": {
       "title": "Jan이 브라우저에서 작업을 수행합니다",
-      "description": "Jan에게 브라우저 접근 권한을 부여하려면 확장 프로그램을 설치하세요",
-      "getExtension": "확장 프로그램 가져오기"
+      "description": "Jan에게 브라우저 접근 권한을 부여하려면 확장 프로그램을 설치하세요"
     }
   },
   "serverName": "서버 이름",

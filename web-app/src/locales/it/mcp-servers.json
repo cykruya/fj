@@ -7,8 +7,7 @@
     },
     "notInstalled": {
       "title": "Jan completa le attività nel tuo browser",
-      "description": "Installa l'estensione per consentire a Jan l'accesso al browser",
-      "getExtension": "Ottieni estensione"
+      "description": "Installa l'estensione per consentire a Jan l'accesso al browser"
     }
   },
   "serverName": "Nome server",

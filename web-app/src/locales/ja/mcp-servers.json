@@ -7,8 +7,7 @@
     },
     "notInstalled": {
       "title": "Janがブラウザでタスクを実行します",
-      "description": "拡張機能をインストールしてJanにブラウザアクセスを許可してください",
-      "getExtension": "拡張機能を取得"
+      "description": "拡張機能をインストールしてJanにブラウザアクセスを許可してください"
     }
   },
   "serverName": "サーバー名",

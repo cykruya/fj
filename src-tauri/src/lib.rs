@@ -70,6 +70,7 @@ macro_rules! invoke_commands_with_extras {
         core::server::provider_secrets::set_secret,
         core::server::provider_secrets::get_secret,
         // System commands
+        core::system::browser_extension::browser_extension_folder,
         core::system::help::open_help,
         core::system::commands::relaunch,
         core::system::commands::factory_reset,

@@ -96,6 +96,7 @@ if ($Step -in 'all', 'app') {
   Invoke-Checked corepack yarn build:core
   Invoke-Checked corepack yarn build:extensions
   Invoke-Checked corepack yarn build:help
+  Invoke-Checked corepack yarn build:mcp
   Invoke-Checked corepack yarn build:tauri
   Assert-BuiltWithVS2019 'src-tauri\target\release\Jan-Desktop.exe'
   Get-ChildItem 'src-tauri\target\release\bundle\nsis\*.exe' |

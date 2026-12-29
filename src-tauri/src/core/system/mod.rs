@@ -1,3 +1,4 @@
+pub mod browser_extension;
 pub mod commands;
 pub mod help;
 pub mod shutdown;

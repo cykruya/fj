@@ -8,13 +8,13 @@ import {
 } from '@/components/ui/dialog'
 import { VisuallyHidden } from '@radix-ui/react-visually-hidden'
 import { Button } from '@/components/ui/button'
-import { IconExternalLink, IconLoader2 } from '@tabler/icons-react'
+import { IconFolder, IconLoader2 } from '@tabler/icons-react'
 import { useTranslation } from '@/i18n/react-i18next-compat'
-import { useCallback } from 'react'
-import { openUrl } from '@tauri-apps/plugin-opener'
-import { isPlatformTauri } from '@/lib/platform/utils'
-
-const CHROME_STORE_URL = 'https://chromewebstore.google.com/detail/jan-browser-mcp/mkciifcjehgnpaigoiaakdgabbpfppal'
+import { useCallback, useEffect, useState } from 'react'
+import {
+  browserExtensionFolder,
+  showBrowserExtension,
+} from '@/lib/browserExtension'
 
 export type JanBrowserExtensionDialogState =
   | 'closed'
@@ -36,19 +36,14 @@ export default function JanBrowserExtensionDialog({
 }: JanBrowserExtensionDialogProps) {
   const { t } = useTranslation()
 
-  const handleOpenChromeStore = useCallback(async () => {
-    try {
-      if (isPlatformTauri()) {
-        await openUrl(CHROME_STORE_URL)
-      } else {
-        window.open(CHROME_STORE_URL, '_blank')
-      }
-    } catch (error) {
-      console.error('Failed to open Chrome Store URL:', error)
-      // Fallback to window.open
-      window.open(CHROME_STORE_URL, '_blank')
-    }
-  }, [])
+  const [folder, setFolder] = useState('')
+
+  useEffect(() => {
+    if (!open || state !== 'not_installed') return
+    browserExtensionFolder().then(setFolder, (error) =>
+      console.error('Failed to find the browser extension:', error)
+    )
+  }, [open, state])
 
   const handleCancel = useCallback(() => {
     if (onCancel) {
@@ -85,6 +80,20 @@ export default function JanBrowserExtensionDialog({
               </DialogDescription>
             </DialogHeader>
 
+            <ol className="list-decimal space-y-2 pl-5 text-sm">
+              <li>{t('mcp-servers:browserExtension.notInstalled.openPage')}</li>
+              <li>{t('mcp-servers:browserExtension.notInstalled.developerMode')}</li>
+              <li>
+                {t('mcp-servers:browserExtension.notInstalled.loadUnpacked')}
+                {folder && (
+                  <code className="mt-1 block select-all break-all rounded bg-secondary px-2 py-1 text-xs">
+                    {folder}
+                  </code>
+                )}
+              </li>
+              <li>{t('mcp-servers:browserExtension.notInstalled.turnOn')}</li>
+            </ol>
+
             <DialogFooter className="flex gap-2 sm:justify-end">
               <Button
                 variant="ghost"
@@ -95,11 +104,11 @@ export default function JanBrowserExtensionDialog({
               </Button>
               <Button
                 size="sm"
-                onClick={handleOpenChromeStore}
+                onClick={showBrowserExtension}
                 className="gap-2"
               >
-                <IconExternalLink className="size-4" />
-                {t('mcp-servers:browserExtension.notInstalled.getExtension')}
+                <IconFolder className="size-4" />
+                {t('mcp-servers:browserExtension.notInstalled.showFolder')}
               </Button>
             </DialogFooter>
           </>

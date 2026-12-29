@@ -78,6 +78,18 @@ for (const bin of ['uv', 'bun']) {
   touch(path('src-tauri/resources/bin', `${bin}-${triple}${exe}`))
 }
 
+if (process.platform === 'win32') {
+  for (const file of [
+    'bin/node.exe',
+    'bin/node-LICENSE.txt',
+    'mcp/LICENSES.txt',
+    'browser-extension/unpacked/manifest.json',
+  ]) {
+    mkdirSync(path('src-tauri/resources', file, '..'), { recursive: true })
+    touch(path('src-tauri/resources', file))
+  }
+}
+
 for (const bin of ['jan-llama-worker']) {
   touch(path('src-tauri/resources/bin', `${bin}${exe}`))
 }

@@ -7,8 +7,7 @@
     },
     "notInstalled": {
       "title": "Jan completa tarefas no seu navegador",
-      "description": "Instale a extensão para dar ao Jan acesso ao navegador",
-      "getExtension": "Obter Extensão"
+      "description": "Instale a extensão para dar ao Jan acesso ao navegador"
     }
   },
   "serverName": "Nome do Servidor",

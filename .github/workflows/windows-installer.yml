@@ -141,6 +141,8 @@ jobs:
         run: scripts\windows\install-build-tools.ps1 -For app
       - name: Build the installer
         run: scripts\windows\build.ps1 -Step app
+      - name: Use the bundled MCP servers
+        run: node scripts\mcp-servers\test.mjs src-tauri\resources\bin\node.exe
       - uses: actions/upload-artifact@v4.6.2
         with:
           name: jan-offline-windows-x64

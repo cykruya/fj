@@ -7,8 +7,7 @@
     },
     "notInstalled": {
       "title": "Jan dokončuje úkoly ve vašem prohlížeči",
-      "description": "Nainstalujte rozšíření pro přístup Jana k prohlížeči",
-      "getExtension": "Získat rozšíření"
+      "description": "Nainstalujte rozšíření pro přístup Jana k prohlížeči"
     }
   },
   "serverName": "Název serveru",

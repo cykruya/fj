@@ -293,6 +293,25 @@ await part('local API server', async () => {
   await inPage(() => window.core.api.stopServer())
 })
 
+await part('MCP servers', async () => {
+  // The network is blocked, so a server that starts came with the installer.
+  for (const name of ['Jan Browser MCP', 'sequential-thinking']) {
+    const tools = await inPage(async (name) => {
+      const { invoke } = window.__TAURI_INTERNALS__
+      const { mcpServers } = JSON.parse(await invoke('get_mcp_configs'))
+      await invoke('activate_mcp_server', { name, config: mcpServers[name] })
+      const all = await invoke('get_tools')
+      await invoke('deactivate_mcp_server', { name })
+      return all.filter((tool) => tool.server === name).length
+    }, name)
+    check(`the MCP server ${name} starts (${tools} tools)`, tools > 0)
+  }
+  const folder = await inPage(() =>
+    window.__TAURI_INTERNALS__.invoke('browser_extension_folder')
+  )
+  check(`the browser extension is there: ${folder}`, /unpacked$/.test(folder))
+})
+
 await part('help', async () => {
   await open('/settings/general')
   // test-installer.ps1 looks for the window this opens.

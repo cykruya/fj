@@ -21,6 +21,7 @@ import { fileURLToPath } from 'node:url'
 const BUN = '1.5.0'
 const UV = '0.14.0'
 const SQLITE_VEC = '0.1.9'
+const NODE = '12.20.1'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const cacheDir = join(root, 'scripts/dist')
@@ -52,6 +53,13 @@ const WINDOWS_RUNTIMES = [
     dest: join(resources, 'installer/vc_redist.x64.exe'),
   },
 ]
+
+/** Runs the MCP servers of scripts/mcp-servers. */
+const NODE_ARCHIVE = {
+  url: `https://nodejs.org/dist/v${NODE}/node-v${NODE}-win-x64.zip`,
+  sha256: '63cb0ccb17d6071e5418661b9755dc6a47f89db6e0945cb92dafbd000d9cc654',
+  dest: join(cacheDir, `node-v${NODE}-win-x64.zip`),
+}
 
 /** Per host: the archive names each project publishes, and the rust triples
  *  tauri looks an externalBin up by. */
@@ -176,6 +184,13 @@ async function sqliteVec(asset) {
   )
 }
 
+async function nodeRuntime() {
+  await fetchFile(NODE_ARCHIVE)
+  const node = await unpack(NODE_ARCHIVE.dest, (file) => file === 'node.exe')
+  copyFileSync(node, join(binDir, 'node.exe'))
+  copyFileSync(join(dirname(node), 'LICENSE'), join(binDir, 'node-LICENSE.txt'))
+}
+
 async function main() {
   if (process.env.SKIP_BINARIES) {
     console.log('Skipping binaries download.')
@@ -200,7 +215,9 @@ async function main() {
     ),
     host.sqliteVec && sqliteVec(host.sqliteVec),
     fetchFile(SETUP_MODEL),
-    ...(os.platform() === 'win32' ? WINDOWS_RUNTIMES.map(fetchFile) : []),
+    ...(os.platform() === 'win32'
+      ? [...WINDOWS_RUNTIMES.map(fetchFile), nodeRuntime()]
+      : []),
   ])
   console.log('Downloads completed.')
 }

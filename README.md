@@ -28,7 +28,7 @@ This is an offline fork of [Jan](https://github.com/janhq/jan): local AI for Win
 
 ## What is different from Jan
 
-- **One complete installer.** The llama.cpp engine (CPU, Vulkan, and CUDA 11, 12 and 13 with their runtimes), WebView2 96, the Visual C++ runtime, Bun, uv, and the small embedding model that the first start tests with are all inside. Installing and starting need no network. Chat models are not included. CUDA 11 is for old drivers only and has not been tested on a graphics card yet: llama.cpp itself no longer releases it.
+- **One complete installer.** The llama.cpp engine (CPU, Vulkan, and CUDA 11, 12 and 13 with their runtimes), WebView2 96, the Visual C++ runtime, Bun, uv, Node.js 12.20.1 with four of the default MCP servers, the Jan Browser extension, and the small embedding model that the first start tests with are all inside. Installing and starting need no network. Chat models are not included. CUDA 11 is for old drivers only and has not been tested on a graphics card yet: llama.cpp itself no longer releases it.
 - **Models are imported, never downloaded.** The Hub is gone. Use Settings > Model Providers > Llama.cpp > Import with a GGUF file you already have. The setup guide ends there.
 - **Help is a local file.** The documentation ships as `Jan.chm`.
 - **Web search is a form.** You enter the address and the API format of a search service. Exa, Tavily, YaCy, DuckDuckGo, Bing, Yandex and others are presets that fill in the form.

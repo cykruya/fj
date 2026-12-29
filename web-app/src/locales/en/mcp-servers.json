@@ -2,13 +2,19 @@
   "editServer": "Edit MCP Server",
   "addServer": "Add MCP Server",
   "browserExtension": {
+    "required": "Needs the Jan Browser extension in Edge, Chrome or another Chromium browser. It comes with Jan.",
+    "openFailed": "Could not open the folder of the browser extension",
     "connecting": {
       "checking": "Checking extension status..."
     },
     "notInstalled": {
       "title": "Jan completes tasks in your browser",
-      "description": "Install the extension to give Jan browser access",
-      "getExtension": "Get Extension"
+      "description": "Add the extension that comes with Jan to your browser. This needs no network.",
+      "openPage": "Open edge://extensions or chrome://extensions in your browser.",
+      "developerMode": "Turn on \"Developer mode\".",
+      "loadUnpacked": "Click \"Load unpacked\" and choose this folder:",
+      "turnOn": "Turn on Jan Browser MCP here again.",
+      "showFolder": "Show the folder"
     }
   },
   "serverName": "Server Name",

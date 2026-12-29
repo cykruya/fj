@@ -7,8 +7,7 @@
     },
     "notInstalled": {
       "title": "Jan menyelesaikan tugas di browser Anda",
-      "description": "Instal ekstensi untuk memberikan Jan akses browser",
-      "getExtension": "Dapatkan Ekstensi"
+      "description": "Instal ekstensi untuk memberikan Jan akses browser"
     }
   },
   "serverName": "Nama Server",

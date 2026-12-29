@@ -1,0 +1,19 @@
+{
+  "name": "jan-mcp-servers",
+  "private": true,
+  "description": "The MCP servers of the default list, bundled into the app by build.mjs",
+  "type": "module",
+  "dependencies": {
+    "@modelcontextprotocol/server-filesystem": "1.0.0",
+    "@modelcontextprotocol/server-sequential-thinking": "1.0.0",
+    "search-mcp-server": "0.14.4",
+    "serper-search-scrape-mcp-server": "0.1.2"
+  },
+  "devDependencies": {
+    "abort-controller": "^3.0.0",
+    "core-js": "^3.40.0",
+    "esbuild": "^0.25.0",
+    "fflate": "^0.8.2",
+    "node-fetch": "^2.7.0"
+  }
+}

@@ -2,13 +2,19 @@
   "editServer": "编辑 MCP 服务器",
   "addServer": "添加 MCP 服务器",
   "browserExtension": {
+    "required": "需要在 Edge、Chrome 或其他 Chromium 浏览器中安装 Jan Browser 扩展。扩展已随 Jan 一起安装。",
+    "openFailed": "无法打开浏览器扩展所在的文件夹",
     "connecting": {
       "checking": "正在检查扩展状态..."
     },
     "notInstalled": {
       "title": "Jan 可使用您的浏览器完成任务",
-      "description": "安装扩展以授予 Jan 浏览器访问权限",
-      "getExtension": "获取扩展"
+      "description": "把 Jan 自带的扩展添加到浏览器，不需要联网。",
+      "openPage": "在浏览器中打开 edge://extensions 或 chrome://extensions。",
+      "developerMode": "打开“开发人员模式”。",
+      "loadUnpacked": "点击“加载解压缩的扩展”，选择这个文件夹：",
+      "turnOn": "回到这里，重新打开 Jan Browser MCP。",
+      "showFolder": "打开所在文件夹"
     }
   },
   "serverName": "服务器名称",

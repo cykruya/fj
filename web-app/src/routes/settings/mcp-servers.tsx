@@ -33,6 +33,7 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { useModelProvider } from '@/hooks/useModelProvider'
 import { McpRouterModelPicker } from '@/containers/McpRouterModelPicker'
+import { showBrowserExtension } from '@/lib/browserExtension'
 import { isRouterModelSelectable } from '@/lib/mcp-router-model-filter'
 import { normalizeAppError } from '@/utils/appError'
 import { McpServerAuth } from '@/containers/McpServerAuth'
@@ -846,17 +847,15 @@ function MCPServersDesktop() {
                               {config.official && (
                                 <div className="mt-2 text-xs text-muted-foreground pt-2">
                                   <p className="mb-1">
-                                    Requires Jan Browser Extension to be installed
-                                    in your Chrome-based browser.
+                                    {t('mcp-servers:browserExtension.required')}
                                   </p>
-                                  <a
-                                    href="https://chromewebstore.google.com/detail/jan-browser-mcp/mkciifcjehgnpaigoiaakdgabbpfppal"
-                                    target="_blank"
-                                    rel="noopener noreferrer"
+                                  <button
+                                    type="button"
+                                    onClick={showBrowserExtension}
                                     className="text-blue-500 hover:underline"
                                   >
-                                    Install Extension →
-                                  </a>
+                                    {t('mcp-servers:browserExtension.notInstalled.showFolder')}
+                                  </button>
                                 </div>
                               )}
                             </>

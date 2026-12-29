@@ -7,8 +7,7 @@
     },
     "notInstalled": {
       "title": "Jan wykonuje zadania w Twojej przeglądarce",
-      "description": "Zainstaluj rozszerzenie, aby dać Janowi dostęp do przeglądarki",
-      "getExtension": "Pobierz rozszerzenie"
+      "description": "Zainstaluj rozszerzenie, aby dać Janowi dostęp do przeglądarki"
     }
   },
   "serverName": "Nazwa Serwera",

@@ -71,7 +71,10 @@ try {
     ForEach-Object { '{0,12:N0}  {1}' -f $_.Length, $_.FullName.Substring($dir.Length + 1) } |
     Tee-Object (Join-Path $Output 'installed-files.txt')
   foreach ($file in @(
-      'Jan-Desktop.exe', 'bun.exe', 'uv.exe',
+      'Jan-Desktop.exe', 'bun.exe', 'uv.exe', 'resources\bin\node.exe',
+      'resources\mcp\search-mcp-server.cjs', 'resources\mcp\server-filesystem.cjs',
+      'resources\mcp\server-sequential-thinking.cjs', 'resources\mcp\serper-search-scrape-mcp-server.cjs',
+      'resources\browser-extension\jan-browser-mcp-0.14.4.crx', 'resources\browser-extension\unpacked\mcp-bridge.js',
       'resources\bin\jan-llama-worker.exe', 'resources\bin\ggml.dll', 'resources\bin\ggml-base.dll',
       'resources\bin\ggml-vulkan.dll', 'resources\bin\sqlite-vec.dll',
       'resources\bin\ggml-cuda11.dll', 'resources\bin\cudart64_110.dll', 'resources\bin\cublas64_11.dll', 'resources\bin\cublasLt64_11.dll',
