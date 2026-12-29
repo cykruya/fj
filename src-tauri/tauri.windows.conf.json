@@ -36,13 +36,14 @@
   },
   "bundle": {
     "targets": [
-      "nsis",
-      "msi"
+      "nsis"
     ],
     "resources": [
       "resources/LICENSE",
       "resources/bin/jan-llama-worker.exe",
-      "resources/bin/*.dll"
+      "resources/bin/*.dll",
+      "resources/models/*.gguf",
+      "resources/help/*.chm"
     ],
     "externalBin": [
       "resources/bin/bun",
@@ -50,8 +51,11 @@
     ],
     "windows": {
       "webviewInstallMode": {
-        "silent": true,
-        "type": "downloadBootstrapper"
+        "type": "skip"
+      },
+      "nsis": {
+        "template": "windows/installer.nsi",
+        "installerHooks": "windows/runtimes.nsh"
       }
     }
   }

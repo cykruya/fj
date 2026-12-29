@@ -6,11 +6,11 @@ ManifestDPIAware true
 ; https://github.com/tauri-apps/tauri/pull/10106
 ManifestDPIAwareness PerMonitorV2
 
-!if "lzma" == "none"
+!if "{{compression}}" == "none"
   SetCompress off
 !else
   ; Set the compression algorithm. We default to LZMA.
-  SetCompressor /SOLID "lzma"
+  SetCompressor /SOLID "{{compression}}"
 !endif
 
 !include MUI2.nsh
@@ -25,41 +25,37 @@ ManifestDPIAwareness PerMonitorV2
 ${StrCase}
 ${StrLoc}
 
+{{#if installer_hooks}}
+!include "{{installer_hooks}}"
+{{/if}}
 
 !define WEBVIEW2APPGUID "{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
 
-!define MANUFACTURER "Menlo Research Pte. Ltd."
-!define PRODUCTNAME "jan_productname"
-!define VERSION "jan_version"
-!define VERSIONWITHBUILD "jan_build"
-!define HOMEPAGE ""
-!define INSTALLMODE "currentUser"
-!define LICENSE ""
-!define INSTALLERICON "jan_workspace\src-tauri\icons-windows\icon.ico"
-!define SIDEBARIMAGE ""
-!define HEADERIMAGE ""
-!define MAINBINARYNAME "jan_mainbinaryname"
-!define MAINBINARYSRCPATH "jan_workspace\src-tauri\target\release\jan_mainbinaryname.exe"
-!define BUNDLEID "jan_bundleid"
-!define COPYRIGHT ""
-!define OUTFILE "nsis-output.exe"
-!define ARCH "x64"
-!define ADDITIONALPLUGINSPATH "jan_workspace\src-tauri\target\release\nsis\x64\Plugins\x86-unicode\additional"
-!define ALLOWDOWNGRADES "true"
-!define DISPLAYLANGUAGESELECTOR "false"
-!define INSTALLWEBVIEW2MODE "downloadBootstrapper"
-!define WEBVIEW2INSTALLERARGS "/silent"
-!define WEBVIEW2BOOTSTRAPPERPATH ""
-!define WEBVIEW2INSTALLERPATH ""
-!define MINIMUMWEBVIEW2VERSION ""
+!define MANUFACTURER "{{manufacturer}}"
+!define PRODUCTNAME "{{product_name}}"
+!define VERSION "{{version}}"
+!define VERSIONWITHBUILD "{{version_with_build}}"
+!define HOMEPAGE "{{homepage}}"
+!define INSTALLMODE "{{install_mode}}"
+!define LICENSE "{{license}}"
+!define INSTALLERICON "{{installer_icon}}"
+!define SIDEBARIMAGE "{{sidebar_image}}"
+!define HEADERIMAGE "{{header_image}}"
+!define MAINBINARYNAME "{{main_binary_name}}"
+!define MAINBINARYSRCPATH "{{main_binary_path}}"
+!define BUNDLEID "{{bundle_id}}"
+!define COPYRIGHT "{{copyright}}"
+!define OUTFILE "{{out_file}}"
+!define ARCH "{{arch}}"
+!define ADDITIONALPLUGINSPATH "{{additional_plugins_path}}"
+!define ALLOWDOWNGRADES "{{allow_downgrades}}"
+!define DISPLAYLANGUAGESELECTOR "{{display_language_selector}}"
 !define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${PRODUCTNAME}"
 !define MANUKEY "Software\${MANUFACTURER}"
 !define MANUPRODUCTKEY "${MANUKEY}\${PRODUCTNAME}"
-!define UNINSTALLERSIGNCOMMAND "$\"powershell$\" $\"-ExecutionPolicy$\" $\"Bypass$\" $\"-File$\" $\"./sign.ps1$\" $\"%1$\""
-!define ESTIMATEDSIZE "793795"
-!define STARTMENUFOLDER ""
-!define VCREDIST_URL "https://aka.ms/vs/17/release/vc_redist.x64.exe"
-!define VCREDIST_FILENAME "vc_redist.x64.exe"
+!define UNINSTALLERSIGNCOMMAND "{{uninstaller_sign_cmd}}"
+!define ESTIMATEDSIZE "{{estimated_size}}"
+!define STARTMENUFOLDER "{{start_menu_folder}}"
 
 Var PassiveMode
 Var UpdateMode
@@ -250,6 +246,7 @@ Var LockedFile
   !insertmacro DeleteFreedPattern "$INSTDIR\resources\bin" "cublas*.dll"
   !insertmacro DeleteFreedBinary "$INSTDIR\bun.exe"
   !insertmacro DeleteFreedBinary "$INSTDIR\uv.exe"
+  !insertmacro DeleteFreedBinary "$INSTDIR\resources\help\Jan.chm"
 !macroend
 
 ; Everything a previous install may still have mapped, freed before the first
@@ -264,6 +261,8 @@ Var LockedFile
   !insertmacro UnlockBundledPattern "$INSTDIR\resources\bin" "cublas*.dll"
   !insertmacro UnlockBundledBinary "$INSTDIR\bun.exe"
   !insertmacro UnlockBundledBinary "$INSTDIR\uv.exe"
+  ; The help viewer (hh.exe) keeps the file it shows open.
+  !insertmacro UnlockBundledBinary "$INSTDIR\resources\help\Jan.chm"
   ${If} $LockedFile != ""
     ; Nothing has been written yet, so undo the frees: the install refuses and
     ; the previous one stays usable. Without this the app is left without the
@@ -276,7 +275,8 @@ Var LockedFile
     !insertmacro RestoreBundledPattern "$INSTDIR\resources\bin" "cublas*.dll"
     !insertmacro RestoreBundledBinary "$INSTDIR\bun.exe"
     !insertmacro RestoreBundledBinary "$INSTDIR\uv.exe"
-    nsis_tauri_utils::StrReplace "$(failedToKillApp)" "{{product_name}}" "${PRODUCTNAME}"
+    !insertmacro RestoreBundledBinary "$INSTDIR\resources\help\Jan.chm"
+    nsis_tauri_utils::StrReplace "$(failedToKillApp)" "\{{product_name}}" "${PRODUCTNAME}"
     Pop $R3
     Abort "$R3$\n$LockedFile"
   ${EndIf}
@@ -665,9 +665,13 @@ FunctionEnd
 !insertmacro MUI_UNPAGE_INSTFILES
 
 ;Languages
-!insertmacro MUI_LANGUAGE "English"
+{{#each languages}}
+!insertmacro MUI_LANGUAGE "{{this}}"
+{{/each}}
 !insertmacro MUI_RESERVEFILE_LANGDLL
-  !include "jan_workspace\src-tauri\target\release\nsis\x64\English.nsh"
+{{#each language_files}}
+  !include "{{this}}"
+{{/each}}
 
 Function .onInit
   ${GetOptions} $CMDLINE "/P" $PassiveMode
@@ -753,153 +757,13 @@ Section EarlyChecks
 
 SectionEnd
 
+; Both come out of this installer (windows/runtimes.nsh): nothing is downloaded.
 Section WebView2
-  ; Check if Webview2 is already installed and skip this section
-  ${If} ${RunningX64}
-    ReadRegStr $4 HKLM "SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\${WEBVIEW2APPGUID}" "pv"
-  ${Else}
-    ReadRegStr $4 HKLM "SOFTWARE\Microsoft\EdgeUpdate\Clients\${WEBVIEW2APPGUID}" "pv"
-  ${EndIf}
-  ${If} $4 == ""
-    ReadRegStr $4 HKCU "SOFTWARE\Microsoft\EdgeUpdate\Clients\${WEBVIEW2APPGUID}" "pv"
-  ${EndIf}
-
-  ${If} $4 == ""
-    ; Webview2 installation
-    ;
-    ; Skip if updating
-    ${If} $UpdateMode <> 1
-      !if "${INSTALLWEBVIEW2MODE}" == "downloadBootstrapper"
-        Delete "$TEMP\MicrosoftEdgeWebview2Setup.exe"
-        DetailPrint "$(webview2Downloading)"
-        NSISdl::download "https://go.microsoft.com/fwlink/p/?LinkId=2124703" "$TEMP\MicrosoftEdgeWebview2Setup.exe"
-        Pop $0
-        ${If} $0 == "success"
-          DetailPrint "$(webview2DownloadSuccess)"
-        ${Else}
-          DetailPrint "$(webview2DownloadError)"
-          Abort "$(webview2AbortError)"
-        ${EndIf}
-        StrCpy $6 "$TEMP\MicrosoftEdgeWebview2Setup.exe"
-        Goto install_webview2
-      !endif
-
-      !if "${INSTALLWEBVIEW2MODE}" == "embedBootstrapper"
-        Delete "$TEMP\MicrosoftEdgeWebview2Setup.exe"
-        File "/oname=$TEMP\MicrosoftEdgeWebview2Setup.exe" "${WEBVIEW2BOOTSTRAPPERPATH}"
-        DetailPrint "$(installingWebview2)"
-        StrCpy $6 "$TEMP\MicrosoftEdgeWebview2Setup.exe"
-        Goto install_webview2
-      !endif
-
-      !if "${INSTALLWEBVIEW2MODE}" == "offlineInstaller"
-        Delete "$TEMP\MicrosoftEdgeWebView2RuntimeInstaller.exe"
-        File "/oname=$TEMP\MicrosoftEdgeWebView2RuntimeInstaller.exe" "${WEBVIEW2INSTALLERPATH}"
-        DetailPrint "$(installingWebview2)"
-        StrCpy $6 "$TEMP\MicrosoftEdgeWebView2RuntimeInstaller.exe"
-        Goto install_webview2
-      !endif
-
-      Goto webview2_done
-
-      install_webview2:
-        DetailPrint "$(installingWebview2)"
-        ; $6 holds the path to the webview2 installer
-        ExecWait "$6 ${WEBVIEW2INSTALLERARGS} /install" $1
-        ${If} $1 = 0
-          DetailPrint "$(webview2InstallSuccess)"
-        ${Else}
-          DetailPrint "$(webview2InstallError)"
-          Abort "$(webview2AbortError)"
-        ${EndIf}
-      webview2_done:
-    ${EndIf}
-  ${Else}
-    !if "${MINIMUMWEBVIEW2VERSION}" != ""
-      ${VersionCompare} "${MINIMUMWEBVIEW2VERSION}" "$4" $R0
-      ${If} $R0 = 1
-        update_webview:
-          DetailPrint "$(installingWebview2)"
-          ${If} ${RunningX64}
-            ReadRegStr $R1 HKLM "SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate" "path"
-          ${Else}
-            ReadRegStr $R1 HKLM "SOFTWARE\Microsoft\EdgeUpdate" "path"
-          ${EndIf}
-          ${If} $R1 == ""
-            ReadRegStr $R1 HKCU "SOFTWARE\Microsoft\EdgeUpdate" "path"
-          ${EndIf}
-          ${If} $R1 != ""
-            ; Chromium updater docs: https://source.chromium.org/chromium/chromium/src/+/main:docs/updater/user_manual.md
-            ; Modified from "HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Microsoft EdgeWebView\ModifyPath"
-            ExecWait `"$R1" /install appguid=${WEBVIEW2APPGUID}&needsadmin=true` $1
-            ${If} $1 = 0
-              DetailPrint "$(webview2InstallSuccess)"
-            ${Else}
-              MessageBox MB_ICONEXCLAMATION|MB_ABORTRETRYIGNORE "$(webview2InstallError)" IDIGNORE ignore IDRETRY update_webview
-              Quit
-              ignore:
-            ${EndIf}
-          ${EndIf}
-      ${EndIf}
-    !endif
-  ${EndIf}
+  !insertmacro InstallWebView2
 SectionEnd
 
 Section VCRedist
-  ; Check if VC++ Redistributable is already installed
-  ; Check for Visual Studio 2015-2022 redistributable (14.0 or higher)
-  ReadRegStr $0 HKLM "SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64" "Version"
-  ${If} $0 == ""
-    ; Try alternative registry location
-    ReadRegStr $0 HKLM "SOFTWARE\WOW6432Node\Microsoft\VisualStudio\14.0\VC\Runtimes\x64" "Version"
-  ${EndIf}
-  ${If} $0 == ""
-    ; Try checking for any version of Visual C++ 2015-2022 Redistributable
-    ReadRegStr $0 HKLM "SOFTWARE\Classes\Installer\Dependencies\Microsoft.VS.VC_RuntimeMinimumVSU_amd64,v14" "Version"
-  ${EndIf}
-
-  ${If} $0 == ""
-    ; VC++ Redistributable not found, need to install
-    DetailPrint "Visual C++ Redistributable not found, downloading and installing..."
-
-    ; Download VC++ Redistributable
-    Delete "$TEMP\${VCREDIST_FILENAME}"
-    DetailPrint "Downloading Visual C++ Redistributable..."
-    NSISdl::download "${VCREDIST_URL}" "$TEMP\${VCREDIST_FILENAME}"
-    Pop $1
-
-    ${If} $1 == "success"
-      DetailPrint "Visual C++ Redistributable download successful"
-
-      ; Install VC++ Redistributable silently
-      DetailPrint "Installing Visual C++ Redistributable..."
-      ExecWait '"$TEMP\${VCREDIST_FILENAME}" /quiet /norestart' $2
-
-      ${If} $2 == 0
-        DetailPrint "Visual C++ Redistributable installed successfully"
-      ${ElseIf} $2 == 1638
-        DetailPrint "Visual C++ Redistributable already installed (newer version)"
-      ${ElseIf} $2 == 3010
-        DetailPrint "Visual C++ Redistributable installed successfully (restart required)"
-        ; You might want to handle restart requirement here
-      ${Else}
-        DetailPrint "Visual C++ Redistributable installation failed with exit code: $2"
-        MessageBox MB_ICONEXCLAMATION|MB_YESNO "Visual C++ Redistributable installation failed. Continue anyway?" IDYES continue_install
-        Abort "Installation cancelled due to Visual C++ Redistributable failure"
-        continue_install:
-      ${EndIf}
-
-      ; Clean up downloaded file
-      Delete "$TEMP\${VCREDIST_FILENAME}"
-    ${Else}
-      DetailPrint "Failed to download Visual C++ Redistributable: $1"
-      MessageBox MB_ICONEXCLAMATION|MB_YESNO "Failed to download Visual C++ Redistributable. Continue anyway?" IDYES continue_install_download_fail
-      Abort "Installation cancelled due to download failure"
-      continue_install_download_fail:
-    ${EndIf}
-  ${Else}
-    DetailPrint "Visual C++ Redistributable already installed (version: $0)"
-  ${EndIf}
+  !insertmacro InstallVCRedist
 SectionEnd
 
 Section Install
@@ -920,37 +784,21 @@ Section Install
     ; Built-in extensions are part of the app now; drop the folder older
     ; installers unpacked their bundles into, so an upgrade does not leave it.
     RMDir /r "$INSTDIR\resources\pre-install"
-    CreateDirectory "$INSTDIR\resources"
-    CreateDirectory "$INSTDIR\resources\bin"
-    SetOutPath $INSTDIR
-    File /a "/oname=LICENSE" "jan_workspace\src-tauri\resources\LICENSE"
-    SetOutPath "$INSTDIR\resources\bin"
-    ; The engine. This block is a hand-maintained snapshot of
-    ; tauri.windows.conf.json's `bundle.resources`, which the NSIS bundler does
-    ; not read once CI points it at this template, so anything added there has
-    ; to be repeated here or it silently ships only in the MSI. Deliberately
-    ; fatal rather than /nonfatal: an installer with no worker leaves local
-    ; inference permanently unavailable, since there is no runtime backend
-    ; download to fall back on, so a build that staged nothing must fail loudly
-    ; here the way stage-engine.sh already does.
-    File /a "/oname=jan-llama-worker.exe" "jan_workspace\src-tauri\resources\bin\jan-llama-worker.exe"
-    File /a "jan_workspace\src-tauri\resources\bin\ggml*.dll"
-    ; CUDA runtime, present only in a cuda variant (stage-engine.sh).
-    File /nonfatal /a "jan_workspace\src-tauri\resources\bin\cudart64_*.dll"
-    File /nonfatal /a "jan_workspace\src-tauri\resources\bin\cublas*.dll"
-    SetOutPath $INSTDIR
+  {{#each resources_dirs}}
+    CreateDirectory "$INSTDIR\\{{this}}"
+  {{/each}}
+  {{#each resources}}
+    File /a "/oname={{this.[1]}}" "{{no-escape @key}}"
+  {{/each}}
 
   ; Copy external binaries
-    File /a "/oname=bun.exe" "jan_workspace\src-tauri\resources\bin\bun-x86_64-pc-windows-msvc.exe"
-    File /a "/oname=uv.exe" "jan_workspace\src-tauri\resources\bin\uv-x86_64-pc-windows-msvc.exe"
+  {{#each binaries}}
+    File /a "/oname={{this}}" "{{no-escape @key}}"
+  {{/each}}
 
   ; Every bundled binary has been written, and nothing below can abort, so the
   ; `.old` copies the frees left are no longer needed as a way back.
   !insertmacro CleanFreedBinaries
-
-  ; Create file associations
-
-  ; Register deep links
 
   ; Create uninstaller
   WriteUninstaller "$INSTDIR\uninstall.exe"

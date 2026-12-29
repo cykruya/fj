@@ -56,10 +56,9 @@ command -v cmake >/dev/null 2>&1 || {
   exit 1
 }
 
-# Windows only, and both are upstream llama.cpp's own recipe for this build:
-# Ninja because ggml's vulkan-shaders-gen ExternalProject cannot identify a
-# compiler when nested inside MSBuild, and clang because ggml's per-CPU-variant
-# flags (-mavxvnni and friends) live in its GNU-driver branch.
+# Windows only. Ninja because ggml's vulkan-shaders-gen ExternalProject cannot
+# identify a compiler when nested inside MSBuild. x64 is built with Visual Studio
+# 2019's cl, ARM64 with clang because ggml-cpu rejects cl there.
 case "$(uname -s)" in
 MINGW* | MSYS* | CYGWIN*)
   command -v ninja >/dev/null 2>&1 || {
