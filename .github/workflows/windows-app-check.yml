@@ -7,6 +7,10 @@ on:
     branches: ['claude/**']
     paths:
       - '.github/workflows/windows-app-check.yml'
+      - 'scripts/windows/**'
+      - 'src-tauri/**'
+      - 'web-app/**'
+      - 'yarn.lock'
 
 permissions:
   contents: read

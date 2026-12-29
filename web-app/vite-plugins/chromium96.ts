@@ -1,3 +1,4 @@
+import { formatHex8, parse } from 'culori'
 import { transform } from 'lightningcss'
 import postcss, {
   list,
@@ -98,8 +99,7 @@ function splitPseudoElement(selector: string) {
     : { element: selector.slice(0, start), pseudo: selector.slice(start) }
 }
 
-const OKLCH =
-  /\boklch\(\s*([\d.]+)(%?)\s+([\d.]+)(%?)\s+(-?[\d.]+)(?:deg)?\s*(?:\/\s*([\d.]+)(%?)\s*)?\)/g
+const COLOR = /\b(?:oklch|oklab|lch|lab)\([^()]*\)/g
 const NEEDS_COLOR_MIX = /^\(\s*color:\s*color-mix\(in lab,\s*red,\s*red\)\s*\)$/
 
 /**
@@ -113,7 +113,7 @@ function lowerColors(root: Root) {
     if (NEEDS_COLOR_MIX.test(rule.params)) rule.replaceWith(rule.nodes ?? [])
   })
   root.walkDecls((decl) => {
-    decl.value = decl.value.replace(OKLCH, oklchToHex)
+    decl.value = decl.value.replace(COLOR, (color) => toHex(color) ?? color)
     if (/\b(ok)?(lab|lch)\(/.test(decl.value)) {
       throw new Error(`Chromium 96 cannot read ${decl.prop}: ${decl.value}`)
     }
@@ -166,10 +166,10 @@ function channels(
     const base = mix.over === 'transparent' && channels(mix.color, known)
     return base ? { ...base, alpha: times(base.alpha, mix.share) } : undefined
   }
-  const hex = /^#[\da-f]{3,8}$|^[a-z]+$|^rgba?\(/i.test(color) && toHex(color)
-  if (!hex || !hex.startsWith('#')) return undefined
-  const [r, g, b, a = 255] = (hex.match(/[\da-f]{2}/gi) ?? []).map((pair) =>
-    parseInt(pair, 16)
+  const hex = toHex(color)
+  if (!hex) return undefined
+  const [r, g, b, a] = [1, 3, 5, 7].map((i) =>
+    parseInt(hex.slice(i, i + 2), 16)
   )
   return { rgb: `${r} ${g} ${b}`, alpha: String(+(a / 255).toFixed(3)) }
 }
@@ -210,45 +210,11 @@ function replaceMixes(
   )
 }
 
-/** Out of range channels are cut off, which is also what Chromium does. */
-function oklchToHex(_: string, ...groups: (string | undefined)[]): string {
-  const share = (n = '1', percent = '') => (percent ? +n / 100 : +n)
-  const [l, lUnit, c, cUnit, h, a, aUnit] = groups
-  const lightness = share(l, lUnit)
-  const chroma = cUnit ? +(c ?? 0) * 0.004 : +(c ?? 0)
-  const hue = (+(h ?? 0) * Math.PI) / 180
-  const [A, B] = [chroma * Math.cos(hue), chroma * Math.sin(hue)]
-  const L = (lightness + 0.3963377774 * A + 0.2158037573 * B) ** 3
-  const M = (lightness - 0.1055613458 * A - 0.0638541728 * B) ** 3
-  const S = (lightness - 0.0894841775 * A - 1.291485548 * B) ** 3
-  const rgb = [
-    4.0767416621 * L - 3.3077115913 * M + 0.2309699292 * S,
-    -1.2684380046 * L + 2.6097574011 * M - 0.3413193965 * S,
-    -0.0041960863 * L - 0.7034186147 * M + 1.707614701 * S,
-  ].map((v) => (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055))
-  const bytes = a === undefined ? rgb : [...rgb, share(a, aUnit)]
-  return `#${bytes
-    .map((v) => Math.round(Math.min(1, Math.max(0, v)) * 255))
-    .map((v) => v.toString(16).padStart(2, '0'))
-    .join('')}`
+/** `#rrggbbaa`, or nothing when it is not a colour. */
+function toHex(color: string): string | undefined {
+  const parsed = parse(color)
+  return parsed && formatHex8(parsed)
 }
-
-/** Any literal colour as #rrggbb or #rrggbbaa; other words come back as is. */
-function toHex(color: string): string {
-  const { code } = transform({
-    filename: 'color.css',
-    code: Buffer.from(`a{background:${color} url(x)}`),
-    targets: { chrome: 96 << 16 },
-    minify: true,
-  })
-  const hex = /#([\da-f]{3,8})\b/i.exec(code.toString())?.[1]
-  if (!hex) return NAMED[color.toLowerCase()] ?? color
-  const long = hex.length < 6 ? hex.replace(/./g, '$&$&') : hex
-  return `#${long.toLowerCase()}`
-}
-
-/** The names lightningcss prefers to their hex form. */
-const NAMED: Record<string, string> = { red: '#ff0000' }
 
 const PARTS = ['translate', 'rotate', 'scale'] as const
 const TRANSFORM = [...PARTS, 'transform']
