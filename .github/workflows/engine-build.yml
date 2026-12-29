@@ -78,7 +78,7 @@ jobs:
           #                        aarch64 Vulkan SDK are untried here
           #   linux-arm64-vulkan   same, untried rather than blocked
           #   windows-x64-*        windows-installer.yml builds the one that
-          #                        ships, with Visual Studio 2019 and CUDA 12.9
+          #                        ships, with Visual Studio 2019 and CUDA 11.8, 12.9 and 13.2
           #   windows-x64-rocm     no Windows HIP SDK image; ROCm on Windows is
           #                        an installer run, not an apt line
           if [ "${{ github.event_name }}" = "pull_request" ]; then

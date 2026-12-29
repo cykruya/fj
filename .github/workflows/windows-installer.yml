@@ -48,9 +48,9 @@ jobs:
   engine:
     name: llama.cpp engine (VS 2019)
     runs-on: windows-2022
-    # Never cancelled: it takes an hour or more, and the next run reuses the result.
+    # Never cancelled: it takes long, and the next run reuses the result.
     concurrency:
-      group: windows-installer-engine-${{ github.ref }}
+      group: windows-installer-worker-${{ github.ref }}
     timeout-minutes: 330
     steps:
       - uses: actions/checkout@v6.0.2
@@ -61,12 +61,10 @@ jobs:
           path: |
             src-tauri/resources/bin/jan-llama-worker.exe
             src-tauri/resources/bin/ggml*.dll
-            src-tauri/resources/bin/cudart64_*.dll
-            src-tauri/resources/bin/cublas*.dll
           key: engine-vs2019-${{ hashFiles('src-tauri/plugins/tauri-plugin-llamacpp/**', 'src-tauri/utils/**', 'src-tauri/build-utils/*engine*', '!src-tauri/build-utils/check-engine-toolchain.sh', 'scripts/windows/install-build-tools.ps1', 'scripts/windows/build.ps1') }}
-      - name: Install Visual Studio 2019, the Vulkan SDK and CUDA
+      - name: Install Visual Studio 2019 and the Vulkan SDK
         if: steps.engine.outputs.cache-hit != 'true'
-        run: scripts\windows\install-build-tools.ps1
+        run: scripts\windows\install-build-tools.ps1 -For engine
       - name: Build the engine
         if: steps.engine.outputs.cache-hit != 'true'
         run: scripts\windows\build.ps1 -Step engine
@@ -76,13 +74,48 @@ jobs:
           path: |
             src-tauri/resources/bin/jan-llama-worker.exe
             src-tauri/resources/bin/ggml*.dll
+          if-no-files-found: error
+
+  cuda:
+    name: CUDA ${{ matrix.major }} backend (VS 2019)
+    runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        major: [11, 12, 13]
+    # Never cancelled, like the engine.
+    concurrency:
+      group: windows-installer-cuda${{ matrix.major }}-${{ github.ref }}
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v6.0.2
+      - name: Restore the built backend
+        id: cuda
+        uses: actions/cache@v4.3.0
+        with:
+          path: |
+            src-tauri/resources/bin/ggml-cuda*.dll
+            src-tauri/resources/bin/cudart64_*.dll
+            src-tauri/resources/bin/cublas*.dll
+          key: cuda${{ matrix.major }}-vs2019-${{ hashFiles('scripts/windows/build-cuda.ps1', 'scripts/windows/cuda.json', 'src-tauri/plugins/tauri-plugin-llamacpp/build.rs', 'src-tauri/build-utils/fetch-engine-source.sh') }}
+      - name: Install Visual Studio 2019 and CUDA
+        if: steps.cuda.outputs.cache-hit != 'true'
+        run: scripts\windows\install-build-tools.ps1 -For cuda${{ matrix.major }}
+      - name: Build the backend
+        if: steps.cuda.outputs.cache-hit != 'true'
+        run: scripts\windows\build.ps1 -Step cuda${{ matrix.major }}
+      - uses: actions/upload-artifact@v4.6.2
+        with:
+          name: engine-cuda${{ matrix.major }}
+          path: |
+            src-tauri/resources/bin/ggml-cuda*.dll
             src-tauri/resources/bin/cudart64_*.dll
             src-tauri/resources/bin/cublas*.dll
           if-no-files-found: error
 
   installer:
     name: Installer (VS 2019)
-    needs: [help, engine]
+    needs: [help, engine, cuda]
     runs-on: windows-2022
     concurrency:
       group: windows-installer-app-${{ github.ref }}
@@ -94,7 +127,8 @@ jobs:
           node-version: 20
       - uses: actions/download-artifact@v4.3.0
         with:
-          name: engine
+          pattern: engine*
+          merge-multiple: true
           path: src-tauri/resources/bin
       - uses: actions/download-artifact@v4.3.0
         with:

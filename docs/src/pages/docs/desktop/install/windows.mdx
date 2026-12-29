@@ -44,7 +44,7 @@ The installer downloads nothing. It contains everything Jan needs:
 
 | Component | Installed |
 | --- | --- |
-| Jan with the llama.cpp engine (CUDA 12 with its runtime, Vulkan, CPU) | Always |
+| Jan with the llama.cpp engine (CPU, Vulkan, and CUDA 11, 12 and 13 with their runtimes) | Always |
 | all-MiniLM-L6-v2, a small embedding model for the engine test and file search | Always |
 | This help | Always |
 | Microsoft Edge WebView2 Runtime 96.0.1054.62 | Only if the computer has none, or an older one |
@@ -65,7 +65,7 @@ Jan does not look for new versions. To update, run the installer of the newer ve
 - **Operating System:** Windows 10 version 1809 or later, 64-bit (x64)
 - **CPU:** x64 with AVX2 support — Intel Haswell (2013+), AMD Excavator (2015+)
 - **Memory:** 8GB minimum (16GB recommended)
-- **GPU:** optional; an NVIDIA GPU (GTX 900 series or later, driver 528.33 or later), or an AMD or Intel Arc GPU with Vulkan support, with at least 6GB VRAM
+- **GPU:** optional; an NVIDIA GPU (GTX 900 series or later, driver 452.39 or later), or an AMD or Intel Arc GPU with Vulkan support, with at least 6GB VRAM
 - **Storage:** 10GB free space minimum
 
 ## Jan Data Folder
@@ -83,7 +83,7 @@ See [Jan Data Folder](/docs/desktop/data-folder) for details.
 
 ## GPU Acceleration
 
-Jan's built-in engine uses NVIDIA GPUs through **CUDA** 12, and AMD and Intel GPUs through **Vulkan**. The CUDA runtime is part of Jan and Vulkan is part of the graphics driver, so nothing else has to be installed.
+Jan's built-in engine uses NVIDIA GPUs through **CUDA** 11, 12 or 13, whichever fits the GPU and its driver, and AMD and Intel GPUs through **Vulkan**. The CUDA runtimes are part of Jan and Vulkan is part of the graphics driver, so nothing else has to be installed.
 
 <Steps>
 

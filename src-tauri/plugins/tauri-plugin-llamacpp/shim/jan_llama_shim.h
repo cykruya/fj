@@ -85,6 +85,10 @@ void jan_llama_response_cancel(jan_llama_response * res);
 // pre-load followed by its internal search would register a backend twice.
 void jan_llama_load_backends(const char * dir);
 
+// Registers the one ggml compute backend in the file `path` (UTF-8). Returns 0
+// when it does not load. For a backend that ggml's own search does not find.
+int jan_llama_load_backend(const char * path);
+
 // The devices this build can offload to, as a JSON array of
 // {id, name, mem, free} with memory in MiB -- the same fields the old
 // `llama-server --list-devices` stdout was parsed into, so the Rust and TS

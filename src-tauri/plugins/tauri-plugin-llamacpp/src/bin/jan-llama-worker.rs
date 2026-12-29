@@ -374,9 +374,9 @@ async fn main() {
             "port": server.port,
             "pid": std::process::id(),
             "models": models,
-            // Set by build.rs for a CUDA engine; null otherwise. The app sets it
-            // against the NVIDIA driver to explain a driver that is too old.
-            "cuda_toolkit": option_env!("JAN_ENGINE_CUDA_TOOLKIT"),
+            // Null without CUDA. The app sets it against the NVIDIA driver to
+            // explain a driver that is too old.
+            "cuda_toolkit": tauri_plugin_llamacpp::engine::cuda_toolkit(),
             // What this process itself initialised. The app compares it with a
             // later enumeration to notice a GPU that appeared or vanished since.
             "devices": device_identities(),

@@ -787,6 +787,14 @@ void jan_llama_load_backends(const char * dir) {
     }
 }
 
+int jan_llama_load_backend(const char * path) {
+    try {
+        return ggml_backend_load(path) != nullptr;
+    } catch (...) {
+        return 0;
+    }
+}
+
 // Mirrors common_print_available_devices (common/arg.cpp): load every
 // backend, then report the non-CPU devices with memory in MiB. The CPU device
 // is excluded there too -- "offload to CPU" is not a choice the setting offers.

@@ -1,20 +1,16 @@
 # Installs what scripts/windows/build.ps1 needs and a stock Windows does not
 # have: Visual Studio 2019 Build Tools (toolset v142 and a Windows 10 SDK), the
-# Vulkan SDK and the CUDA compiler. Run it once, as administrator.
+# Vulkan SDK and three CUDA compilers. Run it once, as administrator.
 #
 # Git, Node.js 20, Rust (rustup), CMake and Ninja are ordinary installs and are
 # only checked for, by build.ps1.
 #
-#   -For app   only Visual Studio, for `build.ps1 -Step app`
-param([ValidateSet('all', 'app')] [string] $For = 'all')
+#   -For <step>   only what `build.ps1 -Step <step>` needs
+param([ValidateSet('all', 'engine', 'cuda11', 'cuda12', 'cuda13', 'app')] [string] $For = 'all')
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 
-# CUDA 12, not 13: 13 dropped the GPUs before Turing (GTX 9xx and 10xx) and needs
-# a much newer driver. 12.9 is the last 12 and still takes Visual Studio 2019.
-$cudaVersion = '12.9.1'
-$cudaRoot = 'C:\CUDA\jan'
 $vulkanVersion = '1.4.363.0'
 $vulkanRoot = 'C:\VulkanSDK\jan'
 $temp = New-Item -ItemType Directory -Force (Join-Path $env:TEMP 'jan-build-tools')
@@ -41,9 +37,9 @@ if ($vs2019) {
   }
 }
 
-if ($For -eq 'app') { return }
-
-if (Test-Path "$vulkanRoot\Bin\glslc.exe") {
+if ($For -notin 'all', 'engine') {
+  Write-Host 'The Vulkan SDK is not needed.'
+} elseif (Test-Path "$vulkanRoot\Bin\glslc.exe") {
   Write-Host "Vulkan SDK: $vulkanRoot"
 } else {
   Write-Host 'Installing the Vulkan SDK...'
@@ -58,19 +54,27 @@ if (Test-Path "$vulkanRoot\Bin\glslc.exe") {
   }
 }
 
-if (Test-Path "$cudaRoot\bin\nvcc.exe") {
-  Write-Host "CUDA: $cudaRoot"
-} else {
-  Write-Host 'Installing the CUDA compiler and cuBLAS...'
+$releases = Get-Content (Join-Path $PSScriptRoot 'cuda.json') -Raw | ConvertFrom-Json
+foreach ($major in '11', '12', '13') {
+  if ($For -notin 'all', "cuda$major") { continue }
+  $cudaRoot = "C:\CUDA\jan-$major"
+  $release = $releases.$major.release
+  if (Test-Path "$cudaRoot\$release") {
+    Write-Host "CUDA $release`: $cudaRoot"
+    continue
+  }
+  Write-Host "Installing the CUDA $release compiler and cuBLAS..."
   $base = 'https://developer.download.nvidia.com/compute/cuda/redist'
-  $manifest = Invoke-RestMethod "$base/redistrib_$cudaVersion.json"
+  $manifest = Invoke-RestMethod "$base/redistrib_$release.json"
   New-Item -ItemType Directory -Force $cudaRoot | Out-Null
   # What compiling ggml-cuda takes. The full toolkit installer would also replace
   # the graphics driver.
-  foreach ($name in 'libnvjitlink', 'libnvfatbin', 'cuda_cuobjdump', 'cuda_nvdisasm', 'cuda_nvprune',
-    'cuda_cuxxfilt', 'cuda_nvrtc', 'cuda_cudart', 'libcublas', 'cuda_cccl', 'cuda_nvtx',
-    'cuda_profiler_api', 'cuda_nvcc') {
+  foreach ($name in 'cuda_nvcc', 'cuda_crt', 'libnvvm', 'libnvptxcompiler', 'libnvjitlink',
+    'libnvfatbin', 'cuda_cuobjdump', 'cuda_nvdisasm', 'cuda_nvprune', 'cuda_cuxxfilt', 'cuda_nvrtc',
+    'cuda_cudart', 'libcublas', 'cuda_cccl', 'cuda_nvtx', 'cuda_profiler_api') {
     $package = $manifest.$name.'windows-x86_64'
+    # Older releases have some of these inside cuda_nvcc, or not at all.
+    if (-not $package) { continue }
     $archive = Join-Path $temp "$name.zip"
     Invoke-WebRequest "$base/$($package.relative_path)" -OutFile $archive
     if ((Get-FileHash $archive -Algorithm SHA256).Hash -ne $package.sha256) {
@@ -81,4 +85,6 @@ if (Test-Path "$cudaRoot\bin\nvcc.exe") {
     if ($LASTEXITCODE -ne 0) { throw "Could not unpack $name" }
     Remove-Item $archive
   }
+  # Marks a complete toolkit.
+  New-Item -ItemType File "$cudaRoot\$release" | Out-Null
 }

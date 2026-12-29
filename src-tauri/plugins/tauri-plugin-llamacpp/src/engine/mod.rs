@@ -15,6 +15,8 @@
 use std::fmt;
 
 pub mod commands;
+#[cfg(any(test, all(windows, feature = "engine")))]
+pub mod cuda;
 pub mod diag;
 pub mod diagnose;
 pub mod diagnose_commands;
@@ -171,11 +173,14 @@ pub fn load_backend_modules() {
     use std::sync::Once;
     static ONCE: Once = Once::new();
     ONCE.call_once(|| {
-        let beside_exe = std::env::current_exe()
+        let exe_dir = std::env::current_exe()
             .ok()
-            .and_then(|p| p.parent().map(std::path::Path::to_path_buf))
-            .map(|dir| has_backend_module(&dir))
-            .unwrap_or(false);
+            .and_then(|p| p.parent().map(std::path::Path::to_path_buf));
+        #[cfg(windows)]
+        if let Some(dir) = &exe_dir {
+            cuda::load(dir);
+        }
+        let beside_exe = exe_dir.is_some_and(|dir| has_backend_module(&dir));
         if beside_exe || !std::path::Path::new(BUILD_BACKEND_DIR).is_dir() {
             Engine::load_backends(None);
         } else {
@@ -183,6 +188,17 @@ pub fn load_backend_modules() {
             Engine::load_backends(Some(BUILD_BACKEND_DIR));
         }
     });
+}
+
+/// The CUDA version this process computes with, as `13.2`: that of the backend
+/// it chose on Windows, else the one the engine was built with. None without CUDA.
+#[cfg(feature = "engine")]
+pub fn cuda_toolkit() -> Option<String> {
+    #[cfg(windows)]
+    if let Some(toolkit) = cuda::loaded_toolkit() {
+        return Some(toolkit.to_string());
+    }
+    option_env!("JAN_ENGINE_CUDA_TOOLKIT").map(str::to_string)
 }
 
 /// A `ggml-*` shared object, by the naming ggml itself looks for.

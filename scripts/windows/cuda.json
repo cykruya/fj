@@ -1,0 +1,14 @@
+{
+  "11": {
+    "release": "11.8.0",
+    "archs": "50;61-real;70-real;75-real;80-virtual;86-real;89-real;90-virtual"
+  },
+  "12": {
+    "release": "12.9.1",
+    "archs": "50-virtual;61-virtual;70-virtual;75-real;80-virtual;86-real;89-real;90-virtual;120a-real;121a-real"
+  },
+  "13": {
+    "release": "13.2.2",
+    "archs": "75-real;80-virtual;86-real;89-real;90-virtual;120a-real;121a-real"
+  }
+}

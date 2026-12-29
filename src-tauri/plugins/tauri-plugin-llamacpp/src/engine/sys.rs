@@ -70,6 +70,7 @@ mod imp {
         fn jan_llama_response_cancel(res: ResponseHandle);
         fn jan_llama_response_free(res: ResponseHandle);
         fn jan_llama_load_backends(dir: *const c_char);
+        fn jan_llama_load_backend(path: *const c_char) -> c_int;
         fn jan_llama_devices_json() -> *mut c_char;
         fn jan_llama_device_identities_json() -> *mut c_char;
         fn jan_llama_diag_run(
@@ -291,6 +292,14 @@ mod imp {
                 // SAFETY: null is the documented "use ggml's own search" value.
                 None => unsafe { jan_llama_load_backends(std::ptr::null()) },
             }
+        }
+
+        /// Registers one ggml compute backend from its file. False when it, or
+        /// a library it needs, does not load.
+        pub fn load_backend(file: &std::path::Path) -> bool {
+            let path = CString::new(file.to_string_lossy().as_ref()).unwrap_or_default();
+            // SAFETY: the shim only reads the string for the duration of the call.
+            unsafe { jan_llama_load_backend(path.as_ptr()) != 0 }
         }
 
         /// The offloadable devices, as the shim's JSON array. Needs no engine:

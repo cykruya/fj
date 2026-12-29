@@ -28,7 +28,7 @@
 
 ## 与原版 Jan 的区别
 
-- **安装包是完整的。** llama.cpp 引擎（CPU、CUDA 12 及其运行库、Vulkan）、WebView2 96、Visual C++ 运行库、Bun、uv，以及首次启动时用于测试的超小嵌入模型，全部包含在内。安装和启动都不需要联网。聊天模型本身不包含在内。
+- **安装包是完整的。** llama.cpp 引擎（CPU、Vulkan，以及 CUDA 11、12、13 及各自的运行库）、WebView2 96、Visual C++ 运行库、Bun、uv，以及首次启动时用于测试的超小嵌入模型，全部包含在内。安装和启动都不需要联网。聊天模型本身不包含在内。
 - **模型只能导入，不能下载。** 模型中心已删除。请在 设置 > 模型提供商 > Llama.cpp 中点击“导入”，选择您已有的 GGUF 文件。初次启动的引导最后一步也会跳转到这里。
 - **帮助是本地文件。** 文档以 `Jan.chm` 的形式随安装包提供。
 - **网页搜索是一张表单。** 由您填写搜索服务的地址和 API 格式。Exa、Tavily、YaCy、DuckDuckGo、Bing、Yandex 等都是预设，只负责填表。
@@ -96,7 +96,7 @@ yarn dev
 powershell -ExecutionPolicy Bypass -File scripts\windows\install-build-tools.ps1
 ```
 
-它会安装 Visual Studio 2019 生成工具、Vulkan SDK 和 CUDA 12.9 编译器。Git、Node.js 20、Rust、CMake 和 Ninja 需要事先安装并加入 `PATH`。然后运行：
+它会安装 Visual Studio 2019 生成工具、Vulkan SDK，以及 CUDA 11.8、12.9、13.2 的编译器。Git、Node.js 20、Rust、CMake 和 Ninja 需要事先安装并加入 `PATH`。然后运行：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\windows\build.ps1

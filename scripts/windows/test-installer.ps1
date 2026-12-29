@@ -73,8 +73,10 @@ try {
   foreach ($file in @(
       'Jan-Desktop.exe', 'bun.exe', 'uv.exe',
       'resources\bin\jan-llama-worker.exe', 'resources\bin\ggml.dll', 'resources\bin\ggml-base.dll',
-      'resources\bin\ggml-vulkan.dll', 'resources\bin\ggml-cuda.dll', 'resources\bin\cudart64_12.dll',
-      'resources\bin\cublas64_12.dll', 'resources\bin\cublasLt64_12.dll', 'resources\bin\sqlite-vec.dll',
+      'resources\bin\ggml-vulkan.dll', 'resources\bin\sqlite-vec.dll',
+      'resources\bin\ggml-cuda11.dll', 'resources\bin\cudart64_110.dll', 'resources\bin\cublas64_11.dll', 'resources\bin\cublasLt64_11.dll',
+      'resources\bin\ggml-cuda12.dll', 'resources\bin\cudart64_12.dll', 'resources\bin\cublas64_12.dll', 'resources\bin\cublasLt64_12.dll',
+      'resources\bin\ggml-cuda13.dll', 'resources\bin\cudart64_13.dll', 'resources\bin\cublas64_13.dll', 'resources\bin\cublasLt64_13.dll',
       'resources\models\all-MiniLM-L6-v2-ggml-model-f16.gguf', 'resources\help\Jan.chm')) {
     $item = Get-Item (Join-Path $dir $file) -ErrorAction SilentlyContinue
     Check "installed: $file" ($item -and $item.Length -gt 10000)

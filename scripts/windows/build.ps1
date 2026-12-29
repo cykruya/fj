@@ -6,9 +6,10 @@
 # install-build-tools.ps1 installs the compilers. This build downloads its
 # dependencies; the installer it produces downloads nothing.
 #
-#   -Step engine   only the llama.cpp worker and its DLLs (src-tauri\resources\bin)
+#   -Step engine   only the llama.cpp worker for CPUs and Vulkan (src-tauri\resources\bin)
+#   -Step cuda11   only its CUDA 11 backend; also cuda12 and cuda13
 #   -Step app      only the app and the installer, around an engine already built
-param([ValidateSet('all', 'engine', 'app')] [string] $Step = 'all')
+param([ValidateSet('all', 'engine', 'cuda11', 'cuda12', 'cuda13', 'app')] [string] $Step = 'all')
 
 $ErrorActionPreference = 'Stop'
 Set-Location (Join-Path $PSScriptRoot '..\..')
@@ -53,11 +54,8 @@ Enter-VisualStudio2019
 if (-not $env:VULKAN_SDK -and (Test-Path 'C:\VulkanSDK\jan')) { $env:VULKAN_SDK = 'C:\VulkanSDK\jan' }
 if ($env:VULKAN_SDK) { $env:PATH = "$env:VULKAN_SDK\Bin;$env:PATH" }
 
-if (-not $env:CUDA_PATH -and (Test-Path 'C:\CUDA\jan')) { $env:CUDA_PATH = 'C:\CUDA\jan' }
-if ($env:CUDA_PATH) { $env:PATH = "$env:CUDA_PATH\bin;$env:PATH" }
-
 $tools = 'git', 'node', 'cargo', 'cl'
-if ($Step -ne 'app') { $tools += 'cmake', 'ninja', 'nvcc' }
+if ($Step -ne 'app') { $tools += 'cmake', 'ninja' }
 foreach ($tool in $tools) {
   if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) { throw "$tool is not on PATH" }
 }
@@ -66,10 +64,12 @@ foreach ($tool in $tools) {
 $bash = Join-Path (Split-Path (Split-Path (Get-Command git).Source)) 'bin\bash.exe'
 if (-not (Test-Path $bash)) { throw "Git Bash was not found at $bash" }
 
-if ($Step -ne 'app') {
-  $features = 'engine-cuda,engine-vulkan'
-  Invoke-Checked $bash 'src-tauri/build-utils/fetch-engine-source.sh'
-  Invoke-Checked $bash 'src-tauri/build-utils/check-engine-toolchain.sh' 'cuda12-vulkan' $features
+if ($Step -ne 'app') { Invoke-Checked $bash 'src-tauri/build-utils/fetch-engine-source.sh' }
+
+# First, because staging the engine clears what an earlier build left.
+if ($Step -in 'all', 'engine') {
+  $features = 'engine-vulkan'
+  Invoke-Checked $bash 'src-tauri/build-utils/check-engine-toolchain.sh' 'vulkan' $features
   Push-Location 'src-tauri\plugins\tauri-plugin-llamacpp'
   try {
     Invoke-Checked cargo build --locked --release --features $features --bin jan-llama-worker
@@ -77,11 +77,18 @@ if ($Step -ne 'app') {
     Pop-Location
   }
   Invoke-Checked $bash 'src-tauri/build-utils/stage-engine.sh' 'release'
+}
+
+foreach ($major in '11', '12', '13') {
+  if ($Step -in 'all', "cuda$major") { & "$PSScriptRoot\build-cuda.ps1" -Major $major }
+}
+
+if ($Step -ne 'app') {
   Get-ChildItem 'src-tauri\resources\bin' -Include 'jan-llama-worker.exe', 'ggml*.dll' -Recurse |
     ForEach-Object { Assert-BuiltWithVS2019 $_.FullName }
 }
 
-if ($Step -ne 'engine') {
+if ($Step -in 'all', 'app') {
   Invoke-Checked corepack enable
   $env:COREPACK_ENABLE_DOWNLOAD_PROMPT = '0'
   Invoke-Checked corepack yarn install --immutable
