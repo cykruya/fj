@@ -18,6 +18,15 @@ if (Number(/Chrom(?:e|ium)\/(\d+)/.exec(navigator.userAgent)?.[1]) < 116) {
           })
   }
 
+  // They stop its background worker after 30 seconds without an event, and after
+  // five minutes in any case. Only from version 116 on does the connection to Jan
+  // count as one. An alarm starts the worker again, which then connects itself.
+  if (chrome.alarms && typeof window === 'undefined') {
+    chrome.alarms.onAlarm.addListener(() => {})
+    chrome.runtime.onStartup.addListener(() => {})
+    chrome.alarms.create('connect', { periodInMinutes: 0.1 })
+  }
+
   // It opens pages in background tabs, and a screenshot of one never ended.
   // So the tab comes to the front first. In a minimised window that does not
   // help either: then the page is read without a picture.

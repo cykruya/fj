@@ -159,10 +159,31 @@ function patch(name, bytes) {
     case 'manifest.json':
       return edit((text) => {
         const { update_url: _, ...rest } = JSON.parse(text)
+        rest.permissions.push('alarms')
         return JSON.stringify({ ...rest, key: publicKey() }, null, 2)
       })
     case 'background/index.js':
       return edit((text) => text.replace(/^import /m, "import '../compat.js';\nimport "))
+    case 'lib/tab-manager.js':
+      // The tab it works in is still the one when its worker was stopped, unless
+      // that number now belongs to a tab of the user.
+      return edit((text) =>
+        text
+          .replace(/\bmcpRegisteredTabId = (tabId|null);/g, (line, id, at) =>
+            /export let $/.test(text.slice(0, at))
+              ? line
+              : `${line}\n  chrome.storage.local.set({ mcpTab: ${id} });`
+          )
+          .replace(
+            'import { createAutomationTab, ensureTabInAutomationGroup }',
+            'import { createAutomationTab, ensureTabInAutomationGroup, isTabInAutomationGroup }'
+          )
+          .concat(
+            '\nchrome.storage.local.get("mcpTab").then(async ({ mcpTab }) => {\n' +
+              '  if (mcpTab && (await isTabInAutomationGroup(mcpTab))) mcpRegisteredTabId ??= mcpTab;\n' +
+              '});\n'
+          )
+      )
     case 'popup/index.html':
       return edit((text) => text.replace('<script ', '<script src="../compat.js"></script>\n    <script '))
     default:
