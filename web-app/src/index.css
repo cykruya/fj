@@ -288,8 +288,9 @@
   }
 }
 
-/* Points at one control for a few seconds (the setup guide's last step). A
-   shadow, so nothing moves, and it ends on its own. */
+/* Points at one control for a few seconds (the setup guide's last step). It also
+   does with animations turned off in Windows, which many do for speed: nothing
+   moves, only colours change, slower than twice a second, and it ends by itself. */
 @keyframes flash-highlight {
   0%,
   100% {
@@ -308,12 +309,4 @@
 
 .flash-highlight svg {
   color: inherit;
-}
-
-/* No blinking: a steady ring instead. */
-@media (prefers-reduced-motion: reduce) {
-  .flash-highlight {
-    animation: none;
-    box-shadow: 0 0 0 3px var(--primary);
-  }
 }
