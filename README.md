@@ -64,9 +64,9 @@ For those who enjoy the scenic route:
 
 ### Run with Make
 
+In a clone of this repository:
+
 ```bash
-git clone https://github.com/janhq/jan
-cd jan
 make dev
 ```
 
