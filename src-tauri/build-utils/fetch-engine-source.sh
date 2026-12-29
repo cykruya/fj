@@ -34,7 +34,8 @@ fi
 if [ ! -f "$SRC_DIR/CMakeLists.txt" ]; then
   echo "Cloning llama.cpp $TAG (shallow)..."
   rm -rf "$SRC_DIR"
-  git clone --depth 1 --branch "$TAG" "$SRC_URL" "$SRC_DIR" || {
+  # Its web UI has paths beyond Windows' 260 characters.
+  git clone -c core.longpaths=true --depth 1 --branch "$TAG" "$SRC_URL" "$SRC_DIR" || {
     echo "error: could not clone $SRC_URL at tag $TAG" >&2
     exit 1
   }
